@@ -1,0 +1,6 @@
+// Shared between the page (GSAP writes) and the 3D world (reads every frame).
+// v is the raw scroll playhead; lv is the eased one that the world and the portal panel both follow.
+export const track = { v: 0, lv: 0, reduced: false }
+
+// Normalised pointer, -1..1, only tracked on fine pointers.
+export const pointer = { x: 0, y: 0, active: false }

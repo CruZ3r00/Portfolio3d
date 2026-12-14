@@ -1,0 +1,78 @@
+// Run with node src/world/play.check.ts
+import assert from 'node:assert/strict'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { direct, frameFor, MONITOR_X } from './direct.ts'
+import { ROUND, jumps, playAt, seatPhase, selectionAt, serviceAt, readingAt } from './play.ts'
+
+// A paused scroll at either side of the cue must leave him seated or
+// standing. Reversing the scroll during the hop reverses it from that pose.
+for (const fps of [12, 30, 60, 120]) {
+  let seat = 0
+  for (let i = 0; i < fps; i++) seat = seatPhase(seat, 0.4, 1 / fps)
+  assert.equal(seat, 1)
+  for (let i = 0; i < fps; i++) seat = seatPhase(seat, 0.1, 1 / fps)
+  assert.equal(seat, 0)
+  let halfway = 0
+  for (let i = 0; i < Math.round(0.36 * fps); i++) halfway = seatPhase(halfway, 1, 1 / fps)
+  assert.ok(halfway > 0 && halfway < 1)
+  assert.ok(seatPhase(halfway, 0, 1 / fps) < halfway)
+}
+
+// Keep the outer corners of the chair and CRT in frame through the
+// push-in, including the horizontal parallax from the pointer.
+const tvCorner = new Vector3(0.275, 0.65, 0.317).applyAxisAngle(new Vector3(0, 1, 0), -0.9273)
+tvCorner.add(new Vector3(MONITOR_X, 0, -0.3))
+const chairCorner = new Vector3(-0.72, 0.91, -0.23)
+for (const aspect of [390 / 844, 360 / 640, 3 / 4, 1, 1.29, 4 / 3, 16 / 10, 16 / 9]) {
+  for (let v = 2.8; v < 5.1; v += 0.05) {
+    const f = frameFor(direct(v), aspect, 1.25)
+    const camera = new PerspectiveCamera(f.fov, aspect, 0.05, 160)
+    for (const move of [-0.12, 0.12]) {
+      camera.position.set(...f.cam)
+      camera.position.x += move
+      camera.lookAt(...f.target)
+      camera.updateMatrixWorld()
+      for (const point of [tvCorner, chairCorner]) {
+        const { x, y } = point.clone().project(camera)
+        assert.ok(Math.max(Math.abs(x), Math.abs(y)) < 1, `outside frame at ${v}, aspect ${aspect}`)
+      }
+    }
+  }
+}
+
+for (const [i, jump] of jumps.entries()) {
+  const { start, duration } = jump
+  assert.equal(playAt(start).u, 0)
+  assert.ok(playAt(start - 0.02).press > 0.95)
+  const top = playAt(start + duration / 2)
+  assert.ok(Math.abs(top.u - 0.5) < 1e-8 && top.step === i)
+  assert.ok(playAt(start + duration / 2 + 0.08).glint > 0.99)
+  const landed = playAt(start + duration + 0.09)
+  assert.equal(landed.u, 1)
+  assert.ok(landed.impact > 0.99)
+  assert.equal(playAt(start + duration + 0.55).cheer > 0.99, i === jumps.length - 1)
+}
+
+// The boy lowers the controller while reading code, even mid-jump.
+for (let t = 0; t < ROUND; t += 0.01) {
+  const quiet = playAt(t, readingAt(4.7))
+  for (const key of ['gaze', 'steer', 'swing', 'gather', 'press', 'spring', 'impact', 'glint', 'cheer', 'kick'] as const) {
+    assert.ok(quiet[key] === 0)
+  }
+  const { order, serve } = serviceAt(t)
+  assert.ok(order >= serve, 'the order precedes service')
+}
+assert.equal(readingAt(3.3), 0)
+assert.equal(new Set([0, 1, 2, 3].map(i => selectionAt(i / 0.48).pick)).size, 4)
+
+// Neither the hero nor the boy should pop as the camera moves on to
+// another island or wraps back to the start.
+for (const edge of [...jumps.slice(1).map(j => j.start - 0.55), ROUND]) {
+  const before = playAt(edge - 1e-6)
+  const after = playAt(edge + 1e-6)
+  for (const key of ['gaze', 'steer', 'swing', 'gather', 'press', 'spring', 'impact', 'glint', 'cheer', 'kick'] as const) {
+    assert.ok(Math.abs(before[key] - after[key]) < 0.001, `${key} jumps at ${edge} s`)
+  }
+  assert.equal((before.step+before.u) % jumps.length, after.step+after.u)
+}
+console.log('play.check: ok')

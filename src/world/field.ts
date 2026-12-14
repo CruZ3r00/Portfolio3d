@@ -1,0 +1,198 @@
+// The backdrop, ported from the topographic background package (sfondo-topografico): contour lines of
+// simplex noise drifting slowly, one line in six in the accent colour, and a liquid pointer wake simulated
+// in a ping-pong texture at a quarter of the resolution that bends the lines, splits them into three
+// channels and tints them iridescent. Here it is a postprocessing effect, so far geometry also dissolves
+// into it (this replaces fog), and the floor carries the same lines in world space.
+import * as THREE from 'three'
+import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
+import { NOISE, SIM } from '../gl/shaders'
+
+/** A hex colour as raw sRGB components (0..1): the field is computed in sRGB like the original, then linearised. */
+export const srgb = (h: string) => {
+  const n = parseInt(h.slice(1), 16)
+  return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
+}
+
+const BLACK = new THREE.DataTexture(new Uint8Array(4), 1, 1)
+BLACK.needsUpdate = true
+
+export const field = {
+  uniforms: {
+    uTrail: new THREE.Uniform<THREE.Texture>(BLACK),
+    uTime: new THREE.Uniform(0),
+    uAspect: new THREE.Uniform(1),
+    uRes: new THREE.Uniform(new THREE.Vector2(1, 1)),
+    uBg: new THREE.Uniform(srgb('#151515')),
+    uLine: new THREE.Uniform(srgb('#343434')),
+    uAccent: new THREE.Uniform(srgb('#C8F03C')),
+    uShift: new THREE.Uniform(new THREE.Vector2()),
+    uDensity: new THREE.Uniform(0.04),
+  },
+}
+
+/**
+ * The pointer wake: two half-float targets at a quarter of the canvas size, swapped every frame.
+ * rg is velocity, b is energy. Without float render targets there is no wake (the field still draws).
+ */
+export function createTrail(gl: THREE.WebGLRenderer) {
+  const ok = gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float')
+  const opts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }
+  let a = new THREE.WebGLRenderTarget(4, 4, opts)
+  let b = new THREE.WebGLRenderTarget(4, 4, opts)
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: 'varying vec2 vUv;\nvoid main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: SIM,
+    uniforms: {
+      uPrev: { value: a.texture },
+      uMouse: { value: new THREE.Vector2(-1, -1) },
+      uVel: { value: new THREE.Vector2() },
+      uAspect: { value: 1 },
+      uRadius: { value: 0.09 },
+      uActive: { value: 0 },
+    },
+    blending: THREE.NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  })
+  // one triangle that covers the screen
+  const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
+  const quad = new THREE.Mesh(tri, mat)
+  quad.frustumCulled = false
+  const cam = new THREE.OrthographicCamera()
+  const last = new THREE.Vector2(-1, -1)
+
+  return {
+    /** Advance one frame. x, y: pointer in uv (0..1, y up); w, h: canvas size in CSS pixels. */
+    step(x: number, y: number, active: boolean, w: number, h: number) {
+      if (!ok) return
+      a.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
+      b.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
+      const u = mat.uniforms
+      const moving = active && last.x >= 0
+      u.uPrev.value = a.texture
+      u.uMouse.value.set(x, y)
+      u.uVel.value.set(moving ? x - last.x : 0, moving ? y - last.y : 0)
+      u.uAspect.value = w / Math.max(h, 1)
+      u.uActive.value = active ? 1 : 0
+      const prev = gl.getRenderTarget()
+      gl.setRenderTarget(b)
+      gl.render(quad, cam)
+      gl.setRenderTarget(prev)
+      ;[a, b] = [b, a]
+      field.uniforms.uTrail.value = a.texture
+      if (active) last.set(x, y)
+      else last.set(-1, -1)
+    },
+    dispose() {
+      a.dispose()
+      b.dispose()
+      mat.dispose()
+      tri.dispose()
+    },
+  }
+}
+
+export const FIELD_GLSL = /* glsl */ `
+uniform sampler2D uTrail;
+uniform float uTime;
+uniform float uAspect;
+uniform vec2 uRes;
+uniform vec3 uBg;
+uniform vec3 uLine;
+uniform vec3 uAccent;
+uniform vec2 uShift;
+uniform float uDensity;
+
+${NOISE}
+float topoField(vec2 p) {
+  float t = uTime * 0.035;
+  return snoise(p * 0.9 + vec2(t, -t * 0.6)) * 0.6 + snoise(p * 2.1 - vec2(t * 0.8, t)) * 0.25;
+}
+
+// x: 1 on a contour line, 0 between lines; y: 1 on the accent line (one in six); z: line width in field units
+vec3 topoContour(vec2 p) {
+  float f = topoField(p) * 9.0;
+  float d = abs(fract(f) - 0.5) * 2.0;
+  float fw = fwidth(f) * 2.0;
+  float l = smoothstep(1.0 - fw * 1.8, 1.0 - fw * 0.4, d);
+  float accent = step(5.5, mod(floor(f), 6.0));
+  return vec3(l, accent, fw);
+}
+
+// screen uv to field coordinates (the shift drifts the map as the camera travels)
+vec2 topoP(vec2 uv) { return (uv - 0.5) * vec2(uAspect, 1.0) * 2.2 + uShift; }
+
+vec3 topoIri(vec2 disp) { return 0.5 + 0.5 * cos(6.2831 * (length(disp) * 9.0 + uTime * 0.15 + vec3(0.0, 0.33, 0.67))); }
+
+vec3 topoLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+`
+
+/** Screen-space backdrop and depth fog. Pixels the scene left empty get the map plus whatever was drawn there. */
+export class FieldEffect extends Effect {
+  constructor() {
+    super(
+      'FieldEffect',
+      FIELD_GLSL +
+        /* glsl */ `
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+  vec4 tr = texture2D(uTrail, uv);
+  vec2 disp = tr.rg * 0.075;
+  float energy = clamp(tr.b, 0.0, 1.0);
+  // aberration: the three channels read the field displaced by different amounts, only where the wake is alive
+  vec3 cg = topoContour(topoP(uv - disp * 1.35));
+  vec3 cr = cg;
+  vec3 cb = cg;
+  if (dot(disp, disp) > 1e-7) {
+    cr = topoContour(topoP(uv - disp * 1.0));
+    cb = topoContour(topoP(uv - disp * 1.7));
+  }
+  vec3 lineCol = mix(uLine, uAccent, cg.y * 0.35);
+  vec3 col = uBg + (lineCol - uBg) * vec3(cr.x, cg.x, cb.x) * 0.9;
+  col += topoIri(disp) * energy * 0.13;
+  // vignette: the edges go back to the plain background
+  vec2 q = uv - 0.5;
+  col = mix(uBg, col, smoothstep(0.75, 0.2, length(q * vec2(1.0, 1.25))));
+  vec3 map = topoLinear(col);
+  if (depth >= 0.99999) {
+    outputColor = vec4(map + inputColor.rgb, 1.0);
+    return;
+  }
+  float dist = -getViewZ(depth);
+  float f = 1.0 - exp(-pow(uDensity * dist, 2.0));
+  outputColor = vec4(mix(inputColor.rgb, map, f), 1.0);
+}`,
+      {
+        attributes: EffectAttribute.DEPTH,
+        blendFunction: BlendFunction.SET,
+        uniforms: new Map<string, THREE.Uniform>(Object.entries(field.uniforms)),
+      },
+    )
+  }
+}
+
+/** The floor: the same lines laid out on the ground in world space, bent by the wake read in screen space. */
+export function fieldFloorMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: '#0E0E0E', roughness: 1 })
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, field.uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFieldPos;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFieldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFieldPos;\n' + FIELD_GLSL)
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+  {
+    vec4 tr = texture2D(uTrail, gl_FragCoord.xy / uRes);
+    vec2 disp = tr.rg * 0.075 * 4.0;
+    vec3 c = topoContour(vFieldPos.xz * 0.3 - disp);
+    float fade = 1.0 - smoothstep(0.35, 0.9, c.z); // far away the lines would blur into grey
+    vec3 lineCol = mix(uLine, uAccent, c.y * 0.35);
+    vec3 col = (lineCol - uBg) * c.x * 0.9 * fade + topoIri(disp) * clamp(tr.b, 0.0, 1.0) * 0.13;
+    totalEmissiveRadiance += topoLinear(max(col, 0.0)) * 1.6;
+  }`,
+      )
+  }
+  return m
+}

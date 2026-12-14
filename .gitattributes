@@ -1,0 +1,3 @@
+# files run or read on the Linux server: LF even when committed from Windows
+*.sh   text eol=lf
+*.conf text eol=lf
