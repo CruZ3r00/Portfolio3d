@@ -46,13 +46,13 @@ function Work() {
       <div className="work__intro">
         <div className="intro">
           <p className="eyebrow">Filippo Manzini</p>
-          <h1>Lavori<span>.</span></h1>
+          <h1>Lavori</h1>
           <p className="intro__copy">Sviluppo software per ristoranti, studi dentistici e trasporti pubblici. In InvisionTech coordino lo sviluppo di tre prodotti.</p>
         </div>
         <Figure />
       </div>
       <section aria-labelledby="archive">
-        <h2 className="index-title" id="archive">Progetti ed esperienze <span>0{work.length}</span></h2>
+        <h2 className="index-title" id="archive">Progetti ed esperienze <span>{work.length}</span></h2>
         <ol className="work__list" ref={list}>
           {work.map(item => (
             <li key={item.name}>
@@ -83,7 +83,7 @@ function Services() {
       <div className="work__intro">
         <div className="intro">
           <p className="eyebrow">Filippo Manzini · Milano</p>
-          <h1>Siti web <br />su misura<span>.</span></h1>
+          <h1>Siti web <br />su misura</h1>
           <p className="intro__copy">Realizzo siti vetrina, portfolio ed e-commerce. Seguo il progetto dalla prima bozza alla pubblicazione. Lavoro da Milano, in tutta Italia, in Europa e nel resto del mondo.</p>
           <a className="btn btn--primary" href={CONTACTS}>Raccontami il tuo progetto</a>
         </div>
@@ -164,7 +164,7 @@ function Contacts() {
     <main className="contact sheet" aria-label="Contatti">
       <div className="intro">
         <p className="eyebrow">Filippo Manzini · Contatti</p>
-        <h1>Parliamo<span>.</span></h1>
+        <h1>Parliamo</h1>
       </div>
       <Figure call />
       <address className="channels">

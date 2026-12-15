@@ -33,9 +33,11 @@ function PortraitScene({ call, still }: Pick<Props, 'call' | 'still'>) {
     camera.lookAt(0, 1.324, 0)
     const object = prop.current
     if (call) {
-      object.position.set(-.155, 1.535, .205)
+      object.position.copy(avatar.prop)
+      object.position.x -= .036
+      object.position.z += .055
       object.rotation.z = -.18 + Math.sin(t * 2) * .05
-      object.scale.setScalar(smooth(.68, 1.28, t))
+      object.scale.setScalar(smooth(1.02, 1.55, t))
       object.children.forEach((arc, i) => {
         const wave = .5 + .5 * Math.cos(3.2 * t - i * .75)
         arc.scale.setScalar(1 + .055 * wave)

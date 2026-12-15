@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { MONITOR_X, PORTAL, STATIONS, X_NOW, floorAt, smooth } from './direct'
+import { MONITOR_X, PORTAL, STATIONS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
-import { Model, amber, brass, group, ice, ink, mint, slate, steel } from './model'
+import { Model, amber, brass, group, ice, ink, mint, slate } from './model'
 import { buildTrail, consoleBox } from './room'
 import { milan, relay, university, work } from './stations'
 import { studio } from './studio'
@@ -85,18 +85,15 @@ export function createStations(padSrc: THREE.Object3D) {
   const mat = new Model()
   const builders = [relay, university, milan, work]
   const stops = Object.values(STATIONS).map((x, i) => {
-    const stage = group(root, x + 1.61, 0, -2.16)
-    const height = floorAt(x)
+    const stage = group(root)
     const support = new Model()
     const accent = [amber, mint, ice, mint][i]
-    support.cylinder(ink, 0.97, height + 0.18, [0, -(height + 0.18) / 2, 0], 1.09)
-    support.ring(slate, 1.025, 0.027, [0, -0.075, 0])
-    if (height > 0) {
-      for (let j = 0; j < 20; j++) {
-        const a = j * Math.PI / 10
-        support.box(slate, [0.072, height, 0.085], [1.035 * Math.sin(a), -height / 2 - 0.11, 1.035 * Math.cos(a)], 0, [0, a, 0])
-      }
-      support.ring(steel, 1.072, 0.023, [0, -0.16, 0])
+    support.cylinder(ink, 0.67, 0.23, [0, -0.164, 0], 1.08)
+    support.ring(slate, 1.054, 0.028, [0, -0.062, 0])
+    support.ring(accent, 0.72, 0.013, [0, -0.25, 0], undefined, 1.6)
+    for (let j = 0; j < 20; j++) {
+      const a = j * Math.PI / 10
+      support.box(slate, [0.087, 0.36, 0.036], [0.89 * Math.sin(a), -0.17, 0.89 * Math.cos(a)], 0, [1.01, a, 0])
     }
     support.finish(stage)
     const dial = group(stage, 0, -0.038)
@@ -108,7 +105,7 @@ export function createStations(padSrc: THREE.Object3D) {
     support.finish(dial)
     const miniature = group(stage)
     const animate = builders[i](miniature, padSrc)
-    return { stage, dial, miniature, height, x, animate }
+    return { stage, dial, miniature, x, animate }
   })
   const desk = group(root, X_NOW + 0.42, 0, -1.25)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
@@ -125,18 +122,19 @@ export function createStations(padSrc: THREE.Object3D) {
         const reveal = rise * focus
         stop.stage.visible = reveal > 0.001
         if (!stop.stage.visible) continue
-        stop.stage.position.y = stop.height - (1 - smooth(0, 0.6, reveal)) * (0.18 + stop.height)
+        stop.stage.position.set(x + laneAt(stop.x) * (1.8 + 0.46 * (1 - reveal)), depthAt(x) - depthAt(stop.x), -1.02)
+        stop.stage.scale.setScalar(0.82 * smooth(0, 0.68, reveal))
         stop.dial.rotation.y = 1.8 * (1 - reveal) + time * 0.27
         const emerge = smooth(0.06, 0.91, reveal)
         stop.miniature.scale.setScalar(0.001 + 0.999 * emerge)
         stop.miniature.position.y = 0.08 * Math.sin(emerge * Math.PI)
-        stop.miniature.rotation.y = -0.9 * (1 - emerge) + Math.sin(time * 0.48) * 0.044
+        stop.miniature.rotation.y = -0.9 * laneAt(stop.x) * (1 - emerge) + Math.sin(time * 0.48) * 0.044
         stop.animate(time)
       }
-      const up = smooth(X_NOW - 5, X_NOW - 1, x)
+      const up = smooth(LAND - 6, LAND - 3.2, x)
       desk.visible = up > 0.001
       if (desk.visible) {
-        desk.position.y = (up - 1) * 2.12
+        desk.position.set(landingX(x) + 0.42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
         updateStudio(time)
       }
     },

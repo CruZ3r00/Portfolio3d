@@ -48,7 +48,7 @@ html[data-menu] { overflow: hidden; overscroll-behavior: none; }
   align-items: center;
   gap: clamp(1rem, 3vw, 3rem);
   border-top: 1px solid rgb(var(--ink-rgb) / .23);
-  font: 600 clamp(2.1rem, min(10vw, 10svh), 7rem)/1 var(--font-display);
+  font: 500 clamp(2.1rem, min(10vw, 10svh), 7rem)/1 var(--font-display);
   letter-spacing: -.05em;
   padding-block: min(3.2svh, 2rem);
   text-decoration: none;

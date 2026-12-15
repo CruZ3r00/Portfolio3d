@@ -1,11 +1,11 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Bloom, ChromaticAberration, EffectComposer, FXAA, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { pixelRatio } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
-import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, X_NOW, ageAt, clamp01, climbAt, direct, frameFor, lerp, smooth, stepY, walkPhaseAt } from './direct'
+import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, depthAt, direct, frameFor, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt } from './direct'
 import { playAt, readingAt, seatPhase, stillAt } from './play'
 import { AVATAR_URL, CHAIR_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
@@ -90,9 +90,10 @@ function Director() {
     const y = f.cam[1] + live.gaze.y * 0.046 + 0.08 * lift - 0.045 * recoil
     const z = f.cam[2] + 0.16 * travel * Math.abs(flow) + 0.18 * lift
     camera.position.set(x, y, z)
-    u.uShift.value.set(x * 0.035, live.v * 0.045)
+    u.uShift.value.set(x * 0.035, live.v * 0.045 - depthAt(shot.ax) * 0.104)
+    u.uFlight.value.set(airAt(shot.ax), shot.ax / X_NOW)
     camera.lookAt(f.target[0] + 0.08 * travel * flow, f.target[1] + 0.11 * lift, f.target[2])
-    camera.rotateZ(-0.011 * travel * flow)
+    camera.rotateZ(-0.011 * travel * flow + 0.048 * airAt(shot.ax) * Math.sin(shot.ax * 0.59))
     const fov = f.fov + Math.abs(flow) * (0.65 + 1.35 * travel) + 1.4 * lift
     if (DEBUG_CAM) {
       // dev only: ?cam=face, ?cam=hand or ?cam=body,  plus ?side=1 for a profile view
@@ -137,7 +138,7 @@ function Lights() {
     hemi.current.intensity = 0.7 * lerp(0.04, 1, lit)
     const flash = live.play.glint * shot.sit
     const room = 1 - smooth(5.58, 6.23, live.v)
-    screen.current.position.set(lerp(shot.ax + 1.15, MONITOR_X - 0.5, room), lerp(1.42 + stepY(shot.ax), 0.75, room), lerp(-1.04, 0.05, room))
+    screen.current.position.set(lerp(shot.ax + 1.15 * laneAt(shot.ax), MONITOR_X - 0.5, room), lerp(1.42, 0.75, room), lerp(-1.04, 0.05, room))
     screen.current.color.copy(sky).lerp(gold, lerp(shot.ax < 11 || shot.ax > 22 ? 0.87 : 0.05, flash * 0.78, room))
     screen.current.intensity = room * (0.48 + 0.7 * shot.dark + 0.45 * flash + 0.1 * live.play.spring * shot.sit)
       + shot.look * smooth(4, 6, shot.ax) * (1 - smooth(26, 28, shot.ax)) * 0.74
@@ -185,6 +186,7 @@ function WorldProps() {
   useEffect(() => () => road.dispose(), [road])
   const stations = useMemo(() => createStations(pad.scene), [pad])
   useEffect(() => () => stations.dispose(), [stations])
+  const ground = useRef<THREE.Mesh>(null!)
   const floor = useMemo(() => fieldFloorMaterial(), [])
   const dust = useMemo(() => createDust(), [])
   useEffect(() => () => {
@@ -194,13 +196,18 @@ function WorldProps() {
   useFrame(({ clock, gl }) => {
     const wave = live.shot.wave
     const t = track.reduced ? stillAt(live.shot.ax) : clock.elapsedTime
-    road.update(wave, live.shot.ax, t, track.flow, live.v, live.jump)
-    dust.update(live.shot.ax, stepY(live.shot.ax), live.shot.dark, gl.getPixelRatio())
+    road.update(live.shot.ax, t, track.flow, live.jump)
+    const x = live.shot.ax
+    const down = smooth(5.85, 6.65, live.v) * Math.min(20, LAND - EDGE - depthAt(x))
+    ground.current.position.y = -0.18 - down
+    field.uniforms.uFloorFade.value = smooth(2, 9, down)
+    ground.current.visible = down < 19
+    dust.update(x, 0, live.shot.dark, gl.getPixelRatio())
     stations.update(wave, t, live.shot.ax, live.v)
   })
   return (
     <>
-      <mesh rotation-x={-Math.PI / 2} position={[40, -0.18, 0]} receiveShadow>
+      <mesh ref={ground} rotation-x={-Math.PI / 2} position={[40, -0.18, 0]} receiveShadow>
         <planeGeometry args={[400, 160]} />
         <primitive object={floor} attach="material" />
       </mesh>
@@ -219,7 +226,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
     if (playing) return av.loadHoodie()
   }, [av, playing])
   useEffect(() => () => av.dispose(), [av])
-  const st = useRef({ lastAx: X_NOW, amt: 0 })
+  const st = useRef({ lastAx: X_NOW, amt: 0, drift: 0 })
   useFrame(({ clock }, dt) => {
     dt = Math.min(Math.max(dt, 1e-3), 0.12)
     const s = live.shot
@@ -229,24 +236,39 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
     const presenting = s.ax > 0 && s.ax < X_NOW ? s.look : 0
     const look = s.look * (1 - 0.64 * presenting)
     const jump = live.jump
-    av.root.position.set(s.ax, stepY(s.ax), 0)
-    av.root.rotation.set(0, s.yaw, 0)
+    const air = airAt(s.ax)
+    const time = track.reduced ? stillAt(s.ax) : clock.elapsedTime
+    // A little inertia in the torso, even as the camera eases to a hold.
+    const lane = laneAt(s.ax)
+    const lateral = (laneAt(s.ax - 0.35) - laneAt(s.ax + 0.35)) / 0.36
+    const drift = track.reduced ? 0 : THREE.MathUtils.damp(st.current.drift, lateral * st.current.amt, 5, dt)
+    st.current.drift = drift
+    const wind = track.reduced ? 0 : air * (0.36 + 0.61 * st.current.amt)
+    const roll = track.reduced ? 0 : rollAt(s.ax) + wind * (0.087 * Math.sin(time * 1.7) - 0.2 * drift)
+    const pitch = wind * (0.12 * Math.sin(1.63 * s.ax + time * 0.93) - 0.16 * drift)
+    const pivot = lerp(0.61, 0.88, smooth(8, 18, live.age))
+    // Rotate around the centre of mass, never around a shoe.
+    av.root.rotation.set(pitch, s.yaw + 0.18 * drift, roll, 'ZXY')
+    const pos = av.root.position.set(0, -pivot, 0).applyQuaternion(av.root.quaternion)
+    pos.set(pos.x + s.ax + wind * 0.055 * Math.cos(time * 1.3),
+      pos.y + pivot + launchAt(s.ax) + wind * 0.092 * Math.sin(time * 1.88),
+      pos.z + 0.19 * bendAt(s.ax))
     av.update({
       distance: s.ax,
       presenting,
       discovery: smooth(5.65,5.98,live.v) * (1-smooth(6.34,6.69,live.v)),
       age: live.age,
       walkPhase: walkPhaseAt(s.ax),
-      walkAmt: track.reduced ? 0 : st.current.amt,
+      walkAmt: track.reduced ? 0 : st.current.amt * (1 - air),
+      air, wind, drift, facing: lane * Math.cos(roll) < 0 ? -1 : 1,
       sit: s.sit,
       pockets: s.pockets,
       offer: s.offer * (jump ? smooth(0.72, 1, jump) : 1),
       headYaw: look * live.gaze.x * 0.55,
-      headPitch: -look * live.gaze.y * 0.22 - 0.055 * track.flow * climbAt(s.ax),
+      headPitch: -look * live.gaze.y * 0.22 + 0.18 * air,
       hold: live.hold,
       play: live.play,
-      time: track.reduced ? stillAt(s.ax) : clock.elapsedTime,
-      climb: climbAt(s.ax),
+      time,
       jump,
     })
   })
@@ -268,14 +290,13 @@ function Effects({ lite }: { lite: boolean }) {
     offset.set(0.00072 * track.flow, 0.00032 * track.flow)
   })
   return (
-    <EffectComposer multisampling={lite ? 0 : 4}>
+    <EffectComposer multisampling={lite ? 2 : 4}>
       <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.25} intensity={0.45} radius={0.6} />
       <ChromaticAberration offset={offset} radialModulation={false} modulationOffset={0} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       {/* after tone mapping, so the backdrop lands on screen with the package's exact colours */}
       <primitive object={backdrop} />
       <Vignette offset={0.3} darkness={0.5} />
-      {lite ? <FXAA /> : <></>}
       <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={lite ? 0.12 : 0.35} />
     </EffectComposer>
   )

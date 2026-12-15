@@ -6,7 +6,7 @@
 // controller and looking around.
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
-import { clamp01, lerp, smooth, STATIONS } from './direct'
+import { EDGE, LAND, clamp01, lerp, smooth, STATIONS } from './direct'
 import { footAt, legSolver } from './stride'
 import { createGameGrip } from './grip'
 import { selectionAt, serviceAt, tramAt, type Play } from './play'
@@ -32,7 +32,10 @@ export type Pose = {
   headYaw: number
   headPitch: number
   time: number
-  climb: number // 0..1 on a flight of stairs
+  air: number
+  wind: number
+  drift: number
+  facing: number
   jump: number // 0 = none, then 0..1 through the jump
 }
 
@@ -207,11 +210,29 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const present = show * (0.78 + 0.19 * beat)
     const greet = pk * (0.5 + 0.5 * Math.sin(t * 1.26)) ** 6
     const sway = Math.sin(p.walkPhase) * A
-    const downhill = smooth(19, 20, p.distance) * p.climb
-    const brace = A * p.climb * (0.55 + 0.45 * Math.cos(2 * p.walkPhase))
-    turn(B.spine, A * (0.1 * p.climb - 0.145 * downhill) - 0.09 * p.discovery + 0.067 * offer, show * 0.28 + 0.05 * sway, -0.046 * sway)
+    const { air: fall, wind, drift, facing } = p
+    const brace = smooth(LAND - 3.4, LAND - 1, p.distance) * fall
+    const impactBend = smooth(LAND - 0.21, LAND + 0.1, p.distance) * (1 - smooth(LAND + 0.1, LAND + 0.61, p.distance))
+    const push = smooth(0.22, 0.58, p.distance) * (1 - smooth(0.58, EDGE - 0.03, p.distance))
+    const bend = 0.82 * impactBend + 0.38 * push
+    const free = fall - brace
+    const twist = free * (0.18 * drift + 0.09 * Math.sin(p.distance * 1.27)) + wind * 0.075 * Math.sin(t * 2.17)
+    turn(B.hips, 0, -0.55 * twist, 0.08 * free * drift)
+    turn(B.spine, -0.09 * p.discovery + 0.067 * offer + 0.35 * bend - 0.12 * fall, show * 0.23 * facing + twist + 0.05 * sway, -0.046 * sway)
+    for (const [leg, knee, foot, side] of [[B.legL, B.kneeL, B.footL, 1], [B.legR, B.kneeR, B.footR, -1]] as const) {
+      // Legs scissor as the body turns. The shin lags the thigh and the
+      // foot follows last, then both legs extend to absorb the landing.
+      const cycle = p.distance * 0.96 + side * 1.57 + 0.32 * Math.sin(t * 1.84)
+      const flutter = t * (2.94 + side * 0.27) + 1.5 * side
+      const thigh = free * (0.52 + 0.32 * Math.sin(cycle) + side * 0.13 * drift + 0.15 * wind * Math.sin(flutter))
+      const shin = free * (0.91 + 0.51 * Math.sin(cycle - 0.53) + 0.24 * wind * Math.sin(flutter - 0.57))
+      const ankle = free * (0.34 + 0.19 * Math.sin(cycle - 0.98) + 0.11 * wind * Math.sin(flutter - 1.13))
+      turn(leg, -thigh - bend * 0.69 - 0.23 * brace, side * 0.14 * fall, side * free * (0.29 + 0.11 * Math.cos(cycle)))
+      turn(knee, shin + bend * 1.38 + 0.34 * brace, 0)
+      turn(foot, ankle + 0.06 * brace, side * 0.11 * free, side * 0.09 * free * Math.cos(cycle - 1.2))
+    }
     turn(B.chest, 0.035 * beat * show, -0.17 * offer - 0.08 * pk * Math.sin(t * 0.78), -0.035 * present)
-    turn(B.chest, 0.03 * brace, 0, 0.017 * sway)
+    turn(B.chest, 0.03 * brace, 0.55 * twist, 0.017 * sway - 0.12 * free * drift)
 
     // the jump: crouch, take off with the arms up, land and soak it up
     const j = p.jump
@@ -233,19 +254,27 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       const out = s === -1 ? offer * (1 - 0.75 * tuck) : 0
       aim(arm, fore, s * 0.13, -1, 0, idle)
       aim(fore, hand, s * 0.05, -1, 0.12, idle)
-      turn(arm, 0, 0, s * (0.13 * A * downhill + 0.045 * brace))
-      turn(fore, -0.1 * brace, 0, 0)
+      const sweep = p.distance * 0.84 + s * 1.57
+      const wave = t * (2.57 + s * 0.29) + 1.8 * s
+      const shoulder = 0.36 + 0.46 * Math.sin(sweep) + 0.32 * s * drift + 0.24 * wind * Math.sin(wave)
+      const elbow = 0.42 + 0.19 * Math.cos(sweep - 0.54) + 0.12 * wind * Math.sin(wave - 0.67)
+      const wrist = 0.22 * Math.sin(sweep - 1.05) + 0.18 * wind * Math.sin(wave - 1.23)
+      const angle = lerp(shoulder, -0.58, brace)
+      aim(arm, fore, s * Math.cos(angle), Math.sin(angle), 0.09 + 0.19 * Math.cos(sweep), fall)
+      aim(fore, hand, s * Math.cos(angle + elbow), Math.sin(angle + elbow), 0.46 + 0.18 * Math.sin(sweep - 0.54), fall)
+      aim(arm, fore, s * 0.8, -0.72, -0.65, bend)
+      turn(hand, wrist * free, s * (0.24 - wrist) * free, s * wrist * free)
       aim(arm, fore, s * 0.23, -0.95, -0.22, pk * (1 - out))
       aim(fore, hand, s * -0.2, -0.45, 0.87, pk * (1 - out))
       hand.scale.setScalar(Math.max(0.001, 1 - smooth(0.6, 0.95, pk * (1 - out)))) // inside the pocket
-      if (s === 1 && show > 0) {
+      if (s === facing && show > 0) {
         const height = diploma ? 0.94 : milan ? 0.56 + 0.32 * tram : cards ? 0.47 - 1.2 * flick : 0.1 + 0.36 * serve
-        aim(arm, fore, 0.69 + 0.25 * serve, -0.76, 0.24 + 0.23 * flick, present)
-        aim(fore, hand, 0.87, height + 0.22 * beat, 0.25 + 0.38 * tram, present)
-        turn(hand, (0.16 + 0.7 * flick) * present, (-0.3 - 0.44 * serve) * present, 0.24 * beat * present)
-      } else if (s === -1 && milan && show > 0) {
-        aim(arm, fore, -0.32, -0.86, 0.25, show)
-        aim(fore, hand, 0.53, 0.3 + 0.11 * tram, 0.82, 0.86 * show)
+        aim(arm, fore, s * (0.69 + 0.25 * serve), -0.76, 0.24 + 0.23 * flick, present)
+        aim(fore, hand, s * 0.87, height + 0.22 * beat, 0.25 + 0.38 * tram, present)
+        turn(hand, (0.16 + 0.7 * flick) * present, s * (-0.3 - 0.44 * serve) * present, s * 0.24 * beat * present)
+      } else if (milan && show > 0) {
+        aim(arm, fore, s * 0.32, -0.86, 0.25, show)
+        aim(fore, hand, -s * 0.53, 0.3 + 0.11 * tram, 0.82, 0.86 * show)
       }
       const reach = p.discovery * (s === 1 ? 1 : smooth(0.08, 0.92, p.discovery))
       aim(arm, fore, s * 0.71, -0.43 + 0.17 * s, 0.44, reach)
@@ -266,8 +295,8 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const pitch = p.headPitch + p.hold * 0.72 - lean * 0.83
       + sit * (-0.12 + p.play.gaze + 0.18 * glance - 0.18 * cheer + 0.055 * impact)
     const followCard = selection ? (selection.pick - 1.5) * 0.1 * selection.score : 0
-    const focus = yaw + show * (0.19 + 0.34 * beat + followCard + 0.13 * tram) + 0.13 * offer
-    const nod = pitch + 0.08 * greet - 0.24 * p.discovery - 0.16 * lift + 0.19 * downhill * A + 0.12 * flick * show
+    const focus = yaw + 0.2 * free * drift + facing * show * (0.19 + 0.34 * beat + followCard + 0.13 * tram) + 0.13 * offer
+    const nod = pitch + 0.08 * greet - 0.24 * p.discovery - 0.16 * lift + 0.22 * bend + 0.075 * wind * Math.sin(3 * t) + 0.12 * flick * show
       + show * ((diploma ? -0.19 : milan ? -0.13 : 0.04) + 0.055 * beat)
     turn(B.neck, nod * 0.4, focus * 0.4)
     turn(B.head, nod * 0.6, focus * 0.6, (0.095 * steer - 0.06 * cheer) * sit + 0.07 * greet - 0.047 * offer)
@@ -279,12 +308,12 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     B.legR.scale.setScalar(legK)
     B.armL.scale.setScalar(lerp(0.93, 1, g))
     B.armR.scale.setScalar(lerp(0.93, 1, g))
-    model.position.y = lerp(-HIP * (1 - legK), SEAT / S + 0.075 - HIP, sit) + 0.4 * lift - 0.11 * crouch
+    model.position.y = lerp(-HIP * (1 - legK), SEAT / S + 0.075 - HIP, sit) + 0.4 * lift - 0.11 * crouch - 0.18 * bend
       + rise * (0.14 * sit - 0.02) - 0.027 * dip + 0.013 * sit * kick
     model.position.z = (-SIT_BACK / S) * sit
     kid.value = 1 - smooth(12.5, 14.5, p.age)
 
-    const contact = smooth(5.8, 7, p.distance) * Math.max(p.climb, A) * (1 - smooth(33.7, 34.5, p.distance))
+    const contact = A * (1 - fall) * (1 - bend)
     if (contact > 0.001) {
       const left = footAt(p.distance, true, A)
       const right = footAt(p.distance, false, A)

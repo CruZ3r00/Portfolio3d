@@ -1,19 +1,8 @@
 import * as THREE from 'three'
-import { clamp01, floorAt, lerp, smooth, stepY, TREAD } from './direct.ts'
+import { clamp01, lerp, smooth, TREAD } from './direct.ts'
 
 const stride = 2 * TREAD
 export type Step = { forward: number; height: number; roll: number }
-
-// Start clearing the riser just before the shoe reaches it. Checking both
-// ends keeps the sole out of the steps when pausing between two treads.
-function clearance(x: number, margin: number) {
-  const y = floorAt(x)
-  const lo = floorAt(x - margin)
-  const hi = floorAt(x + margin)
-  if (lo === hi) return y
-  const start = Math.floor((x - margin) / TREAD + 1) * TREAD
-  return Math.max(y, lerp(lo, hi, smooth(start - (lo < hi ? margin : 0), start + (lo > hi ? margin : 0), x)))
-}
 
 /** Ankle targets in metres, relative to the moving root. Each foot stays
  * planted on a specific tread until its partner can take the weight. */
@@ -25,35 +14,25 @@ export function footAt(x: number, left: boolean, motion: number): Step {
   const u = clamp01(q * 2)
   const a = (cycle - 0.5 - offset) * stride
   const b = a + stride
-  const from = floorAt(a)
-  const to = floorAt(b)
-  const up = to > from
   const swing = Math.sin(Math.PI * u)
-  // Roll off the ball of the foot before lifting the leg, especially uphill.
+  // Roll off the ball of the foot before lifting the leg.
   // Both sides of the phase wrap pivot around the same point on the tread.
-  const support = q >= 0.5 ? b : a
   const push = q >= 0.5 ? q - 1 : q
-  const uphill = floorAt(support + TREAD) > floorAt(support)
-  const heel = smooth(-0.17, 0, push) * (1 - smooth(0.015, 0.16, push)) * (uphill ? 0.62 : 0.28)
+  const heel = smooth(-0.17, 0, push) * (1 - smooth(0.015, 0.16, push)) * 0.28
   const sin = Math.sin(heel)
   const arc = 1 - Math.cos(heel)
   const forward = lerp(a, b, smooth(0, 1, u)) - x + 0.148 * sin + 0.16 * arc
-  const y = lerp(from, to, up ? smooth(0, 0.77, u) : smooth(0.23, 1, u)) + 0.16 * sin - 0.148 * arc
+  const y = 0.16 * sin - 0.148 * arc
   const rest = left ? 0.095 : -0.095
   const z = lerp(rest, forward, motion) - 0.045
   const roll = motion * (heel + swing * (0.19 + 0.34 * Math.cos(u * Math.PI)))
   const dz = Math.cos(roll)
   const dy = Math.sin(roll)
-  const ankle = x + z - 0.148 * dy
-  const margin = 0.055 + 0.087 * motion
-  const surface = Math.max(
-    clearance(ankle + 0.16 * dz, margin) + 0.16 * dy,
-    clearance(ankle - 0.08 * dz, margin) - 0.08 * dy,
-  ) - 0.148 * (1 - dz)
-  const lifted = y + swing * (0.117 + Math.abs(to - from) * 0.17)
+  const surface = Math.max(0.16 * dy, -0.08 * dy) - 0.148 * (1 - dz)
+  const lifted = y + swing * 0.117
   return {
     forward: z,
-    height: lerp(surface, Math.max(lifted, surface), motion) - stepY(x),
+    height: lerp(surface, Math.max(lifted, surface), motion),
     roll,
   }
 }

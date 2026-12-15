@@ -20,6 +20,8 @@ export const field = {
   uniforms: {
     uTrail: new THREE.Uniform<THREE.Texture>(BLACK),
     uTime: new THREE.Uniform(0),
+    uFloorFade: new THREE.Uniform(0),
+    uFlight: new THREE.Uniform(new THREE.Vector2()),
     uFlow: new THREE.Uniform(0),
     uAspect: new THREE.Uniform(1),
     uRes: new THREE.Uniform(new THREE.Vector2(1, 1)),
@@ -104,6 +106,8 @@ uniform vec3 uLine;
 uniform vec3 uAccent;
 uniform vec2 uShift;
 uniform float uDensity;
+uniform vec2 uFlight;
+uniform float uFloorFade;
 
 ${NOISE}
 float topoField(vec2 p) {
@@ -158,6 +162,27 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   // vignette: the edges go back to the plain background
   vec2 q = uv - 0.5;
   col = mix(uBg, col, 1. - smoothstep(0.2, 0.75, length(q * vec2(1.0, 1.25))));
+  // Backlit clouds drift more slowly than the route. Keep the contours
+  // faintly visible as the light goes from blue to sunset to night.
+  if (uFlight.x > 0.) {
+    float h = uFlight.y;
+    float sunset = smoothstep(.22,.6,h);
+    float night = smoothstep(.56,.91,h);
+    vec3 zenith = mix(vec3(.045,.126,.25),vec3(.18,.085,.275),sunset);
+    vec3 haze = mix(vec3(.25,.60,.77),vec3(.98,.44,.215),sunset);
+    zenith = mix(zenith,vec3(.035,.044,.12),night);
+    haze = mix(haze,vec3(.16,.29,.45),night);
+    vec2 p = vec2(q.x*uAspect,q.y);
+    vec2 drift = p * vec2(2.1,3.8) + vec2(.015*uTime, -6.4*h);
+    float fringe = snoise(drift) + .43*snoise(drift*2.35) + .16*snoise(drift*5.4);
+    float cloud = smoothstep(.27,1.08,fringe+.28*abs(p.x));
+    float glow = exp(-2.8*length(p-vec2(-.26,-.22)));
+    float light = .12+.65*pow(1.-uv.y,1.65)+.36*glow;
+    vec3 sky = mix(zenith,haze,light);
+    sky += (haze+.24)*(.12*cloud+.22*glow) * (1.-.33*night);
+    sky += .32*(col-uBg);
+    col = mix(col,sky,uFlight.x);
+  }
   vec3 map = topoLinear(col);
   if (depth >= 0.99999) {
     outputColor = vec4(map + inputColor.rgb, 1.0);
@@ -165,6 +190,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   }
   float dist = -getViewZ(depth);
   float f = 1.0 - exp(-pow(uDensity * dist, 2.0));
+  // The lens backs away on tall phones. Leave the avatar and dioramas clear.
+  f = max(f, smoothstep(17.,21.,dist)*uFloorFade);
   outputColor = vec4(mix(inputColor.rgb, map, f), 1.0);
 }`,
       {

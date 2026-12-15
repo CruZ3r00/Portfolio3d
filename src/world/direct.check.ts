@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { footAt } from './stride.ts'
 import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta } from './motion.ts'
-import { TREAD, walkPhaseAt } from './direct.ts'
-import { TOTAL, X_NOW, SEG, PORTAL, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, floorAt, stepY, frameFor, restV, strideAt } from './direct.ts'
+import { TREAD, walkPhaseAt, captionAt, laneAt } from './direct.ts'
+import { TOTAL, X_NOW, SEG, PORTAL, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, airAt, depthAt, bendAt, rollAt, landingX, EDGE, LAND, frameFor, restV, strideAt } from './direct.ts'
 
 assert.equal(cruise(0), 0)
 assert.ok(Math.abs(cruise(1) - 1) < 1e-9)
@@ -66,15 +66,42 @@ for (const fps of [15, 30, 60, 120]) {
 
 for (let x = 0; x < X_NOW; x += 0.5) assert.ok(ageAt(x + 0.5) >= ageAt(x), 'age only grows along the road')
 
-// He stands still at every station, and the stairs start and end on the ground.
+// The avatar pauses in flight at each story beat.
 for (const [k, [a, l]] of Object.entries(STOP_AT)) {
   for (let v = a; v <= l; v += 0.01) assert.equal(walkX(v), STATIONS[k as keyof typeof STATIONS], `still at ${k}`)
 }
-assert.ok(floorAt(STATIONS.diploma) === 0 && floorAt(STATIONS.lavoro) === 0 && floorAt(X_NOW) === 0 && floorAt(-5) === 0)
-assert.ok(floorAt(STATIONS.milano) > floorAt(STATIONS.uni) && floorAt(STATIONS.uni) > 0, 'the studies climb')
-for (let x = -7; x < X_NOW + 2; x += 0.01) {
-  assert.ok(floorAt(x) >= 0, `floor at ${x}`)
-  assert.ok(Math.abs(stepY(x + 0.01) - stepY(x)) < 0.02, `his feet do not jump a step at ${x}`)
+assert.equal(depthAt(EDGE), 0)
+assert.equal(depthAt(X_NOW), LAND - EDGE)
+assert.equal(rollAt(EDGE), 0)
+assert.ok(Math.abs(rollAt(LAND) - 2 * Math.PI) < 1e-8)
+assert.equal(airAt(0), 0)
+assert.equal(airAt(LAND), 0)
+assert.equal(landingX(LAND), landingX(X_NOW))
+assert.ok(Math.cos(rollAt(STATIONS.uni)) < -0.6)
+// Keep the avatar and the text on opposite sides in both orientations.
+// Project its pivot onto the camera's right axis, in fractions of a viewport.
+for (const [i, x] of Object.values(STATIONS).entries()) {
+  assert.equal(airAt(x), 1)
+  const side = i % 2 ? -1 : 1
+  assert.equal(laneAt(x), side)
+  assert.equal(captionAt(x, x), 1)
+  for (const aspect of [0.46, 1, 1.3, 1.8, 2.4]) {
+    const { cam, target, fov } = frameFor(direct(walkV(x)), aspect, 1.76)
+    const dx = cam[0] - target[0]
+    const dz = cam[2] - target[2]
+    const dist = Math.hypot(dx, cam[1] - target[1], dz)
+    const offset = (target[0] - x) * dz / Math.hypot(dx, dz)
+    const fraction = side * offset / (2 * dist * aspect * Math.tan(fov * Math.PI / 360))
+    assert.ok(fraction > (aspect <= 1 ? 0.14 : 0.22) && fraction < 0.32)
+  }
+}
+for (let x = 0; x < X_NOW; x += 0.01) {
+  const captions = Object.values(STATIONS).filter(stop => captionAt(x, stop) > 0)
+  assert.ok(captions.length <= 1, 'no overlapping captions')
+  if (captions.length) assert.ok(laneAt(x) * laneAt(captions[0]) > 0, 'caption leaves before the crossing')
+  assert.ok(depthAt(x + 0.01) >= depthAt(x))
+  assert.ok(Math.abs(bendAt(x + 0.01) - bendAt(x)) < 0.03)
+  assert.ok(Math.abs(rollAt(x + 0.01) - rollAt(x)) < 0.01)
 }
 
 // The front of the supporting shoe stays on its tread, through toe-off and
@@ -89,18 +116,17 @@ for (let i = 13; i < 60; i++) {
     const x = start + TREAD * k / 50
     const { forward, height, roll } = footAt(x, left, 1)
     const toe = x + forward + 0.045 - 0.148 * Math.sin(roll) + 0.16 * Math.cos(roll)
-    const sole = stepY(x) + height - 0.16 * Math.sin(roll) + 0.148 * (1 - Math.cos(roll))
+    const sole = height - 0.16 * Math.sin(roll) + 0.148 * (1 - Math.cos(roll))
     assert.ok(Math.abs(toe - centre - 0.16) < 1e-6, `sliding at ${x}`)
-    assert.ok(Math.abs(sole - floorAt(centre)) < 1e-6, `floating at ${x}`)
+    assert.ok(Math.abs(sole) < 1e-6, `floating at ${x}`)
     for (const side of [true, false]) {
       for (const speed of [0, 0.5, 1]) {
         const pose = footAt(x, side, speed)
         const dy = Math.sin(pose.roll)
         const dz = Math.cos(pose.roll)
         for (const tip of [-0.08, 0.16]) {
-          const point = x + pose.forward - 0.148 * dy + tip * dz
-          const y = stepY(x) + pose.height - tip * dy + 0.148 * (1 - dz)
-          assert.ok(y >= floorAt(point) - 1e-6, `shoe intersects step at ${x}`)
+          const y = pose.height - tip * dy + 0.148 * (1 - dz)
+          assert.ok(y >= -1e-6, `shoe intersects deck at ${x}`)
         }
       }
       const before = footAt(x - 1e-5, side, 1)
@@ -126,7 +152,6 @@ for (let v = STEP; v <= TOTAL; v += STEP) {
   const camJump = Math.hypot(s.cam[0] - prev.cam[0], s.cam[1] - prev.cam[1], s.cam[2] - prev.cam[2])
   const tgtJump = Math.hypot(s.target[0] - prev.target[0], s.target[1] - prev.target[1], s.target[2] - prev.target[2])
   assert.ok(camJump < 0.08, `camera jumps ${camJump.toFixed(3)} at v=${v.toFixed(3)}`)
-  // the crane hands a far target (x 12) back to the walk, the fastest aim change on the page
   assert.ok(tgtJump < 0.12, `target jumps ${tgtJump.toFixed(3)} at v=${v.toFixed(3)}`)
   assert.ok(Math.abs(s.ax - prev.ax) < 0.05, `avatar jumps at v=${v.toFixed(3)}`)
   for (const k of ['yaw', 'sit', 'offer', 'pockets', 'dark'] as const) {
@@ -139,10 +164,10 @@ const portrait = frameFor(direct(0), 0.46, 1.7)
 assert.ok(Number.isFinite(portrait.cam[0]) && portrait.fov > direct(0).fov)
 for (const aspect of [0.46, 0.56, 0.75, 1, 1.3, 1.6]) {
   let prev = frameFor(direct(5), aspect, 1.25)
-  for (let v = 5.002; v < 6.85; v += STEP) {
+  for (let v = 5.002; v <= TOTAL; v += STEP) {
     const next = frameFor(direct(v), aspect, 1.25)
-    assert.ok(Math.hypot(...next.cam.map((n, i) => n - prev.cam[i])) < 0.13, `crane camera jump at ${v}`)
-    assert.ok(Math.hypot(...next.target.map((n, i) => n - prev.target[i])) < 0.18, `crane target jump at ${v}`)
+    assert.ok(Math.hypot(...next.cam.map((n, i) => n - prev.cam[i])) < 0.13, `camera jump at ${v}`)
+    assert.ok(Math.hypot(...next.target.map((n, i) => n - prev.target[i])) < 0.18, `target jump at ${v}`)
     prev = next
   }
 }

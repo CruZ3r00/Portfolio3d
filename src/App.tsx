@@ -3,13 +3,13 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
-import { PORTAL, SEG, STOP_AT, TOTAL, chase, clamp01, lerp, restV, smooth } from './world/direct'
+import { PORTAL, SEG, STATIONS, STOP_AT, TOTAL, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
 import { track } from './track'
 import { MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
 import Scene from './gl/Scene'
-import Navigation, { CONTACTS, EMAIL } from './Navigation'
+import Navigation, { Arrow, CONTACTS, EMAIL } from './Navigation'
 
 // three.js is most of the bundle: the copy and the poster paint first
 const World = lazy(() => import('./world/World'))
@@ -53,6 +53,10 @@ const W = {
 } as const
 
 const win = (k: keyof typeof W) => ({ 'data-from': W[k][0], 'data-to': W[k][1] })
+
+const memory = (key: keyof typeof STATIONS) => ({
+  ...win(key), 'data-stop': STATIONS[key], 'data-side': laneAt(STATIONS[key]) > 0 ? 'right' : 'left',
+})
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null)
@@ -195,7 +199,7 @@ export default function App() {
       // The copy stays close to the camera even when a large wheel gesture is queued.
       const ahead = mapJump ? 0.12 : Math.min(0.12, pace * 0.26)
       const text = reduced ? track.v : touchV ?? (track.lv + Math.max(-ahead, Math.min(ahead, track.v - track.lv)) * 0.54)
-      if (text !== shown) paint.current?.((shown = text))
+      if (text !== shown || prev !== track.lv) paint.current?.((shown = text))
       reveal.current?.(text, deltaMs / 1000)
     }
     gsap.ticker.add(follow)
@@ -231,6 +235,7 @@ export default function App() {
       // the scroll too, and also plays on in time once the block is up, so a title never rests under its lime bar.
       const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } }).set({}, {}, TOTAL)
       const entrances: { from: number; enter: number; tl: gsap.core.Timeline; t: number; p: number }[] = []
+      const memories = blocks.filter(b => b.dataset.stop).map(b => ({ b, stop: Number(b.dataset.stop) }))
       const markLive = () => {
         for (const b of blocks) {
           const visible = Number(b.style.getPropertyValue('--show')) * Number(b.style.getPropertyValue('--stay')) > 0.5
@@ -240,6 +245,13 @@ export default function App() {
       paint.current = (v) => {
         const scene = reduced && v >= SEG.walk[0] ? track.lv : v
         tl.time(scene)
+        // Move each caption with its model, including backwards and during map jumps.
+        const x = walkX(track.lv)
+        for (const { b, stop } of memories) {
+          const progress = captionAt(x, stop)
+          b.style.setProperty('--show', String(progress))
+          b.style.setProperty('--rise', String(Math.sign(stop - x) * (1 - progress)))
+        }
         let i = 0
         STOPS.forEach((s, k) => scene >= s.v - 0.35 && (i = k))
         setStop(i)
@@ -266,6 +278,13 @@ export default function App() {
         const to = Number(b.dataset.to)
         const ramp = Math.min(b.classList.contains('copy--trail') ? 0.15 : 0.3, (to - from) * 0.3)
         const enter = Math.min(0.45, (to - from) * 0.4)
+        gsap.set(b, { '--stay': 1 })
+        if (!reduced && from > 0) {
+          // A short slowdown for each title, with a little more time for longer copy.
+          const count = b.textContent!.trim().split(/\s+/).length
+          holds.current.push({ a: from + enter, b: to - ramp, pace: (to - ramp - from - enter) / (0.6 + count * 0.015) })
+        }
+        if (b.dataset.stop) continue
         if (from <= 0) gsap.set(b, { '--show': 1 })
         else if (reduced) tl.fromTo(b, { '--show': 0 }, { '--show': 1, duration: ramp }, from)
         else {
@@ -290,12 +309,8 @@ export default function App() {
           if (rows.length) e.fromTo(rows, { x: 16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, stagger: 0.078, ease: 'power2.out' }, 0.39)
           if (buttons.length) e.fromTo(buttons, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.06, ease: 'power2.out' }, 0.68)
           entrances.push({ from, enter, tl: e, t: 0, p: 0 })
-          // A short slowdown for each title, with a little more time for longer copy.
-          const count = b.textContent!.trim().split(/\s+/).length
-          holds.current.push({ a: from + enter, b: to - ramp, pace: (to - ramp - from - enter) / (0.6 + count * 0.015) })
         }
-        // set + to, not fromTo: a fromTo without immediateRender does not restore a CSS variable when scrubbed back past it
-        gsap.set(b, { '--stay': 1 })
+        // Restore --stay when scrubbing backwards past the exit.
         if (to < TOTAL) tl.to(b, { '--stay': 0, y: `${-y}vh`, duration: ramp }, to - ramp)
       }
       markLive()
@@ -427,7 +442,7 @@ export default function App() {
           <div className="scrim" />
           <h1 className="display">Filippo Manzini</h1>
           <p className="lede">Sviluppatore full-stack e Technical Project Lead a Milano. Realizzo siti vetrina, portfolio ed e-commerce.</p>
-          <p className="hero-links"><a href="/servizi/">Scopri i servizi ↗</a><a href="/lavori/">I miei lavori ↗</a></p>
+          <p className="hero-links"><a href="/servizi/">Scopri i servizi<Arrow /></a><a href="/lavori/">I miei lavori<Arrow /></a></p>
         </section>
 
         <section className="copy copy--lead" {...win('oggi')} aria-labelledby="h-oggi">
@@ -469,14 +484,14 @@ export default function App() {
           </p>
         </section>
 
-        <section className="copy copy--trail" {...win('diploma')}>
+        <section className="copy copy--trail" {...memory('diploma')}>
           <div className="scrim" />
           <p className="meta">2021</p>
           <h2 className="heading">Dal gioco alla tecnica</h2>
           <p>Diploma tecnico in Informatica e telecomunicazioni: reti, sistemi e programmazione.</p>
         </section>
 
-        <section className="copy copy--trail" {...win('uni')}>
+        <section className="copy copy--trail" {...memory('uni')}>
           <div className="scrim" />
           <p className="meta">2021–2025 · Ferrara</p>
           <h2 className="heading">Ho insegnato a una macchina a giocare</h2>
@@ -486,7 +501,7 @@ export default function App() {
           </p>
         </section>
 
-        <section className="copy copy--trail" {...win('milano')}>
+        <section className="copy copy--trail" {...memory('milano')}>
           <div className="scrim" />
           <p className="meta">2025 · Milano</p>
           <h2 className="heading">Il gioco si fa serio</h2>
@@ -496,7 +511,7 @@ export default function App() {
           </p>
         </section>
 
-        <section className="copy copy--trail copy--wide" {...win('lavoro')}>
+        <section className="copy copy--trail copy--wide" {...memory('lavoro')}>
           <div className="scrim" />
           <p className="meta">2026</p>
           <h2 className="heading">Prodotti veri, dall'idea al server</h2>

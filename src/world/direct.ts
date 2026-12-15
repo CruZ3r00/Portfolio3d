@@ -4,7 +4,7 @@
 export type V3 = [number, number, number]
 
 export type Shot = {
-  ax: number // avatar position on the road
+  ax: number // distance along the journey, including the two short walks on the decks
   yaw: number // avatar facing, 0 = towards the camera side (+z), PI/2 = down the road (+x)
   sit: number
   pockets: number
@@ -34,7 +34,7 @@ export const SEG = {
 // a station every screen or so: the walk between two of them is a short transition, not a trip
 export const STATIONS = { diploma: 7, uni: 13, milano: 19, lavoro: 25 } as const
 
-// The flashback is a teleport, not a journey: a panel rises and fills the screen, the world cuts
+// The flashback uses a hidden cut: a panel rises and fills the screen, the world cuts
 // from today to the childhood room behind it, then a hole opens in the panel onto the kid.
 export const PORTAL = { fill: [1.2, 1.72], cut: 2.0, open: [2.28, 2.8] } as const
 
@@ -58,7 +58,7 @@ export function cruise(u: number) {
   return 1 - (vmax * (1 - u) ** 2) / (2 * DEC)
 }
 
-// He stops at every station while its text is up, then walks on to today.
+// Hold the descent at each story beat while the text is up.
 const DWELL = 0.38
 const WALK: [number, number][] = [[SEG.walk[0], 0]] // (track v, road x) keys
 {
@@ -113,42 +113,31 @@ export function advance(lv: number, delta: number, dt: number, maxStrides: numbe
   return Math.abs(step) > max ? walkV(ax + Math.sign(step) * max) : next
 }
 
-// Uniform treads make each staircase walkable. Leave flat landings at the stops.
+// Short approach and final stride on the two decks.
 export const TREAD = 0.56
-export const TILES: number[] = []
-for (let i = -13; i <= 224; i++) TILES.push(i * TREAD)
-const tileAt = (x: number) => {
-  let lo = 0
-  let hi = TILES.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (TILES[mid] <= x) lo = mid
-    else hi = mid - 1
-  }
-  return lo
+export const EDGE = 2 * TREAD
+export const LAND = X_NOW - EDGE
+export const depthAt = (x: number) => Math.max(0, Math.min(LAND, x) - EDGE)
+// Keep the desk fixed as the avatar takes its last step onto the platform.
+export const landingX = (x: number) => X_NOW + Math.min(0, x - LAND) - bendAt(x)
+export const airAt = (x: number) => smooth(EDGE - 0.32, EDGE + 1.13, x) * (1 - smooth(LAND - 1.52, LAND, x))
+// Signed distance across the frame. The tangent vanishes on each hold,
+// so a scroll reversal retraces the very same arc without a camera snap.
+export function laneAt(x: number) {
+  const { diploma, uni, lavoro } = STATIONS
+  const phase = (Math.max(diploma, Math.min(lavoro, x)) - diploma) / (uni - diploma)
+  return Math.cos(Math.PI * phase)
 }
-// The studies are a climb: a flight after the diploma, one after the degree, then down to work.
-const FLIGHTS = ([[STATIONS.diploma + 2, 4, 0.2], [STATIONS.uni + 2, 4, 0.2], [STATIONS.milano + 1.25, 8, -0.2]] as const).map(([x, steps, rise]) => {
-  const i = tileAt(x)
-  return { i, steps, rise, from: TILES[i], to: TILES[i + steps] }
-})
-/** top of the road under x */
-export const floorAt = (x: number) => {
-  const i = tileAt(x)
-  return FLIGHTS.reduce((h, f) => h + f.rise * Math.min(f.steps, Math.max(0, i - f.i + 1)), 0)
+export const captionAt = (x: number, stop: number) => 1 - smooth(0.42, 2.12, Math.abs(x - stop))
+export const bendAt = (x: number) => airAt(x) * (-1.02 * laneAt(x) + 0.21 * Math.sin(x * 1.12))
+export const launchAt = (x: number) => 0.32 * Math.sin(Math.PI * smooth(EDGE - 0.44, EDGE + 0.89, x))
+
+// A slow roll, with a different silhouette as each memory comes into view.
+export function rollAt(x: number) {
+  return -0.78 * smooth(EDGE, 5, x) + 1.2 * smooth(5, 9.5, x)
+    + 2.45 * smooth(9.5, 14.15, x) + 1.1 * smooth(14.15, 20, x)
+    + 1.73 * smooth(20, 25, x) + (2 * Math.PI - 5.7) * smooth(25, LAND - 0.7, x)
 }
-/** his feet: up (or down) each step as he crosses its edge */
-export function stepY(x: number) {
-  const i = tileAt(x)
-  const [a, b] = [TILES[i], TILES[i + 1]]
-  const d = (b - a) * 0.49
-  if (x - a < b - x) return lerp(floorAt(a - 1e-6), floorAt(a), smooth(a - d, a + d, x))
-  return lerp(floorAt(x), floorAt(b), smooth(b - d, b + d, x))
-}
-/** the floor smoothed over each flight, for the camera */
-const rampAt = (x: number) => FLIGHTS.reduce((h, f) => h + f.rise * f.steps * smooth(f.from - 1, f.to + 1, x), 0)
-/** 0..1 on a flight of stairs */
-export const climbAt = (x: number) => Math.max(...FLIGHTS.map((f) => smooth(f.from - 1.1, f.from - 0.4, x) * (1 - smooth(f.to - 0.16, f.to + 0.6, x))))
 
 /** The jump of joy before the close: played once, in time, when the scroll crosses this. */
 export const JUMP_V = SEG.close[0] + 0.06
@@ -195,12 +184,12 @@ const KID_IN: V3 = [-0.7, 1.06, 2.35]
 const KID_END: V3 = [-1.7, 1.54, 2.04]
 const PEAK_CAM: V3 = [-1.38, 1.36, 1.96]
 const PEAK_TGT: V3 = [-0.36, 0.73, -0.06]
-const CRANE_CAM: V3 = [-2.4, 1.55, 0.05]
-const CRANE_TGT: V3 = [12, 0.45, -0.1]
+const CRANE_CAM: V3 = [-1.52, 4.12, 2.38]
+const CRANE_TGT: V3 = [0.09, 0.49, 0]
 const CLOSE_CAM: V3 = [X_NOW - 1.2, 1.28, 3.48]
 const CLOSE_TGT: V3 = [X_NOW - 0.6, 1.04, 0]
-const walkCam = (x: number): V3 => [x - 0.68, 2.25 + rampAt(x), 6.38]
-const walkTgt = (x: number): V3 => [x + 1.93, 1.01 + rampAt(x), 0]
+const walkCam = (x: number): V3 => [x - 0.66 - bendAt(x) * 0.68, 1.98 + 0.35 * Math.cos(x * 0.56), 5.42 + 0.94 * airAt(x)]
+const walkTgt = (x: number): V3 => [x + 0.26 - bendAt(x) * 0.78, 0.9 + 0.16 * Math.sin(x), 0]
 
 const FOV = 36
 const HALF_PI = Math.PI / 2
@@ -267,8 +256,8 @@ export function direct(v: number): Shot {
     const p = local(v, SEG.peak)
     const c1 = lerp3(KID_END, PEAK_CAM, smooth(0, 0.35, p))
     const t1 = lerp3(KID_TGT, PEAK_TGT, smooth(0, 0.35, p))
-    const crane = smooth(0.39, 0.79, p)
-    const toWalk = smooth(0.81, 1, p)
+    const crane = smooth(0.39, 0.72, p)
+    const toWalk = smooth(0.72, 1, p)
     const first = arc(c1, t1, CRANE_CAM, CRANE_TGT, crane, 0.42)
     const waveT = clamp01((p - 0.54) / 0.4)
     return {
@@ -287,25 +276,7 @@ export function direct(v: number): Shot {
     const stand = restAt(v) // at a station he turns to the visitor and follows the pointer
     const cam = walkCam(ax)
     const target = walkTgt(ax)
-    const climb = Math.max(...FLIGHTS.map(f =>
-      smooth(f.from - 1.53, f.from, ax) * (1 - smooth(f.to - 0.42, f.to + 1.03, ax))))
-    const down = smooth(18, 19.5, ax)
-    cam[0] -= climb * lerp(0.58, 0.25, down)
-    cam[1] += climb * lerp(-0.25, 0.44, down)
-    cam[2] -= 0.34 * climb
-    // Alternate the angle and elevation at each stop. Ease in well ahead
-    // of the turn, so the lens settles as the character opens his hand.
-    for (const [stop, offset, height, push] of [
-      [STATIONS.diploma, -0.21, -0.21, 0.12], [STATIONS.uni, 0.54, 0.43, 0.28],
-      [STATIONS.milano, -0.28, 0.26, 0.32], [STATIONS.lavoro, 0.39, 0.29, 0.21],
-    ]) {
-      const k = 1 - smooth(0, 2.45, Math.abs(stop - ax))
-      cam[0] += k * offset
-      cam[1] += k * height
-      cam[2] -= k * push
-      target[1] += k * (stop === STATIONS.diploma ? 0.08 : 0.035)
-    }
-    return { ...base, ax, yaw: lerp(HALF_PI, 0.46, stand), look: stand, cam, target }
+    return { ...base, ax, yaw: lerp(HALF_PI, 0.32 * laneAt(ax) + 0.23 * Math.sin(ax * 0.91), smooth(EDGE - 0.32, EDGE + 1.33, ax) * (1 - smooth(LAND - 2.45, LAND, ax))), look: stand, cam, target }
   }
 
   const p = local(v, SEG.close)
@@ -319,13 +290,30 @@ export function direct(v: number): Shot {
   }
 }
 
-/** Portrait screens: centre the subject, lift it above the copy band, step the camera back from it.
- *  Shots that look far down the road (the crane) keep their aim and only step back a little. */
+/** Place the subject above the copy band in portrait. */
 export function frameFor(shot: Shot, aspect: number, subjectH: number): { cam: V3; target: V3; fov: number } {
   // Keep the entire chair and CRT above the text band on narrow screens.
   // Ease back into the regular framing as the camera cranes down the road.
   const normal = standardFrame(shot, aspect, subjectH)
   const room = shot.ax === 0 ? (1 - smooth(-0.28, 4.7, shot.target[0])) * (1 - smooth(2.8, 5.2, shot.cam[2])) : 0
+  const air = smooth(0, 4.5, shot.ax) * (1 - smooth(X_NOW - 4.5, X_NOW, shot.ax))
+  if (air) {
+    // Frame the avatar and floating models together, with the copy beside
+    // them on desktop and below them on a phone.
+    const x = shot.ax
+    const lane = laneAt(x)
+    const crossing = 1 - lane * lane
+    const narrow = aspect <= 1
+    const span = narrow ? Math.max(4.65, 6.4 * aspect) : Math.max(9.15, 5.2 * aspect)
+    const fov = narrow ? 44 : 36
+    const distance = (1 + 0.055 * crossing) * span / (2 * aspect * Math.tan(fov * Math.PI / 360))
+    const pan = lane * (narrow ? span * 0.168 : Math.min(span * 0.265, 4.1))
+    const work = smooth(22, 25, x) * (1 - smooth(25, 28, x))
+    const aim = 0.9 - (narrow ? (0.134 + 0.081 * work) * span / aspect : 0.03)
+    const target: V3 = [x + pan, aim, 0]
+    const cam: V3 = [x + pan - 0.58 * lane + 0.34 * Math.sin(x * 0.58), aim + distance * (0.19 + 0.06 * Math.sin(x * 0.62)), distance]
+    return { cam: lerp3(normal.cam, cam, air), target: lerp3(normal.target, target, air), fov: lerp(normal.fov, fov, air) }
+  }
   if (!room) return normal
   if (aspect > 1.28) {
     // At 4:3 the copy is still beside him. Allow space for the far side
@@ -349,12 +337,12 @@ function standardFrame(shot: Shot, aspect: number, subjectH: number) {
   const travel = smooth(0, 3, shot.ax) * (1 - smooth(X_NOW - 2, X_NOW, shot.ax))
   const work = smooth(23, 25, shot.ax) * (1 - smooth(28, 32, shot.ax))
   const target: V3 = [
-    lerp(shot.target[0], shot.ax, 0.88 * k * near),
-    shot.target[1] - k * (0.42 * subjectH * near + 0.51 * travel + 0.65 * work + 0.21 * shot.offer),
+    lerp(shot.target[0], shot.ax + 0.55 * airAt(shot.ax) * shot.look, 0.9 * k * near),
+    shot.target[1] - k * (0.42 * subjectH * near + 0.59 * travel + 0.65 * work + 0.21 * shot.offer),
     shot.target[2],
   ]
-  const sub: V3 = [shot.ax, rampAt(shot.ax) + subjectH * 0.5, 0]
-  const s = 1 + (0.3 + 0.08 * shot.offer + 0.07 * work) * k
+  const sub: V3 = [shot.ax, subjectH * 0.5, 0]
+  const s = 1 + (0.3 + 0.08 * shot.offer + 0.07 * work + 0.13 * airAt(shot.ax)) * k
   const cam: V3 = [sub[0] + (shot.cam[0] - sub[0]) * s, sub[1] + (shot.cam[1] - sub[1]) * s + 0.1 * k, sub[2] + (shot.cam[2] - sub[2]) * s]
   return { cam, target, fov: shot.fov + 12 * k }
 }
