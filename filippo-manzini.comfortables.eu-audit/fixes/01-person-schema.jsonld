@@ -1,0 +1,30 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "@id": "https://filippo-manzini.comfortables.eu/#person",
+  "name": "Filippo Manzini",
+  "url": "https://filippo-manzini.comfortables.eu/",
+  "image": "https://filippo-manzini.comfortables.eu/og.jpg",
+  "jobTitle": "Sviluppatore full-stack e Technical Project Lead",
+  "email": "filippomanzini02@outlook.com",
+  "telephone": "+39 345 790 3167",
+  "sameAs": [
+    "https://www.linkedin.com/in/filippo-manzini-b45519331/",
+    "https://github.com/CruZ3r00"
+  ],
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Milano",
+    "addressCountry": "IT"
+  },
+  "worksFor": {
+    "@type": "Organization",
+    "name": "InvisionTech Group",
+    "url": "https://visionecosystem.eu"
+  },
+  "alumniOf": {
+    "@type": "CollegeOrUniversity",
+    "name": "Università degli Studi di Ferrara"
+  },
+  "knowsAbout": ["Sviluppo full-stack", "Siti portfolio", "Siti vetrina", "E-commerce", "SaaS", "Vue.js", "React", "Node.js", "Kotlin", ".NET", "SQL Server", "Oracle", "Supabase", "Stripe"]
+}

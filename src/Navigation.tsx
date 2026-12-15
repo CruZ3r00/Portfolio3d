@@ -1,16 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import gsap from 'gsap'
 import type Lenis from 'lenis'
+import { setMenuOpen } from './gl/activity'
 import { pointer } from './track'
+import { PATHS, other, remember, type Lang, type Page } from './i18n'
 
-const pages = [
-  { href: '/', label: 'Il film' },
-  { href: '/servizi/', label: 'Servizi' },
-  { href: '/lavori/', label: 'Lavori' },
-  { href: '/contatti/', label: 'Contatti' },
-] as const
+const copy = {
+  it: {
+    pages: { '': 'Il film', servizi: 'Servizi', lavori: 'Lavori', contatti: 'Contatti' },
+    open: 'Apri menu', close: 'Chiudi menu', nav: 'Navigazione principale',
+    write: 'Scrivimi', email: 'Scrivimi un’email', switch: 'Italiano',
+  },
+  en: {
+    pages: { '': 'The film', servizi: 'Services', lavori: 'Work', contatti: 'Contact' },
+    open: 'Open menu', close: 'Close menu', nav: 'Main navigation',
+    write: 'Write to me', email: 'Email me', switch: 'English',
+  },
+} satisfies Record<Lang, unknown>
 
-export const CONTACTS = '/contatti/'
 export const EMAIL = 'filippomanzini02@outlook.com'
 export const LINKEDIN = 'https://www.linkedin.com/in/filippo-manzini-b45519331/'
 export const GITHUB = 'https://github.com/CruZ3r00'
@@ -18,6 +25,12 @@ export const GITHUB = 'https://github.com/CruZ3r00'
 export function Arrow({ className }: { className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
     <path d="M4 20 20 4M5 4h15v15" />
+  </svg>
+}
+
+function Message() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5h16v11H9l-5 4z" />
   </svg>
 }
 
@@ -67,22 +80,24 @@ function Cursor() {
 }
 
 type Props = {
-  current: (typeof pages)[number]['href']
+  lang: Lang
+  page: Page
   lenis: RefObject<Lenis | null>
   onOpen?: () => void
 }
 
-export default function Navigation({ current, lenis, onOpen }: Props) {
+export default function Navigation({ lang, page, lenis, onOpen }: Props) {
   const [open, setOpen] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const contact = current === CONTACTS
+  const t = copy[lang]
+  const to = other(lang)
+  const contact = page === 'contatti'
   useLayoutEffect(() => {
     if (!open) return
     const engine = lenis.current
+    setMenuOpen(true)
     engine?.stop()
-    const html = document.documentElement
-    html.setAttribute('data-menu', '')
     const behind = Array.from(host.current!.parentElement!.children)
       .filter((n): n is HTMLElement => n instanceof HTMLElement && n !== host.current && !n.inert)
     behind.forEach(n => n.inert = true)
@@ -99,29 +114,37 @@ export default function Navigation({ current, lenis, onOpen }: Props) {
       window.removeEventListener('keydown', escape)
       window.removeEventListener('pagehide', close)
       behind.forEach(n => n.inert = false)
-      html.removeAttribute('data-menu')
       engine?.start()
+      setMenuOpen(false)
     }
   }, [open, lenis])
   return (
     <div ref={host}>
       <header className="bar">
         <button ref={button} className="mark" type="button" aria-expanded={open} aria-controls="menu"
-          aria-label={open ? 'Chiudi menu' : 'Apri menu'} onClick={() => {
+          aria-label={open ? t.close : t.open} onClick={() => {
             if (!open) onOpen?.()
             setOpen(!open)
           }}>
           <span>FM</span><i /><i />
         </button>
-        <a className="btn btn--ghost" href={contact ? '/lavori/' : CONTACTS}>
-          {contact ? 'Lavori' : 'Scrivimi'} <Arrow />
-        </a>
+        <div className="bar__end">
+          <a className="btn btn--ghost lang" href={PATHS[to][page]} hrefLang={to} lang={to} aria-label={copy[to].switch}
+            onClick={() => remember(to)}>
+            <span data-on={lang === 'it' || undefined}>IT</span><span data-on={lang === 'en' || undefined}>EN</span>
+          </a>
+          {/* on the contact page itself the same button opens the email */}
+          <a className="btn btn--ghost btn--icon" href={contact ? 'mailto:' + EMAIL : PATHS[lang].contatti}
+            aria-label={contact ? t.email : t.write} title={contact ? t.email : t.write}>
+            <Message />
+          </a>
+        </div>
       </header>
-      <nav id="menu" className="menu" aria-label="Navigazione principale" data-open={open || undefined}>
+      <nav id="menu" className="menu" aria-label={t.nav} data-open={open || undefined}>
         <div className="menu__links">
-          {pages.map(({href, label}, i) => (
-            <a key={href} href={href} aria-current={current === href ? 'page' : undefined}>
-              <span aria-hidden="true">0{i + 1}</span> {label} <Arrow />
+          {(Object.keys(t.pages) as Page[]).map(key => (
+            <a key={key} href={PATHS[lang][key]} aria-current={key === page ? 'page' : undefined}>
+              {t.pages[key]} <Arrow />
             </a>
           ))}
         </div>

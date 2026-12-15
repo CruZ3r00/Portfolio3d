@@ -1,13 +1,76 @@
 import { lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import Lenis from 'lenis'
-import Navigation, { Arrow, CONTACTS, EMAIL, GITHUB, LINKEDIN } from './Navigation'
+import Navigation, { Arrow, EMAIL, GITHUB, LINKEDIN } from './Navigation'
 import Topography from './gl/Loader'
 import Scene from './gl/Scene'
+import { PATHS, type Lang, type Page } from './i18n'
 import { services } from './services'
 import { work } from './work'
 
 const Portrait = lazy(() => import('./world/Portrait'))
 const reduced = typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const it = {
+  film: 'Il film',
+  talk: 'Parliamone',
+  work: {
+    title: 'Lavori',
+    intro: 'Sviluppo software per ristoranti, studi dentistici e trasporti pubblici. In InvisionTech coordino lo sviluppo di tre prodotti.',
+    list: 'Progetti ed esperienze',
+  },
+  services: {
+    eyebrow: 'Filippo Manzini · Milano',
+    title: <>Siti web <br />su misura</>,
+    intro: 'Realizzo siti vetrina, portfolio ed e-commerce. Seguo il progetto dalla prima bozza alla pubblicazione. Lavoro da Milano, in tutta Italia, in Europa e nel resto del mondo.',
+    cta: 'Raccontami il tuo progetto',
+    alt: 'Il mio avatar alla scrivania nella scena iniziale del portfolio',
+    sample: 'Esplora il mio portfolio 3D',
+    method: 'Metodo',
+    start: 'Da dove partiamo?',
+    steps: 'Dimmi a chi ti rivolgi, cosa vorresti che facesse chi visita il sito e quali materiali hai già. Ti propongo una struttura e concordiamo tempi e preventivo. Poi rivediamo insieme una prima versione, la proviamo su telefono e computer e la mettiamo online.',
+    diary: (link: ReactNode) => <>Su {link} racconterò come nasce ogni progetto, dalle prime scelte al prodotto finito. Il prezzo lo svelerò alla fine del post.</>,
+    mine: 'I miei lavori',
+  },
+  contact: {
+    name: 'Contatti',
+    title: 'Parliamo',
+    lead: 'Raccontami cosa vorresti realizzare, a chi si rivolge e per quando ti serve.',
+    copy: 'Copia indirizzo email', copied: 'Email copiata', select: 'Seleziona l’indirizzo per copiarlo',
+    phone: 'Telefono', messages: 'Messaggi', milan: 'Milano',
+  },
+}
+
+const en: typeof it = {
+  film: 'The film',
+  talk: 'Let’s talk',
+  work: {
+    title: 'Work',
+    intro: 'I build software for restaurants, dental practices and public transport. At InvisionTech I lead the development of three products.',
+    list: 'Projects and experience',
+  },
+  services: {
+    eyebrow: 'Filippo Manzini · Milan',
+    title: <>Custom <br />websites</>,
+    intro: 'I build business websites, portfolios and online stores. I follow each project from the first draft to launch. I work from Milan, across Italy, Europe and the rest of the world.',
+    cta: 'Tell me about your project',
+    alt: 'My avatar at the desk in the opening scene of the portfolio',
+    sample: 'Explore my 3D portfolio',
+    method: 'Method',
+    start: 'Where do we start?',
+    steps: 'Tell me who you want to reach, what you would like visitors to do on the site and what material you already have. I propose a structure and we agree on timing and a quote. Then we review a first version together, test it on phone and computer and put it online.',
+    diary: link => <>On {link} I will share how each project comes together, from the first choices to the finished product. I will reveal the price at the end of the post.</>,
+    mine: 'My work',
+  },
+  contact: {
+    name: 'Contact',
+    title: 'Let’s talk',
+    lead: 'Tell me what you would like to build, who it is for and when you need it.',
+    copy: 'Copy email address', copied: 'Email copied', select: 'Select the address to copy it',
+    phone: 'Phone', messages: 'Messages', milan: 'Milan',
+  },
+}
+
+type Copy = typeof it
 
 function Figure({ call = false }: { call?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
@@ -28,8 +91,9 @@ function Figure({ call = false }: { call?: boolean }) {
   )
 }
 
-function Work() {
+function Work({ lang, t }: { lang: Lang; t: Copy }) {
   const list = useRef<HTMLOListElement>(null)
+  const items = work(lang)
   useEffect(() => {
     if (reduced) return
     const reveal = new IntersectionObserver(entries => {
@@ -46,15 +110,15 @@ function Work() {
       <div className="work__intro">
         <div className="intro">
           <p className="eyebrow">Filippo Manzini</p>
-          <h1>Lavori</h1>
-          <p className="intro__copy">Sviluppo software per ristoranti, studi dentistici e trasporti pubblici. In InvisionTech coordino lo sviluppo di tre prodotti.</p>
+          <h1>{t.work.title}</h1>
+          <p className="intro__copy">{t.work.intro}</p>
         </div>
         <Figure />
       </div>
       <section aria-labelledby="archive">
-        <h2 className="index-title" id="archive">Progetti ed esperienze <span>{work.length}</span></h2>
+        <h2 className="index-title" id="archive">{t.work.list} <span>{items.length}</span></h2>
         <ol className="work__list" ref={list}>
-          {work.map(item => (
+          {items.map(item => (
             <li key={item.name}>
               <span className="work__date">{item.date}</span>
               <div>
@@ -70,30 +134,31 @@ function Work() {
         </ol>
       </section>
       <footer className="work__footer">
-        <a href="/">Il film</a>
-        <a href={CONTACTS}>Parliamone <Arrow /></a>
+        <a href={PATHS[lang]['']}>{t.film}</a>
+        <a href={PATHS[lang].contatti}>{t.talk} <Arrow /></a>
       </footer>
     </main>
   )
 }
 
-function Services() {
+function Services({ lang, t }: { lang: Lang; t: Copy }) {
+  const s = t.services
   return (
     <main className="work sheet services">
       <div className="work__intro">
         <div className="intro">
-          <p className="eyebrow">Filippo Manzini · Milano</p>
-          <h1>Siti web <br />su misura</h1>
-          <p className="intro__copy">Realizzo siti vetrina, portfolio ed e-commerce. Seguo il progetto dalla prima bozza alla pubblicazione. Lavoro da Milano, in tutta Italia, in Europa e nel resto del mondo.</p>
-          <a className="btn btn--primary" href={CONTACTS}>Raccontami il tuo progetto</a>
+          <p className="eyebrow">{s.eyebrow}</p>
+          <h1>{s.title}</h1>
+          <p className="intro__copy">{s.intro}</p>
+          <a className="btn btn--primary" href={PATHS[lang].contatti}>{s.cta}</a>
         </div>
-        <a className="sample" href="/">
-          <img src="/poster.jpg" width="1280" height="800" alt="Il mio avatar alla scrivania nella scena iniziale del portfolio" />
-          <span>Esplora il mio portfolio 3D <Arrow /></span>
+        <a className="sample" href={PATHS[lang]['']}>
+          <img src="/poster.jpg" width="1280" height="800" alt={s.alt} />
+          <span>{s.sample} <Arrow /></span>
         </a>
       </div>
       <ol className="work__list">
-        {services.map(({ name, text }, i) => (
+        {services(lang).map(({ name, text }, i) => (
           <li key={name}>
             <span className="work__date" aria-hidden="true">0{i + 1}</span>
             <h2>{name}</h2>
@@ -101,23 +166,23 @@ function Services() {
           </li>
         ))}
         <li>
-          <span className="work__date">Metodo</span>
-          <h2>Da dove partiamo?</h2>
+          <span className="work__date">{s.method}</span>
+          <h2>{s.start}</h2>
           <div>
-            <p>Dimmi a chi ti rivolgi, cosa vorresti che facesse chi visita il sito e quali materiali hai già. Ti propongo una struttura e concordiamo tempi e preventivo. Poi rivediamo insieme una prima versione, la proviamo su telefono e computer e la mettiamo online.</p>
-            <p>Su <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a> racconterò come nasce ogni progetto, dalle prime scelte al prodotto finito. Il prezzo lo svelerò alla fine del post.</p>
+            <p>{s.steps}</p>
+            <p>{s.diary(<a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a>)}</p>
           </div>
         </li>
       </ol>
       <footer className="work__footer">
-        <a href="/lavori/">I miei lavori</a>
-        <a href={CONTACTS}>Parliamone <Arrow /></a>
+        <a href={PATHS[lang].lavori}>{s.mine}</a>
+        <a href={PATHS[lang].contatti}>{t.talk} <Arrow /></a>
       </footer>
     </main>
   )
 }
 
-function CopyEmail() {
+function CopyEmail({ t }: { t: Copy['contact'] }) {
   const [status, setStatus] = useState('')
   useEffect(() => {
     if (!status) return
@@ -125,17 +190,17 @@ function CopyEmail() {
     return () => clearTimeout(timer)
   }, [status])
   return (
-    <button className="copy-email" type="button" aria-label="Copia indirizzo email" title="Copia indirizzo email"
+    <button className="copy-email" type="button" aria-label={t.copy} title={t.copy}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(EMAIL)
-          setStatus('Email copiata')
+          setStatus(t.copied)
         } catch {
-          setStatus('Seleziona l’indirizzo per copiarlo')
+          setStatus(t.select)
         }
       }}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        {status === 'Email copiata' ? <path d="m3 13 6 6L21 5" /> : <><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M5 16H3V3h12v2" /></>}
+        {status === t.copied ? <path d="m3 13 6 6L21 5" /> : <><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M5 16H3V3h12v2" /></>}
       </svg>
       <span role="status">{status}</span>
     </button>
@@ -147,7 +212,7 @@ function Channel({ label, href, children, extra }: { label: string; href: string
   return (
     <div className="channel">
       <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
-        <span>{label}</span>
+        <span>{label}</span>{' '}
         <strong>{children}</strong>
         <Arrow />
       </a>
@@ -159,22 +224,24 @@ function Channel({ label, href, children, extra }: { label: string; href: string
 const phone = '393457903167'
 const map = (address: string) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address + ', Italia')
 
-function Contacts() {
+function Contacts({ t }: { t: Copy }) {
+  const c = t.contact
   return (
-    <main className="contact sheet" aria-label="Contatti">
+    <main className="contact sheet" aria-label={c.name}>
       <div className="intro">
-        <p className="eyebrow">Filippo Manzini · Contatti</p>
-        <h1>Parliamo</h1>
+        <p className="eyebrow">Filippo Manzini · {c.name}</p>
+        <h1>{c.title}</h1>
+        <p className="intro__copy">{c.lead}</p>
       </div>
       <Figure call />
       <address className="channels">
-        <Channel label="Email" href={'mailto:' + EMAIL} extra={<CopyEmail />}>{EMAIL}</Channel>
+        <Channel label="Email" href={'mailto:' + EMAIL} extra={<CopyEmail t={c} />}>{EMAIL}</Channel>
         <div className="pair">
-          <Channel label="Telefono" href={'tel:+' + phone}>+39 345 790 3167</Channel>
-          <Channel label="Messaggi" href={'https://wa.me/' + phone}>WhatsApp</Channel>
+          <Channel label={c.phone} href={'tel:+' + phone}>+39 345 790 3167</Channel>
+          <Channel label={c.messages} href={'https://wa.me/' + phone}>WhatsApp</Channel>
           <Channel label="LinkedIn" href={LINKEDIN}>Filippo Manzini</Channel>
           <Channel label="GitHub" href={GITHUB}>CruZ3r00</Channel>
-          <Channel label="Milano" href={map('Viale Zara 118, Milano')}>Viale Zara 118</Channel>
+          <Channel label={c.milan} href={map('Viale Zara 118, Milano')}>Viale Zara 118</Channel>
           <Channel label="San Benedetto Po" href={map('Via Roma 12, San Benedetto Po, MN')}>Via Roma 12</Channel>
         </div>
       </address>
@@ -182,8 +249,9 @@ function Contacts() {
   )
 }
 
-export default function Info({ page }: { page: string }) {
+export default function Info({ page, lang }: { page: Page; lang: Lang }) {
   const contact = page === 'contatti'
+  const t = lang === 'en' ? en : it
   const engine = useRef<Lenis | null>(null)
   useEffect(() => {
     if (reduced || contact) return
@@ -197,9 +265,8 @@ export default function Info({ page }: { page: string }) {
   return (
     <div className="info">
       <Topography />
-      <Navigation current={contact ? CONTACTS : page === 'servizi' ? '/servizi/' : '/lavori/'} lenis={engine} />
-      {contact ? <Contacts /> : page === 'servizi' ? <Services /> : <Work />}
+      <Navigation lang={lang} page={page} lenis={engine} />
+      {contact ? <Contacts t={t} /> : page === 'servizi' ? <Services lang={lang} t={t} /> : <Work lang={lang} t={t} />}
     </div>
   )
 }
-

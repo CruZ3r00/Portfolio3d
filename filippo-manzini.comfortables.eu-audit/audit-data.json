@@ -1,0 +1,470 @@
+{
+  "meta": {
+    "domain": "filippo-manzini.comfortables.eu",
+    "url": "https://filippo-manzini.comfortables.eu/",
+    "audit_date": "2026-12-15",
+    "pages_crawled": 4,
+    "html_pages": 4,
+    "sitemap_urls": 4,
+    "data_sources": ["render_page", "crawl_site", "sitemap_discovery", "page_checks", "transport_check", "agentic_check", "content_quality", "keyword_discover", "preload_check", "capture_screenshot", "curl route matrix", "browser resource timing (lab)", "GitHub public API", "WebSearch"],
+    "unavailable": ["GSC", "GA4", "CrUX", "PageSpeed Insights (keyless quota exhausted)", "DataForSEO", "Bing Webmaster", "Common Crawl web graph (not downloaded)"]
+  },
+  "summary": {
+    "health_score": 77,
+    "business_type": "Agency / freelance developer portfolio (personal brand, service-area)",
+    "top_findings": [
+      "The site does not appear in web search for its own domain or for the name 'Filippo Manzini'; indexation is unverified because Search Console is not connected",
+      "No owned profile links to the site: GitHub's website field points to a LinkedIn URL that differs from the one in the site's schema, and comfortables.eu does not link it",
+      "The Servizi page (236 words) answers 'what' but not price, timing or deliverables, and shows no website delivered for a client"
+    ],
+    "quick_wins": [
+      "Verify the site in Google Search Console, submit the sitemap and request indexing of the 4 URLs",
+      "Point the GitHub website field and LinkedIn contact info to the portfolio, and use one LinkedIn URL everywhere",
+      "Add ItemList to /lavori/ and telephone to Person in src/prerender.tsx",
+      "Shorten the /servizi/ title to 49 characters",
+      "301 /index.html to /, add a 404 page and server_tokens off in nginx"
+    ]
+  },
+  "categories": [
+    {
+      "name": "Technical SEO",
+      "score": 88,
+      "weight": 22,
+      "what_works": [
+        "HTTP to HTTPS in one 301 hop, path kept",
+        "TLS 1.3, valid Let's Encrypt certificate (89 days left)",
+        "HSTS, nosniff, X-Frame-Options, Referrer-Policy and Permissions-Policy on every response",
+        "All 4 pages prerendered at build time: full text without JavaScript (356 words on home)",
+        "Self-referencing canonical on every page; query strings and case variants do not create duplicates",
+        "Trailing-slash variants 301 to the canonical; unknown URLs return a real 404",
+        "robots.txt allows all and declares the sitemap; the sitemap lists exactly the 4 crawled pages",
+        "HTML no-cache, hashed assets cached 1 year",
+        "No source files exposed (.git, deploy, src, package.json all 404)"
+      ],
+      "findings": [
+        {
+          "title": "/index.html and /servizi/index.html return 200 duplicates",
+          "severity": "Low",
+          "description": "https://filippo-manzini.comfortables.eu/index.html and /servizi/index.html serve the same HTML as / and /servizi/ with status 200. The canonical tag points to the right URL, so this is hygiene, not a ranking problem.",
+          "recommendation": "Add the $request_uri-based 301 in fixes/03-nginx-snippet.conf (a location-based return would loop with 'index index.html').",
+          "effort": "Low",
+          "surface": "Hosting/DNS",
+          "verify_check": "curl -sI /index.html returns 301 with Location https://filippo-manzini.comfortables.eu/ and / still returns 200"
+        },
+        {
+          "title": "404 is the default nginx page with no way back to the site",
+          "severity": "Low",
+          "description": "/pagina-che-non-esiste returns 404 with a 162-byte nginx default body. The status is right; visitors from a broken link land on a dead end.",
+          "recommendation": "Add public/404.html (fixes/04-404.html) and error_page 404 /404.html.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "An unknown URL still returns status 404 and the body contains links to /servizi/ /lavori/ /contatti/"
+        },
+        {
+          "title": "favicon.ico, apple-touch-icon.png and a web manifest are missing",
+          "severity": "Low",
+          "description": "/favicon.ico, /apple-touch-icon.png and /site.webmanifest return 404. Only favicon.svg exists. Some crawlers, iOS home-screen shortcuts and older browsers request these paths directly.",
+          "recommendation": "Export a 32x32 favicon.ico and a 180x180 apple-touch-icon.png into public/ and link the PNG in the head.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Both URLs return 200 with an image content type"
+        },
+        {
+          "title": "Server header discloses the nginx version; no Content-Security-Policy",
+          "severity": "Low",
+          "description": "Responses send 'Server: nginx/1.24.0 (Ubuntu)'. No CSP is sent. Neither affects ranking.",
+          "recommendation": "server_tokens off (in the fix snippet). A CSP is optional for a static site with no forms; if added, allow 'self' scripts and inline JSON-LD.",
+          "effort": "Low",
+          "surface": "Hosting/DNS",
+          "verify_check": "Server header reads 'nginx' without a version"
+        },
+        {
+          "title": "Sitemap has no lastmod",
+          "severity": "Low",
+          "description": "sitemap.xml lists 4 URLs with no <lastmod>. Google uses lastmod when it is consistently accurate.",
+          "recommendation": "Optional: write the build date as lastmod per URL when generating the sitemap, only if it reflects real content changes.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Search Console Sitemaps report shows the sitemap read with 4 discovered URLs"
+        }
+      ]
+    },
+    {
+      "name": "Content Quality",
+      "score": 62,
+      "weight": 23,
+      "what_works": [
+        "First-person, specific copy with real names, dates, stacks and clients (content_quality 86-93/100, no filler or AI patterns flagged)",
+        "A distinctive story (from a first game to an AI for Tressette) that no competitor can copy",
+        "Every project on /lavori/ names the role, what was built and the technologies"
+      ],
+      "findings": [
+        {
+          "title": "Servizi does not answer price, timing or deliverables",
+          "severity": "High",
+          "description": "/servizi/ has 236 words. It says what each service is for, but not what is included, how long it takes, what it costs (the copy defers the price to a LinkedIn post) or what happens after launch. These are the questions searchers ask ('quanto costa un sito vetrina' is answered by large publishers with 500-2,000 EUR ranges).",
+          "recommendation": "Add one paragraph per service with inclusions, typical timing, a 'from' price and after-launch terms (see fixes/06-copy-and-offsite.md; prices and timing are TO CONFIRM).",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Search Console shows impressions for queries containing 'costo', 'prezzo' or 'quanto costa' on /servizi/ within 60 days"
+        },
+        {
+          "title": "No proof that matches the services sold",
+          "severity": "High",
+          "description": "The site sells siti vetrina, portfolio and e-commerce, but /lavori/ lists SaaS products, management software and consulting. No website delivered for a client is shown. For a buyer choosing a web developer, this is the missing Experience signal.",
+          "recommendation": "Show one delivered site per service: this portfolio itself for 'Portfolio', Comfortables' Stripe checkout for 'E-commerce' if it can be cited, and a client siti vetrina if one exists (TO CONFIRM).",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Each service on /servizi/ links to at least one concrete example"
+        },
+        {
+          "title": "No project detail pages",
+          "severity": "Medium",
+          "description": "The 6 projects live as 2-3 sentence rows on one page. There is no URL that could rank for 'gestionale studio dentistico', 'software comande ristorante' or show a case study's process.",
+          "recommendation": "Strategic: one case-study page per major project (/lavori/comfortables/, /lavori/dental-comfortables/) with problem, decisions, stack and result, added to the sitemap.",
+          "effort": "High",
+          "surface": "Codebase/CMS",
+          "verify_check": "New URLs indexed in Search Console and receiving impressions for project-specific queries"
+        },
+        {
+          "title": "Contatti has 29 words",
+          "severity": "Low",
+          "description": "Normal for a contact page, and the channels are clear. One or two sentences on what to write and how fast you reply would lower the barrier to a first message.",
+          "recommendation": "Add a short line above the channels (reply time TO CONFIRM).",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Page still fits one screen on mobile (it currently fills 812px exactly)"
+        },
+        {
+          "title": "International claim without an English version",
+          "severity": "Low",
+          "description": "Copy, llms.txt and schema areaServed say Italia, Europa and the rest of the world, but the site exists only in Italian.",
+          "recommendation": "Either add an English version with hreflang, or narrow the claim to what the site can serve today.",
+          "effort": "High",
+          "surface": "Codebase/CMS",
+          "verify_check": "If added: hreflang pairs validate and the English URLs get impressions outside Italy"
+        }
+      ]
+    },
+    {
+      "name": "On-Page SEO",
+      "score": 80,
+      "weight": 20,
+      "what_works": [
+        "Unique, descriptive titles and descriptions on all 4 pages (descriptions 142-155 characters)",
+        "One H1 per page, no heading-level skips",
+        "Complete Open Graph and Twitter cards with a 1200x630 image and alt",
+        "Descriptive internal anchor text ('Scopri i servizi', 'I miei lavori', 'Raccontami il tuo progetto')"
+      ],
+      "findings": [
+        {
+          "title": "Servizi title is 63 characters",
+          "severity": "Medium",
+          "description": "'Siti web a Milano, siti vetrina ed e-commerce | Filippo Manzini' may be truncated in results.",
+          "recommendation": "'Realizzazione siti web a Milano | Filippo Manzini' (49 characters); the description already covers vetrina and e-commerce.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Title renders untruncated in Search Console URL inspection and in the SERP"
+        },
+        {
+          "title": "Home story text is hidden until scroll",
+          "severity": "Low",
+          "description": "The 8 story sections are in the HTML (good for crawlers) but have opacity 0 until the visitor scrolls. Google renders without scrolling, so it may weigh that text as secondary. The hero text that matters for ranking is visible.",
+          "recommendation": "No change needed for ranking; keep the key service and location words in the visible hero, as today.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "URL inspection screenshot in Search Console shows the hero text"
+        },
+        {
+          "title": "Menu link text includes numbers and the home is called 'Il film'",
+          "severity": "Low",
+          "description": "Crawlers read the menu links as '01 Il film', '02 Servizi' and so on (the numbers are aria-hidden, so screen readers are fine). 'Il film' says nothing about the home page's content.",
+          "recommendation": "Optional: keep the numbers as CSS counters instead of text, and call the home link 'Home' or 'Il mio percorso'.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Crawled anchor text for / reads without the number"
+        },
+        {
+          "title": "Contact channel links concatenate label and value",
+          "severity": "Low",
+          "description": "Link text reads 'Emailfilippomanzini02@outlook.com', 'Telefono+39 345 790 3167' with no space, in crawled text and potentially in some screen readers.",
+          "recommendation": "Add a space or a visually hidden separator between the label span and the strong value in the Channel component.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "textContent of each channel link has a space after the label"
+        }
+      ]
+    },
+    {
+      "name": "Schema / Structured Data",
+      "score": 78,
+      "weight": 10,
+      "what_works": [
+        "One JSON-LD @graph per page with Person, WebSite and a page node linked by @id",
+        "ProfilePage on home, Service list on /servizi/, ContactPage on /contatti/",
+        "No invalid blocks; '<' escaped in the serialized JSON"
+      ],
+      "findings": [
+        {
+          "title": "/lavori/ CollectionPage has no mainEntity",
+          "severity": "Medium",
+          "description": "The page lists 6 projects but the CollectionPage node has no mainEntity, so the collection is invisible in structured data.",
+          "recommendation": "Add the ItemList in fixes/02-lavori-itemlist.jsonld, generated from src/work.ts (code in fixes/README.md).",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Schema Markup Validator shows an ItemList with 6 ListItem and no errors"
+        },
+        {
+          "title": "Person lacks the telephone shown on the contact page",
+          "severity": "Low",
+          "description": "/contatti/ shows +39 345 790 3167, but the Person node has only email.",
+          "recommendation": "Add telephone to the person object (fixes/01-person-schema.jsonld).",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Person node in the validator shows telephone"
+        },
+        {
+          "title": "sameAs LinkedIn URL differs from GitHub's",
+          "severity": "Medium",
+          "description": "Schema, llms.txt and the site link to linkedin.com/in/filippo-manzini-b45519331/; the GitHub profile's website field points to linkedin.com/in/filippo-manzini. Two URLs for one person weaken entity matching.",
+          "recommendation": "Confirm the right URL (TO CONFIRM) and use it everywhere.",
+          "effort": "Low",
+          "surface": "Off-Site Accounts",
+          "verify_check": "Site schema, llms.txt, Navigation.tsx and GitHub all show the same LinkedIn URL"
+        }
+      ]
+    },
+    {
+      "name": "Performance (CWV)",
+      "score": 80,
+      "weight": 10,
+      "what_works": [
+        "Lab TTFB 112 ms, DOMContentLoaded 283 ms, load 341 ms (desktop, built-in browser, no throttling)",
+        "Lab CLS 0",
+        "three.js scene lazy-loaded behind a poster image with fetchpriority=high",
+        "Home transfer 1.34 MB in 13 requests, of which 658 KB is the 3D model and 453 KB JavaScript"
+      ],
+      "findings": [
+        {
+          "title": "No field data or Lighthouse run",
+          "severity": "Info",
+          "description": "PageSpeed Insights' keyless quota was exhausted and no CrUX data exists for a new, low-traffic origin. Scores here are a lab proxy, not measured Core Web Vitals (LCP, INP, CLS).",
+          "recommendation": "Add a Google API key (/seo google setup) and re-run PageSpeed on mobile, especially for the home page's 3D scene on mid-range phones.",
+          "effort": "Low",
+          "surface": "Off-Site Accounts",
+          "verify_check": "PageSpeed mobile run for / completes with LCP and TBT values"
+        },
+        {
+          "title": "LCP poster is JPEG",
+          "severity": "Low",
+          "description": "The poster that paints first is poster.jpg (139.6 KB) on desktop and poster-mobile.jpg (126.1 KB) on mobile.",
+          "recommendation": "Add AVIF/WebP sources to the existing <picture> (typically 40-60% smaller), keeping the JPEG fallback.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Network panel shows an avif or webp poster under 80 KB"
+        },
+        {
+          "title": "No speculation rules for the next page",
+          "severity": "Low",
+          "description": "preload_check found no speculation rules. Prefetching /servizi/, /lavori/ and /contatti/ on hover would make the side pages open instantly.",
+          "recommendation": "Optional: an inline <script type=\"speculationrules\"> with prefetch on moderate eagerness for the three side pages.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "DevTools Application > Speculative loads lists the three URLs"
+        }
+      ]
+    },
+    {
+      "name": "AI Search Readiness",
+      "score": 70,
+      "weight": 10,
+      "what_works": [
+        "llms.txt present, accurate and linking all 4 pages and both profiles",
+        "Content readable without JavaScript",
+        "robots.txt allows all crawlers, including AI search and user fetchers",
+        "Agent readiness: all P0 and P1 checks pass or are informational"
+      ],
+      "findings": [
+        {
+          "title": "The entity is not grounded anywhere yet",
+          "severity": "High",
+          "description": "Web searches for the domain, for 'Filippo Manzini' with the role, and for the core service queries returned no page of this site and no third-party mention. Assistants that answer from search results cannot cite what they cannot find.",
+          "recommendation": "Indexation first (Search Console, Bing), then consistent profiles that link to the site (GitHub, LinkedIn), then one or two third-party mentions (a credit on comfortables.eu, a directory listing).",
+          "effort": "Medium",
+          "surface": "Off-Site Accounts",
+          "verify_check": "Re-run the 6 grounding queries on 2027-01-14: the domain appears for the name query"
+        },
+        {
+          "title": "Profile facts contradict the site",
+          "severity": "Medium",
+          "description": "GitHub's bio says 'MSc Informatica' while the site says the master's degree is in progress.",
+          "recommendation": "Align the GitHub bio with the site wording (fixes/06-copy-and-offsite.md).",
+          "effort": "Low",
+          "surface": "Off-Site Accounts",
+          "verify_check": "GitHub API bio field matches the site"
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "score": 85,
+      "weight": 5,
+      "what_works": [
+        "Every content image has descriptive Italian alt text and width/height",
+        "og.jpg is 1200x630 at 99.6 KB with og:image:alt",
+        "Separate portrait-orientation poster for phones"
+      ],
+      "findings": [
+        {
+          "title": "Posters and OG image are JPEG only",
+          "severity": "Low",
+          "description": "See the Performance finding on the LCP poster; og.jpg is fine as JPEG for social cards.",
+          "recommendation": "Convert the two posters to AVIF/WebP with JPEG fallback.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "The picture element serves a modern format in Chrome"
+        }
+      ]
+    }
+  ],
+  "keyword_opportunities": {
+    "data_source": "WebSearch (zero-paid-tool fallback) + keyword_discover.py on-site n-grams",
+    "note": "Monthly search volume, difficulty and rank are unmeasured: no Search Console, Keyword Planner or DataForSEO. Difficulty and opportunity are inferred from who occupies the top results.",
+    "items": [
+      {"keyword": "filippo manzini", "cluster": "Brand", "intent": "Navigational", "est_difficulty": "Low (SERP-inferred)", "opportunity": "High", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Get indexed; link from GitHub and LinkedIn", "target_url": "https://filippo-manzini.comfortables.eu/"},
+      {"keyword": "filippo manzini sviluppatore", "cluster": "Brand", "intent": "Navigational", "est_difficulty": "Low (SERP-inferred)", "opportunity": "High", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL (already matched by title and H1)", "target_url": "https://filippo-manzini.comfortables.eu/"},
+      {"keyword": "realizzazione siti web milano", "cluster": "Servizi Milano", "intent": "Commercial", "est_difficulty": "High (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": ["Local pack (expected)"], "recommended_action": "Optimize existing URL (title) and add Google Business Profile", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sviluppatore siti web freelance milano", "cluster": "Servizi Milano", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sito vetrina milano", "cluster": "Sito vetrina", "intent": "Commercial", "est_difficulty": "High (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Expand the Sito vetrina section with inclusions, timing and an example", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "quanto costa un sito vetrina", "cluster": "Sito vetrina", "intent": "Informational", "est_difficulty": "High (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": ["AI Overview (expected)"], "recommended_action": "Answer on /servizi/ with a 'from' price; a dedicated guide later", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sviluppo e-commerce milano", "cluster": "E-commerce", "intent": "Commercial", "est_difficulty": "High (SERP-inferred)", "opportunity": "Low", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL with a Stripe/gestionale example", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "e-commerce collegato al gestionale", "cluster": "E-commerce", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL (the copy already promises it)", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sito web per ristorante", "cluster": "Verticale ristorazione", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "High", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Create dedicated section or page: restaurant experience from Comfortables is a real differentiator", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sito web per studio dentistico", "cluster": "Verticale dentale", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Create dedicated section, backed by the Dental Comfortables experience", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sito portfolio 3d", "cluster": "Portfolio", "intent": "Commercial", "est_difficulty": "Low (SERP-inferred)", "opportunity": "High", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL: the home page is the proof; Fiverr gigs dominate, few Italian pages", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sviluppatore three.js italia", "cluster": "Portfolio", "intent": "Commercial", "est_difficulty": "Low (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Mention three.js and WebGL by name on /servizi/ under Portfolio", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "realizzazione siti web mantova", "cluster": "Servizi locali Mantova", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "High", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": ["Local pack (expected)"], "recommended_action": "Name the Mantova area on /servizi/; GBP service area", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "siti web san benedetto po", "cluster": "Servizi locali Mantova", "intent": "Commercial", "est_difficulty": "Low (SERP-inferred)", "opportunity": "High", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL (the address is already on /contatti/)", "target_url": "https://filippo-manzini.comfortables.eu/servizi/"},
+      {"keyword": "sviluppatore full stack milano", "cluster": "Profilo professionale", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "Medium", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL", "target_url": "https://filippo-manzini.comfortables.eu/lavori/"},
+      {"keyword": "technical project lead milano", "cluster": "Profilo professionale", "intent": "Navigational", "est_difficulty": "Low (SERP-inferred)", "opportunity": "Low", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Optimize existing URL", "target_url": "https://filippo-manzini.comfortables.eu/lavori/"},
+      {"keyword": "software comande ristorante tempo reale", "cluster": "Case study", "intent": "Commercial", "est_difficulty": "Medium (SERP-inferred)", "opportunity": "Low", "search_volume": null, "difficulty_score": null, "current_position": null, "current_ranking": "Not in top 10 (WebSearch)", "serp_features": [], "recommended_action": "Create case-study page /lavori/comfortables/", "target_url": "https://filippo-manzini.comfortables.eu/lavori/"}
+    ]
+  },
+  "paa_and_questions": {
+    "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)",
+    "items": [
+      {"question": "Quanto costa un sito vetrina?", "source_type": "inferred_question", "intent": "Commercial", "funnel_stage": "MOFU", "answered_on_site": false, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "Direct answer block"},
+      {"question": "Quanto tempo serve per fare un sito web?", "source_type": "inferred_question", "intent": "Commercial", "funnel_stage": "MOFU", "answered_on_site": false, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "Direct answer block"},
+      {"question": "Il dominio e il codice del sito sono miei?", "source_type": "inferred_question", "intent": "Commercial", "funnel_stage": "BOFU", "answered_on_site": false, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "Direct answer block"},
+      {"question": "Serve la manutenzione dopo la pubblicazione?", "source_type": "inferred_question", "intent": "Commercial", "funnel_stage": "BOFU", "answered_on_site": false, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "Direct answer block"},
+      {"question": "Meglio WordPress o un sito su misura?", "source_type": "inferred_question", "intent": "Informational", "funnel_stage": "TOFU", "answered_on_site": false, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "Comparison table"},
+      {"question": "Come si svolge la realizzazione di un sito?", "source_type": "inferred_question", "intent": "Commercial", "funnel_stage": "MOFU", "answered_on_site": true, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "How-to steps"},
+      {"question": "Si può collegare l'e-commerce al gestionale del magazzino?", "source_type": "inferred_question", "intent": "Commercial", "funnel_stage": "MOFU", "answered_on_site": true, "target_url": "https://filippo-manzini.comfortables.eu/servizi/", "serp_format": "Direct answer block"}
+    ]
+  },
+  "competitor_comparison": {
+    "selection_method": "Results observed in WebSearch for 'realizzazione siti web Milano freelance' and 'sviluppatore freelance siti vetrina e-commerce Milano'",
+    "competitors": ["Graphik Design (clutch.co listing)", "GOonNET (reteimprese.it listing)", "Chiara Iannetta (Wix Studio partner listing)"],
+    "dimensions": [
+      {"dimension": "Presence in search results", "your_site": "Not found for any tested query", "competitors": "Found through directory listings (Clutch, Wix partners, Cronoshare, reteimprese)", "winner": "Competitors"},
+      {"dimension": "Reviews and ratings", "your_site": "None", "competitors": "Ratings on directory profiles (e.g. 5.0 from 2 reviews on Wix)", "winner": "Competitors"},
+      {"dimension": "Client websites shown", "your_site": "None; SaaS and consulting only", "competitors": "Website portfolios for SMEs", "winner": "Competitors"},
+      {"dimension": "Technical depth", "your_site": "Full-stack products, Stripe, OIDC, real-time systems, 3D", "competitors": "Mostly WordPress or Wix builds", "winner": "Your site"},
+      {"dimension": "Memorable site experience", "your_site": "3D scroll film, own visual identity", "competitors": "Template-based pages", "winner": "Your site"}
+    ]
+  },
+  "content_gaps": [
+    {"topic": "Prices, timing and inclusions per service", "gap_type": "Thin coverage", "funnel_stage": "MOFU", "why_it_matters": "The most common pre-contact questions; publishers rank with price ranges", "recommended_format": "Section on /servizi/", "priority": "High", "effort": "Medium"},
+    {"topic": "Delivered client websites", "gap_type": "Missing proof", "funnel_stage": "BOFU", "why_it_matters": "Directory competitors show site portfolios and reviews", "recommended_format": "Case study", "priority": "High", "effort": "Medium"},
+    {"topic": "Websites for restaurants and dental practices", "gap_type": "Missing page", "funnel_stage": "MOFU", "why_it_matters": "Real domain experience (Comfortables, Dental Comfortables) no generic competitor can claim", "recommended_format": "Dedicated section or page", "priority": "Medium", "effort": "Medium"},
+    {"topic": "Project case studies", "gap_type": "Missing page", "funnel_stage": "BOFU", "why_it_matters": "Gives each project a URL that can rank and be cited", "recommended_format": "Case study", "priority": "Medium", "effort": "High"},
+    {"topic": "Service area outside Milan (Mantova)", "gap_type": "Thin coverage", "funnel_stage": "BOFU", "why_it_matters": "Lower competition than Milan; the address already appears on /contatti/", "recommended_format": "Sentence on /servizi/ + GBP service area", "priority": "Medium", "effort": "Low"}
+  ],
+  "ai_readiness": {
+    "summary": "Technically ready (prerendered HTML, llms.txt, open robots.txt), but no search engine or assistant has this site in its sources yet.",
+    "score": 70,
+    "citability_score": 75,
+    "agentic_fraction": "Not measured (lighthouse_agentic not run); HTTP checks: 5 pass, 4 info, 8 not applicable",
+    "llms_txt": "Present",
+    "crawlers": {"*": "Allowed (single robots.txt group)", "GPTBot": "Allowed via *", "ClaudeBot": "Allowed via *", "PerplexityBot": "Allowed via *", "Google-Extended": "Allowed via *"}
+  },
+  "assistant_visibility": {
+    "tested_date": "2026-12-15",
+    "recheck_date": "2027-01-14",
+    "method": "Search & Entity Grounding Check (WebSearch Proxy)",
+    "disclaimer": "Point-in-time directional snapshot from a US-based web search tool; Google Italy results and assistant answers may differ.",
+    "queries": [
+      {"query": "\"Filippo Manzini\" sviluppatore full-stack Milano", "query_type": "Brand", "appeared": false, "domain_cited": false, "sources_cited": [], "factual_errors": "None (no result about this person)"},
+      {"query": "filippo-manzini.comfortables.eu", "query_type": "Brand", "appeared": false, "domain_cited": false, "sources_cited": [], "factual_errors": "None"},
+      {"query": "sviluppatore freelance siti vetrina e-commerce Milano", "query_type": "Category", "appeared": false, "domain_cited": false, "sources_cited": ["it.semrush.com", "it.fiverr.com", "wpml.org"], "factual_errors": "None"},
+      {"query": "realizzazione sito portfolio 3D sviluppatore web Milano", "query_type": "Use-Case", "appeared": false, "domain_cited": false, "sources_cited": ["it.fiverr.com", "awwwards.com", "cronoshare.it"], "factual_errors": "None"},
+      {"query": "realizzazione siti web Milano freelance", "query_type": "Category", "appeared": false, "domain_cited": false, "sources_cited": ["clutch.co", "wix.com", "reteimprese.it", "cronoshare.it"], "factual_errors": "None"},
+      {"query": "quanto costa un sito vetrina 2026", "query_type": "Use-Case", "appeared": false, "domain_cited": false, "sources_cited": ["punto-informatico.it", "shopify.com", "hostinger.com"], "factual_errors": "None"}
+    ]
+  },
+  "offsite_entity": {
+    "canonical_name": "Filippo Manzini",
+    "alternate_names": ["CruZ3r00 (GitHub handle)"],
+    "profiles": [
+      {"platform": "GitHub", "url": "https://github.com/CruZ3r00", "links_to_site": false, "name_match": "Exact", "facts_status": "Contradicts site", "notes": "Website field points to linkedin.com/in/filippo-manzini (not the site, and not the LinkedIn URL the site uses); bio says 'MSc Informatica' while the site says the master's is in progress"},
+      {"platform": "LinkedIn", "url": "https://www.linkedin.com/in/filippo-manzini-b45519331/", "links_to_site": false, "name_match": "Exact", "facts_status": "Aligned", "notes": "Not fetchable without login; links_to_site unverified. A second URL /in/filippo-manzini is referenced from GitHub"},
+      {"platform": "Directory", "url": "https://comfortables.eu", "links_to_site": false, "name_match": "Mismatch", "facts_status": "Aligned", "notes": "Product the person built; no credit or link to the portfolio"},
+      {"platform": "Directory", "url": "https://visionecosystem.eu", "links_to_site": false, "name_match": "Mismatch", "facts_status": "Aligned", "notes": "Current employer site; no link to the portfolio (normal for an employer)"}
+    ],
+    "fact_contradictions": [
+      "Site: 'Magistrale in Informatica in corso'; GitHub bio: 'MSc Informatica'",
+      "Site schema sameAs: linkedin.com/in/filippo-manzini-b45519331/; GitHub website: linkedin.com/in/filippo-manzini"
+    ]
+  },
+  "fix_kit": {
+    "fixes_dir": "fixes/",
+    "unconfirmed_facts": [
+      "TO CONFIRM: Which LinkedIn URL is correct",
+      "TO CONFIRM: 'From' price and typical timing for each service",
+      "TO CONFIRM: A delivered client siti vetrina to show",
+      "TO CONFIRM: Whether Comfortables can be cited and can credit the portfolio",
+      "TO CONFIRM: Whether local clients (Google Business Profile, Mantova area) are wanted",
+      "TO CONFIRM: Reply time for the contact page"
+    ],
+    "files": [
+      {"filename": "01-person-schema.jsonld", "type": "jsonld", "title": "Person JSON-LD with telephone", "target": "src/prerender.tsx person object", "impact": "Medium", "effort": "Low", "ready_to_paste": true},
+      {"filename": "02-lavori-itemlist.jsonld", "type": "jsonld", "title": "ItemList of the 6 projects", "target": "src/prerender.tsx mainEntity for lavori", "impact": "Medium", "effort": "Low", "ready_to_paste": true},
+      {"filename": "03-nginx-snippet.conf", "type": "txt", "title": "nginx: server_tokens, index.html 301, 404 page", "target": "deploy/nginx/filippo-manzini.comfortables.eu.conf", "impact": "Low", "effort": "Low", "ready_to_paste": true},
+      {"filename": "04-404.html", "type": "txt", "title": "Custom 404 page", "target": "public/404.html", "impact": "Low", "effort": "Low", "ready_to_paste": true},
+      {"filename": "05-titles-and-descriptions.csv", "type": "csv", "title": "Titles and descriptions", "target": "src/prerender.tsx pages", "impact": "Medium", "effort": "Low", "ready_to_paste": true},
+      {"filename": "06-copy-and-offsite.md", "type": "md", "title": "Search Console, profiles, Servizi copy, local", "target": "External accounts + src/services.ts", "impact": "High", "effort": "Medium", "ready_to_paste": false},
+      {"filename": "README.md", "type": "md", "title": "Deployment checklist and TO CONFIRM", "target": "Read first", "impact": "High", "effort": "Low", "ready_to_paste": false}
+    ]
+  },
+  "supplementary": {
+    "backlinks": {"status": "Not measured", "note": "Common Crawl web graph not downloaded; no Bing Webmaster credentials. Observed: none of the person's own profiles or related sites link to the domain."},
+    "sxo": {"page_type_match": "/servizi/ is a service page competing against directory listings and agency pages; it lacks the price, proof and review signals those results show", "personas": ["Small business owner in Milan or Mantova wanting a site", "Tech recruiter or employer checking the profile", "Founder looking for a full-stack developer"]},
+    "visual_mobile": {"status": "Desktop and mobile above-the-fold captures saved for all 4 pages", "notes": "Hero text, CTA and navigation visible above the fold on 375px; the road map touch targets are 24x44 px (meets WCAG 2.2 AA 24x24)"}
+  },
+  "limitations": [
+    "No Search Console, GA4 or CrUX: indexation, clicks and field Core Web Vitals are unverified",
+    "PageSpeed Insights keyless quota exhausted; performance figures are a lab proxy from one desktop load in the built-in browser",
+    "WebSearch is US-based; Google Italy results may differ",
+    "LinkedIn profiles cannot be fetched without login",
+    "Common Crawl backlink graph not downloaded"
+  ],
+  "recheck": {
+    "target_date": "2027-01-14",
+    "checks": [
+      "Search Console Pages report: 4 of 4 URLs indexed",
+      "Re-run the 6 grounding queries; the domain appears for the name query",
+      "Validate /lavori/ in the Schema Markup Validator: ItemList with 6 items, 0 errors",
+      "curl /index.html returns 301; unknown URL returns 404 with the custom page",
+      "PageSpeed mobile for / with an API key"
+    ]
+  },
+  "action_plan": {
+    "phases": [
+      {"name": "Phase 1: Critical Fixes", "timeframe": "Week 1", "items": ["Verify in Google Search Console, submit sitemap, request indexing of 4 URLs", "Import into Bing Webmaster Tools", "Point GitHub website field and LinkedIn contact info to the site; one LinkedIn URL everywhere; align GitHub bio"]},
+      {"name": "Phase 2: High-Impact Improvements", "timeframe": "Weeks 2-3", "items": ["Servizi: inclusions, timing, 'from' price, after-launch terms, one example per service", "Schema: ItemList on /lavori/, telephone on Person", "Servizi title to 49 characters", "nginx: index.html 301, 404 page, server_tokens off", "Favicon.ico and apple-touch-icon"]},
+      {"name": "Phase 3: Content & Authority", "timeframe": "Month 2", "items": ["Case-study pages for Comfortables and Dental Comfortables", "Restaurant and dental-practice website sections", "Google Business Profile as a service-area business (if wanted)", "Credit link on comfortables.eu (if allowed)"]},
+      {"name": "Phase 4: Monitoring & Iteration", "timeframe": "Ongoing", "items": ["Monthly Search Console query review for /servizi/", "Re-run grounding queries on 2027-01-14", "PageSpeed mobile after each 3D scene change"]}
+    ]
+  },
+  "artifacts": {"findings_dir": "findings/", "screenshots_dir": "screenshots/", "fixes_dir": "fixes/"}
+}

@@ -63,11 +63,21 @@ export function createTrail(gl: THREE.WebGLRenderer) {
   quad.frustumCulled = false
   const cam = new THREE.OrthographicCamera()
   const last = new THREE.Vector2(-1, -1)
+  let decay = 0
 
   return {
     /** Advance one frame. x, y: pointer in uv (0..1, y up); w, h: canvas size in CSS pixels. */
     step(x: number, y: number, active: boolean, w: number, h: number) {
       if (!ok) return
+      // At .955 decay per step the wake has vanished after 210 frames.
+      // No offscreen draws at all on touch-only devices.
+      if (active && (x !== last.x || y !== last.y)) decay = 210
+      if (decay === 0) {
+        field.uniforms.uTrail.value = BLACK
+        if (!active) last.set(-1, -1)
+        return
+      }
+      decay--
       a.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
       b.setSize(Math.ceil(w / 4), Math.ceil(h / 4))
       const u = mat.uniforms
@@ -87,6 +97,7 @@ export function createTrail(gl: THREE.WebGLRenderer) {
       else last.set(-1, -1)
     },
     dispose() {
+      field.uniforms.uTrail.value = BLACK
       a.dispose()
       b.dispose()
       mat.dispose()
@@ -108,6 +119,8 @@ uniform vec2 uShift;
 uniform float uDensity;
 uniform vec2 uFlight;
 uniform float uFloorFade;
+
+float horizon(float dist) { return smoothstep(17., 21., dist); }
 
 ${NOISE}
 float topoField(vec2 p) {
@@ -191,8 +204,12 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float dist = -getViewZ(depth);
   float f = 1.0 - exp(-pow(uDensity * dist, 2.0));
   // The lens backs away on tall phones. Leave the avatar and dioramas clear.
-  f = max(f, smoothstep(17.,21.,dist)*uFloorFade);
-  outputColor = vec4(mix(inputColor.rgb, map, f), 1.0);
+  float farFloor = horizon(dist);
+  f = max(f, farFloor * uFloorFade);
+  // The additive wake doesn't write depth. Beyond the horizon the floor
+  // has already faded to black, so preserve the glow just as over empty sky.
+  vec3 sky = map + inputColor.rgb * (farFloor * uFlight.x);
+  outputColor = vec4(mix(inputColor.rgb, sky, f), 1.0);
 }`,
       {
         attributes: EffectAttribute.DEPTH,
@@ -277,6 +294,10 @@ export function fieldFloorMaterial() {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFieldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFieldPos;\n' + FIELD_GLSL)
+      // Fade the distant floor before transparent lights are added to it.
+      .replace('#include <opaque_fragment>', `
+        outgoingLight *= 1. - horizon(vViewPosition.z) * uFlight.x;
+        #include <opaque_fragment>`)
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>

@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
 import { EDGE, LAND, clamp01, lerp, smooth, STATIONS } from './direct'
 import { footAt, legSolver } from './stride'
+import { fitHands, type Hands } from './hands'
 import { createGameGrip } from './grip'
 import { selectionAt, serviceAt, tramAt, type Play } from './play'
 
@@ -121,8 +122,8 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
   body.material = cloth
   cloth.metalness = 0
   const kidMap = { value: cloth.map }
-  function loadHoodie() {
-    const texture = new THREE.TextureLoader().load(KID_MAP_URL, () => { kidMap.value = texture })
+  function loadHoodie(redraw: () => void) {
+    const texture = new THREE.TextureLoader().load(KID_MAP_URL, () => { kidMap.value = texture; redraw() })
     texture.flipY = false
     texture.colorSpace = THREE.SRGBColorSpace
     return () => texture.dispose()
@@ -146,7 +147,11 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
   B.handR.add(pad)
 
   const gamePad = padModel(padSrc)
-  const grip = createGameGrip(root, body, [
+  let hands: Hands | undefined
+  function mountHands(source: THREE.Group) {
+    hands ??= fitHands(body, source, B.handR, B.handL)
+  }
+  const grip = createGameGrip(root, [
     { arm: B.armL, fore: B.foreL, hand: B.handL, side: 1 },
     { arm: B.armR, fore: B.foreR, hand: B.handR, side: -1 },
   ], gamePad.object, gamePad.led)
@@ -334,21 +339,29 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       B.handR.quaternion.slerp(tq.premultiply(pq.invert()), offer)
       pad.quaternion.setFromEuler(te.set(1.46, -0.09, -0.22 + 0.044 * Math.sin(t * 1.6), 'YXZ'))
         .premultiply(rq).premultiply(B.handR.getWorldQuaternion(pq).invert())
-      pad.position.set(0, 0.11, -0.047).sub(pa.copy(handle).multiplyScalar(pad.scale.x).applyQuaternion(pad.quaternion))
+      pad.position.set(0.004, 0.082, -0.045).sub(pa.copy(handle).multiplyScalar(pad.scale.x).applyQuaternion(pad.quaternion))
     }
     padLed.emissiveIntensity = 1 + offer * (1.5 + Math.sin(t * 3))
-    grip(p.play, sit, p.hold, offer)
+    // Open the leading hand into the turn, then close each finger around
+    // the controller. The index leads the press, the thumb follows the pad.
+    const curl = .19 * (1 - fall) + .08 * wind * Math.cos(t * 2.3) - .07 * p.discovery
+    const fan = .62 * fall + .46 * p.discovery
+    const tap = sit * (press + .31 * gather + .19 * impact)
+    hands?.right.pose(t, curl, fan, { grip: p.hold, trigger: tap + .79 * offer, offer })
+    hands?.left.pose(t + .35, curl, fan, { grip: p.hold, trigger: sit * (.44 * spring + .24 * steer) })
+    grip(p.play, sit, p.hold, hands)
+    if (pad.visible) hands?.right.touch(pad.localToWorld(pa.set(-.033, -.035, -.023)), offer)
   }
 
   function dispose() {
-    body.geometry.dispose()
+    hands?.dispose()
     cloth.dispose()
     proxy.geometry.dispose()
     proxy.material.dispose()
     padLed.dispose()
     gamePad.led.dispose()
   }
-  return { root, update, loadHoodie, dispose }
+  return { root, mountHands, update, loadHoodie, dispose }
 }
 
 /** A copy of the controller model (top +y, grips towards +z), with its own LED material so each copy can pulse. */

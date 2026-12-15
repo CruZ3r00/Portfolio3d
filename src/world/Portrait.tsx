@@ -2,24 +2,34 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import { paused, onActivity } from '../gl/activity'
 import { pointer } from '../track'
 import { portraitRig } from './portraitRig'
+import { HAND_URL } from './hands'
 import { AVATAR_URL } from './avatar'
 import { smooth } from './direct'
 
 type Props = { call: boolean; still: boolean; visible: boolean }
 
-function PortraitScene({ call, still }: Pick<Props, 'call' | 'still'>) {
-  const { scene } = useGLTF(AVATAR_URL)
-  const avatar = useMemo(() => portraitRig(scene, call), [scene, call])
+function PortraitScene({ call, still, visible }: Props) {
+  const [avatarModel, hand] = useGLTF([AVATAR_URL, HAND_URL])
+  const avatar = useMemo(() => portraitRig(avatarModel.scene, hand.scene, call), [avatarModel, hand, call])
   const look = useRef(new THREE.Vector2())
   const prop = useRef<THREE.Group>(null!)
   const light = useRef<THREE.PointLight>(null!)
   const size = useThree(s => s.size)
   const time = useRef(0)
+  const invalidate = useThree(s => s.invalidate)
+  useEffect(() => {
+    if (!visible) return
+    const redraw = () => { if (!paused()) invalidate() }
+    redraw()
+    return onActivity(redraw)
+  }, [invalidate, visible])
   useEffect(() => () => avatar.dispose(), [avatar])
   useFrame(({ camera }, dt) => {
-    dt = Math.min(dt, .22)
+    if (!still && visible && !paused()) invalidate()
+    dt = Math.min(dt, .12)
     time.current += dt
     const t = still ? 2 : time.current
     const follow = !still && pointer.active
@@ -103,9 +113,9 @@ export default function Portrait({ call, still, visible }: Props) {
       gl={{ antialias: true, alpha: true }}
       camera={{ fov: 34, position: [0, 1.43, 1.75] }}
       dpr={[1, 2.5]}
-      frameloop={!visible || still ? 'demand' : 'always'}
+      frameloop="demand"
     >
-      <PortraitScene call={call} still={still} />
+      <PortraitScene call={call} still={still} visible={visible} />
     </Canvas>
   )
 }

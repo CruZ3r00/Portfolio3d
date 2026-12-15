@@ -8,8 +8,11 @@ import { touchMotion } from './touch'
 import { track } from './track'
 import { MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
+import FilmLoader from './FilmLoader'
 import Scene from './gl/Scene'
-import Navigation, { Arrow, CONTACTS, EMAIL } from './Navigation'
+import { paused } from './gl/activity'
+import Navigation, { Arrow, EMAIL } from './Navigation'
+import { PATHS, type Lang } from './i18n'
 
 // three.js is most of the bundle: the copy and the poster paint first
 const World = lazy(() => import('./world/World'))
@@ -28,15 +31,83 @@ const stop = (k: keyof typeof STOP_AT) => [STOP_AT[k][0] - 0.12, STOP_AT[k][1] +
 
 // The map: every stop is a place on the road you can jump to.
 const STOPS = [
-  { label: 'Oggi', meta: '2026', v: 0 },
-  { label: 'Il primo gioco', meta: 'da bambino', v: 3.3 },
-  { label: 'Il codice', meta: 'la scoperta', v: 4.7 },
-  { label: 'Diploma', meta: '2021', v: at('diploma') },
-  { label: 'Università', meta: '2021–2025', v: at('uni') },
-  { label: 'Milano', meta: '2025', v: at('milano') },
-  { label: 'Lavoro', meta: '2026', v: at('lavoro') },
-  { label: 'Player 2', meta: 'tocca a te', v: TOTAL - 0.3 },
+  { v: 0, it: ['Oggi', '2026'], en: ['Today', '2026'] },
+  { v: 3.3, it: ['Il primo gioco', 'da bambino'], en: ['The first game', 'as a kid'] },
+  { v: 4.7, it: ['Il codice', 'la scoperta'], en: ['Code', 'the discovery'] },
+  { v: at('diploma'), it: ['Diploma', '2021'], en: ['Diploma', '2021'] },
+  { v: at('uni'), it: ['Università', '2021–2025'], en: ['University', '2021–2025'] },
+  { v: at('milano'), it: ['Milano', '2025'], en: ['Milan', '2025'] },
+  { v: at('lavoro'), it: ['Lavoro', '2026'], en: ['Work', '2026'] },
+  { v: TOTAL - 0.3, it: ['Player 2', 'tocca a te'], en: ['Player 2', 'your turn'] },
 ]
+
+const it = {
+  poster: 'L’avatar 3D di Filippo Manzini davanti alla sua postazione di sviluppo',
+  road: 'La strada',
+  lede: 'Sviluppatore full-stack e Technical Project Lead a Milano. Realizzo siti vetrina, portfolio ed e-commerce.',
+  services: 'Scopri i servizi',
+  work: 'I miei lavori',
+  today: 'Oggi',
+  tecneva: 'Tecneva, per ATM',
+  and: 'Comfortables e ComfortLogistics',
+  master: 'Magistrale in Informatica in corso',
+  milanUni: 'Università Statale di Milano',
+  portal: ['Ma dove è', 'iniziato', 'tutto?'],
+  gift: 'Tutto è iniziato con un regalo',
+  minecraft: 'Da bambino ho ricevuto il mio primo videogioco: Minecraft. Da quel giorno non mi sono più staccato dal computer.',
+  code: 'Poi ho scoperto che con un paio di righe di codice potevo far fare al computer qualsiasi cosa',
+  peak: ['Mi', 'sono', 'sentito', 'onnipotente'],
+  diplomaTitle: 'Dal gioco alla tecnica',
+  diploma: 'Diploma tecnico in Informatica e telecomunicazioni: reti, sistemi e programmazione.',
+  uniTitle: 'Ho insegnato a una macchina a giocare',
+  uni: 'Laurea in Informatica all’Università di Ferrara. Nel tirocinio con il CNR ISOF e nella tesi ho costruito un’IA per Trionfo e Tressette: una rete neurale addestrata con una variante di Monte Carlo Tree Search, con API e un’interfaccia web per sfidarla.',
+  milan: 'Milano',
+  milanTitle: 'Il gioco si fa serio',
+  milanText: 'Frequento la magistrale in Informatica alla Statale, indirizzo videogiochi. Ho iniziato a lavorare come analista sviluppatore in Tecneva, in consulenza per ATM, tra SQL Server, Oracle, SSIS e .NET.',
+  realTitle: 'Prodotti veri, dall’idea al server',
+  comfortables: 'SaaS multi-tenant per ristoranti: tavoli, comande e cucina in tempo reale. Vue 3, Strapi, Supabase, Stripe.',
+  logistics: 'Magazzino e scorte per l’Ho.Re.Ca., con un login OIDC condiviso con Comfortables. Node.js e Fastify.',
+  dental: 'Gestionale per studi dentistici: agenda, cartelle cliniche, preventivi. React, Kotlin, Keycloak, OpenBao.',
+  invision: 'Technical Project Lead per EGIS Net, EGIS Web e VisionEcosystem: sviluppo, sicurezza e infrastruttura.',
+  finale: 'Per me è ancora un gioco',
+  next: 'Il prossimo livello lo giochiamo in due? Raccontami il tuo progetto: un sito portfolio, un sito vetrina o un e-commerce.',
+  write: 'Scrivimi',
+  or: 'oppure',
+}
+
+const en: typeof it = {
+  poster: 'Filippo Manzini’s 3D avatar at his development desk',
+  road: 'The road',
+  lede: 'Full-stack developer and Technical Project Lead in Milan. I build business websites, portfolios and online stores.',
+  services: 'See my services',
+  work: 'My work',
+  today: 'Today',
+  tecneva: 'Tecneva, for ATM',
+  and: 'Comfortables and ComfortLogistics',
+  master: 'MSc in Computer Science, in progress',
+  milanUni: 'University of Milan',
+  portal: ['So where', 'did it all', 'begin?'],
+  gift: 'It all started with a gift',
+  minecraft: 'As a kid I got my first video game: Minecraft. From that day on I never left the computer.',
+  code: 'Then I found out that a few lines of code could make the computer do anything',
+  peak: ['I', 'felt', 'all-powerful'],
+  diplomaTitle: 'From playing to engineering',
+  diploma: 'Technical diploma in computer science and telecommunications: networks, systems and programming.',
+  uniTitle: 'I taught a machine to play',
+  uni: 'BSc in Computer Science at the University of Ferrara. In my internship with CNR ISOF and in my thesis I built an AI for Trionfo and Tressette, two Italian card games: a neural network trained with a variant of Monte Carlo Tree Search, with an API and a web interface to challenge it.',
+  milan: 'Milan',
+  milanTitle: 'The game gets serious',
+  milanText: 'I am studying for my master’s in Computer Science at the University of Milan, in the video games track. I started working as an analyst developer at Tecneva, consulting for ATM, Milan’s public transport company, with SQL Server, Oracle, SSIS and .NET.',
+  realTitle: 'Real products, from idea to server',
+  comfortables: 'Multi-tenant SaaS for restaurants: tables, orders and kitchen in real time. Vue 3, Strapi, Supabase, Stripe.',
+  logistics: 'Warehouse and stock for hospitality, with an OIDC login shared with Comfortables. Node.js and Fastify.',
+  dental: 'Management software for dental practices: calendar, patient records, quotes. React, Kotlin, Keycloak, OpenBao.',
+  invision: 'Technical Project Lead for EGIS Net, EGIS Web and VisionEcosystem: development, security and infrastructure.',
+  finale: 'To me it’s still a game',
+  next: 'Shall we play the next level together? Tell me about your project: a portfolio, a business website or an online store.',
+  write: 'Write to me',
+  or: 'or',
+}
 
 // Copy windows, in viewport-heights along the track.
 const W = {
@@ -58,7 +129,8 @@ const memory = (key: keyof typeof STATIONS) => ({
   ...win(key), 'data-stop': STATIONS[key], 'data-side': laneAt(STATIONS[key]) > 0 ? 'right' : 'left',
 })
 
-export default function App() {
+export default function App({ lang }: { lang: Lang }) {
+  const t = lang === 'en' ? en : it
   const root = useRef<HTMLDivElement>(null)
   const spacer = useRef<HTMLDivElement>(null)
   const lenis = useRef<Lenis | null>(null)
@@ -71,24 +143,32 @@ export default function App() {
   const portal = useRef<HTMLElement>(null)
   const portalTitle = useRef<HTMLHeadingElement>(null)
   const [stop, setStop] = useState(0)
-  const [stage, setStage] = useState<'poster' | 'intro' | 'film'>('poster')
+  const [stage, setStage] = useState<'poster' | 'intro' | 'film' | 'journey'>('poster')
   const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
 
-  // Give the poster and copy the first paint. Scrolling starts the scene immediately.
+  // Load each set once. Give the room and hands priority over the two
+  // city models, even when the visitor starts scrolling immediately.
   useEffect(() => {
-    const intro = () => setStage('intro')
-    const begin = () => {
-      window.removeEventListener('load', intro)
-      setStage('film')
+    let started = false
+    const advance = () => {
+      if (window.scrollY >= PORTAL.cut * innerHeight) {
+        setStage('journey')
+        window.removeEventListener('scroll', advance)
+      } else if (!started && window.scrollY > 0) {
+        started = true
+        setStage('film')
+      }
     }
-    if (window.scrollY > 0) return begin()
-    if (document.readyState === 'complete') intro()
-    else window.addEventListener('load', intro, { once: true })
-    window.addEventListener('scroll', begin, { once: true, passive: true })
+    const frame = requestAnimationFrame(() => {
+      setStage('intro')
+      window.addEventListener('scroll', advance, { passive: true })
+      advance()
+    })
     return () => {
-      window.removeEventListener('load', intro)
-      window.removeEventListener('scroll', begin)
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', advance)
     }
   }, [])
 
@@ -112,7 +192,7 @@ export default function App() {
         lerp: 0.136,
         wheelMultiplier: 2.1,
         virtualScroll: (e) => {
-          if (l.isStopped) return false
+          if (l.isStopped || document.documentElement.hasAttribute('data-loading')) return false
           const t = st.current
           const event = e.event
           if ('touches' in event) {
@@ -158,7 +238,7 @@ export default function App() {
       })
       lenis.current = l
       l.on('scroll', ScrollTrigger.update)
-      tick = (t) => l.raf(t * 1000)
+      tick = (t) => { if (!paused()) l.raf(t * 1000) }
       gsap.ticker.add(tick)
       gsap.ticker.lagSmoothing(0)
     }
@@ -167,7 +247,7 @@ export default function App() {
     let first = true
     let shown = NaN
     const follow = (_t: number, deltaMs: number) => {
-      if (lenis.current?.isStopped) return
+      if (paused()) return
       const mapJump = performance.now() <= freeUntil.current
       // Map transitions use elapsed time even on slower GPUs. Manual
       // scrolling keeps a tighter step limit for the walking animation.
@@ -189,6 +269,7 @@ export default function App() {
       } else {
         track.lv = reduced ? restV(track.v) : chase(prev, track.v, dt, mapJump ? Infinity : MAX_STRIDES, mapJump ? Infinity : pace)
       }
+      if (reduced && track.lv !== prev) track.redraw?.()
       const flow = reduced ? 0 : flowAt(track.flow, track.lv - prev, elapsed)
       if (track.flow !== flow) {
         track.flow = flow
@@ -321,11 +402,12 @@ export default function App() {
         const bar = Math.max(...gsap.utils.toArray<HTMLElement>('.bar > *').map((e) => e.getBoundingClientRect().bottom)) + 8
         const m = map.getBoundingClientRect()
         const fade = m.top + parseFloat(getComputedStyle(map, '::before').top) - 4
-        for (const b of blocks) {
+        const layout = blocks.map(b => {
           const { offsetTop: top, offsetHeight: h, offsetLeft: left, offsetWidth: w } = b
           const { s, originY } = fitBox(top, h, bar, left < m.right && left + w > m.left ? fade : innerHeight - 8)
-          gsap.set(b, { scale: s, transformOrigin: `${left + w / 2 > innerWidth / 2 + 1 ? 100 : 0}% ${originY}px` })
-        }
+          return { scale: s, transformOrigin: `${left + w / 2 > innerWidth / 2 + 1 ? 100 : 0}% ${originY}px` }
+        })
+        blocks.forEach((b, i) => gsap.set(b, layout[i]))
       }
       fit()
       ScrollTrigger.addEventListener('refresh', fit)
@@ -342,6 +424,7 @@ export default function App() {
     const fill = smooth(PORTAL.fill[0], PORTAL.fill[1], v)
     const open = smooth(PORTAL.open[0], PORTAL.open[1], v)
     const on = fill > 0 && open < 1
+    if (!on && !el.hasAttribute('data-on')) return
     const W = innerWidth
     const H = innerHeight
     const hole = Math.pow(open, 1.35) * Math.hypot(W, H) * 0.56
@@ -399,25 +482,26 @@ export default function App() {
 
   return (
     <div ref={root} className="page" data-ready={ready || undefined}>
+      <FilmLoader lang={lang} done={ready || failed} />
       <div className="stage">
         <picture className="stage__poster">
           <source media="(orientation: portrait)" srcSet="/poster-mobile.jpg" width="780" height="1688" />
-          <img src="/poster.jpg" width="1280" height="800" fetchPriority="high" alt="L’avatar 3D di Filippo Manzini davanti alla sua postazione di sviluppo" />
+          <img src="/poster.jpg" width="1280" height="800" fetchPriority="high" alt={t.poster} />
         </picture>
-        {stage !== 'poster' && <Scene onError={() => setReady(false)}>
-          <World playing={stage === 'film'} onPlayer2={() => (location.href = CONTACTS)} onReady={onReady} fallback={null} />
+        {stage !== 'poster' && <Scene onError={() => { setReady(false); setFailed(true) }}>
+          <World stage={stage} onPlayer2={() => (location.href = PATHS[lang].contatti)} onReady={onReady} fallback={null} />
         </Scene>}
       </div>
 
-      <Navigation current="/" lenis={lenis} onOpen={gesture.cancel} />
+      <Navigation lang={lang} page="" lenis={lenis} onOpen={gesture.cancel} />
 
-      <nav className="map" aria-label="La strada">
+      <nav className="map" aria-label={t.road}>
         <div className="map__road" aria-hidden="true">
           <span className="map__head" />
         </div>
         <ol>
           {STOPS.map((s, i) => (
-            <li key={s.label}>
+            <li key={s.v}>
               <button
                 type="button"
                 className="map__stop"
@@ -426,14 +510,14 @@ export default function App() {
                 onClick={() => go(s.v)}
               >
                 <span className="map__label">
-                  {s.label} <span className="map__meta">{s.meta}</span>
+                  {s[lang][0]} <span className="map__meta">{s[lang][1]}</span>
                 </span>
               </button>
             </li>
           ))}
         </ol>
         <p className="map__now" aria-live="polite">
-          <span className="map__meta">{STOPS[stop].meta}</span> {STOPS[stop].label}
+          <span className="map__meta">{STOPS[stop][lang][1]}</span> {STOPS[stop][lang][0]}
         </p>
       </nav>
 
@@ -441,19 +525,19 @@ export default function App() {
         <section className="copy copy--lead" {...win('hero')}>
           <div className="scrim" />
           <h1 className="display">Filippo Manzini</h1>
-          <p className="lede">Sviluppatore full-stack e Technical Project Lead a Milano. Realizzo siti vetrina, portfolio ed e-commerce.</p>
-          <p className="hero-links"><a href="/servizi/">Scopri i servizi<Arrow /></a><a href="/lavori/">I miei lavori<Arrow /></a></p>
+          <p className="lede">{t.lede}</p>
+          <p className="hero-links"><a href={PATHS[lang].servizi}>{t.services}<Arrow /></a><a href={PATHS[lang].lavori}>{t.work}<Arrow /></a></p>
         </section>
 
         <section className="copy copy--lead" {...win('oggi')} aria-labelledby="h-oggi">
           <div className="scrim" />
-          <h2 id="h-oggi" className="kicker">Oggi</h2>
+          <h2 id="h-oggi" className="kicker">{t.today}</h2>
           <ul className="ledger">
             <li><strong>Technical Project Lead</strong> InvisionTech Group</li>
             <li><strong>Full-stack developer</strong> Dental Comfortables</li>
-            <li><strong>Full-stack developer</strong> Comfortables e ComfortLogistics</li>
-            <li><strong>Software analyst developer</strong> Tecneva, per ATM</li>
-            <li><strong>Magistrale in Informatica in corso</strong> Università Statale di Milano</li>
+            <li><strong>Full-stack developer</strong> {t.and}</li>
+            <li><strong>Software analyst developer</strong> {t.tecneva}</li>
+            <li><strong>{t.master}</strong> {t.milanUni}</li>
           </ul>
         </section>
 
@@ -462,88 +546,82 @@ export default function App() {
             <i /><i /><i />
           </div>
           <h2 className="portal__title" ref={portalTitle}>
-            <span>Ma dove è</span> <span>iniziato</span> <span>tutto?</span>
+            <span>{t.portal[0]}</span> <span>{t.portal[1]}</span> <span>{t.portal[2]}</span>
           </h2>
         </section>
 
         <section className="copy copy--top" {...win('gioco')}>
           <div className="scrim" />
-          <h2 className="heading">Tutto è iniziato con un regalo</h2>
-          <p>Da bambino ho ricevuto il mio primo videogioco: Minecraft. Da quel giorno non mi sono più staccato dal computer.</p>
+          <h2 className="heading">{t.gift}</h2>
+          <p>{t.minecraft}</p>
         </section>
 
         <section className="copy copy--top" {...win('codice')}>
           <div className="scrim" />
-          <p className="heading heading--quiet">Poi ho scoperto che con un paio di righe di codice potevo far fare al computer qualsiasi cosa</p>
+          <p className="heading heading--quiet">{t.code}</p>
         </section>
 
         <section className="copy copy--center copy--peak" {...win('onnipotente')}>
           <div className="scrim scrim--wide" />
           <p className="display display--xl">
-            <span className="word">Mi</span> <span className="word">sono</span> <span className="word">sentito</span> <span className="word">onnipotente</span>
+            {t.peak.flatMap((w, i) => [i ? ' ' : null, <span key={i} className="word">{w}</span>])}
           </p>
         </section>
 
         <section className="copy copy--trail" {...memory('diploma')}>
           <div className="scrim" />
           <p className="meta">2021</p>
-          <h2 className="heading">Dal gioco alla tecnica</h2>
-          <p>Diploma tecnico in Informatica e telecomunicazioni: reti, sistemi e programmazione.</p>
+          <h2 className="heading">{t.diplomaTitle}</h2>
+          <p>{t.diploma}</p>
         </section>
 
         <section className="copy copy--trail" {...memory('uni')}>
           <div className="scrim" />
           <p className="meta">2021–2025 · Ferrara</p>
-          <h2 className="heading">Ho insegnato a una macchina a giocare</h2>
-          <p>
-            Laurea in Informatica all'Università di Ferrara. Nel tirocinio con il CNR ISOF e nella tesi ho costruito un'IA per Trionfo e
-            Tressette: una rete neurale addestrata con una variante di Monte Carlo Tree Search, con API e un'interfaccia web per sfidarla.
-          </p>
+          <h2 className="heading">{t.uniTitle}</h2>
+          <p>{t.uni}</p>
         </section>
 
         <section className="copy copy--trail" {...memory('milano')}>
           <div className="scrim" />
-          <p className="meta">2025 · Milano</p>
-          <h2 className="heading">Il gioco si fa serio</h2>
-          <p>
-            Frequento la magistrale in Informatica alla Statale, indirizzo videogiochi. Ho iniziato a lavorare come analista sviluppatore in
-            Tecneva, in consulenza per ATM, tra SQL Server, Oracle, SSIS e .NET.
-          </p>
+          <p className="meta">2025 · {t.milan}</p>
+          <h2 className="heading">{t.milanTitle}</h2>
+          <p>{t.milanText}</p>
         </section>
 
         <section className="copy copy--trail copy--wide" {...memory('lavoro')}>
           <div className="scrim" />
           <p className="meta">2026</p>
-          <h2 className="heading">Prodotti veri, dall'idea al server</h2>
+          <h2 className="heading">{t.realTitle}</h2>
           <ul className="projects">
             <li>
               <h3><a href="https://comfortables.eu" target="_blank" rel="noreferrer">Comfortables</a></h3>
-              <p>SaaS multi-tenant per ristoranti: tavoli, comande e cucina in tempo reale. Vue 3, Strapi, Supabase, Stripe.</p>
+              <p>{t.comfortables}</p>
             </li>
             <li>
               <h3>ComfortLogistics</h3>
-              <p>Magazzino e scorte per l'Ho.Re.Ca., con un login OIDC condiviso con Comfortables. Node.js e Fastify.</p>
+              <p>{t.logistics}</p>
             </li>
             <li>
               <h3>Dental Comfortables</h3>
-              <p>Gestionale per studi dentistici: agenda, cartelle cliniche, preventivi. React, Kotlin, Keycloak, OpenBao.</p>
+              <p>{t.dental}</p>
             </li>
             <li>
               <h3><a href="https://visionecosystem.eu" target="_blank" rel="noreferrer">InvisionTech Group</a></h3>
-              <p>Technical Project Lead per EGIS Net, EGIS Web e VisionEcosystem: sviluppo, sicurezza e infrastruttura.</p>
+              <p>{t.invision}</p>
             </li>
           </ul>
         </section>
 
         <section className="copy copy--lead copy--finale" {...win('finale')}>
           <div className="scrim" />
-          <h2 className="display">Per me è ancora un gioco</h2>
-          <p className="lede">Il prossimo livello lo giochiamo in due? Raccontami il tuo progetto: un sito portfolio, un sito vetrina o un e-commerce.</p>
-          <a className="btn btn--primary" href={CONTACTS}>
-            Scrivimi
+          <h2 className="display">{t.finale}</h2>
+          <p className="lede">{t.next}</p>
+          <a className="btn btn--primary" href={PATHS[lang].contatti}>
+            {t.write}
           </a>
           <p className="fine">
-            oppure <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            {t.or} <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
           </p>
         </section>
       </main>

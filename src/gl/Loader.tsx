@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { createMini, hex } from './mini'
 import { NOISE, SIM } from './shaders'
+import { onActivity, paused } from './activity'
 import { pixelRatio } from './resolution'
 
 const FRAG = /* glsl */ `
@@ -67,30 +68,45 @@ export default function Topography() {
     view.set('uAccent', hex('#c8f03c'))
     let aspect = 1
 
+    let w = 1
+    let h = 1
     const size = () => {
-      const w = host.clientWidth
-      const h = host.clientHeight
+      w = host.clientWidth
+      h = host.clientHeight
       mini.resize(w, h, pixelRatio(w, h))
       aspect = w / Math.max(h, 1)
-      rtA?.resize(Math.ceil(w / 4), Math.ceil(h / 4))
-      rtB?.resize(Math.ceil(w / 4), Math.ceil(h / 4))
     }
     const mouse = [-1, -1]
     const last = [-1, -1]
     let moved = 0
+    let decay = 0
     const onMove = (e: PointerEvent) => {
+      if (still || paused() || e.pointerType === 'touch') return
       mouse[0] = e.clientX / window.innerWidth
       mouse[1] = 1 - e.clientY / window.innerHeight
       moved = 1
+      decay = 210
     }
     window.addEventListener('pointermove', onMove, { passive: true })
 
-    const start = performance.now()
     let raf = 0
+    let time = 0
+    let lastFrame = 0
+    let scroll = -1
     const loop = (now: number) => {
+      if (paused()) return
       if (!still) raf = requestAnimationFrame(loop)
-      const t = still ? 0 : now - start
-      if (rtA && rtB) {
+      // Contours drift slowly. Draw at display speed during interactions.
+      const dt = now - lastFrame
+      if (lastFrame && !decay && scroll === scrollY && dt < 32) return
+      scroll = scrollY
+      if (lastFrame && !still) time += dt / 1000
+      lastFrame = now
+      if (rtA && rtB && decay > 0) {
+        // Keep only the tiny blank texture until a pointer actually moves.
+        rtA.resize(Math.ceil(w / 4), Math.ceil(h / 4))
+        rtB.resize(Math.ceil(w / 4), Math.ceil(h / 4))
+        decay--
         sim.use()
         sim.texture('uPrev', rtA.tex, 0)
         sim.set('uMouse', mouse)
@@ -106,20 +122,26 @@ export default function Topography() {
       moved = 0
       view.use()
       if (rtA) view.texture('uTrail', rtA.tex, 0)
-      view.set('uTime', t / 1000)
+      view.set('uTime', time)
       view.set('uAspect', aspect)
-      view.set('uScroll', still ? 0 : scrollY / innerHeight)
+      view.set('uScroll', still ? 0 : scroll / innerHeight)
       mini.draw(null)
     }
-    size()
+    const restart = () => {
+      cancelAnimationFrame(raf)
+      lastFrame = 0
+      last[0] = -1
+      if (!paused()) raf = requestAnimationFrame(loop)
+    }
     const ro = new ResizeObserver(() => {
       size()
-      if (still) loop(performance.now())
+      restart()
     })
     ro.observe(host)
-    if (!still) raf = requestAnimationFrame(loop)
+    const off = onActivity(restart)
 
     return () => {
+      off()
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
       ro.disconnect()

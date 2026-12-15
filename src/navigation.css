@@ -1,4 +1,6 @@
-html[data-menu] { overflow: hidden; overscroll-behavior: none; }
+/* Prevent a scrollbar change from reallocating every WebGL render target. */
+html { scrollbar-gutter: stable; }
+html[data-menu], html[data-menu].lenis.lenis-stopped { overflow: hidden; overscroll-behavior: none; }
 .bar { z-index: 7; }
 .bar .mark {
   position: relative;
@@ -22,27 +24,36 @@ html[data-menu] { overflow: hidden; overscroll-behavior: none; }
 .mark[aria-expanded=true] span { opacity: 0; transform: rotate(65deg) scale(.5); }
 .mark[aria-expanded=true] i { opacity: 1; transform: rotate(45deg); }
 .mark[aria-expanded=true] i:last-child { transform: rotate(135deg); }
-.bar .btn { display: flex; gap: .75rem; background: rgb(var(--canvas-rgb) / .86); }
-.bar .btn svg { width: .88em; transition: translate .35s var(--ease-out); }
-.bar .btn:hover svg { translate: 2px -2px; }
+.bar__end { display: flex; gap: .5rem; }
+.bar .btn { display: flex; background: rgb(var(--canvas-rgb) / .86); }
+/* the language switch: both codes shown, the page's own one in full ink */
+.bar .lang { gap: .5rem; padding: 0 1rem; font: 500 .8125rem var(--font-mono); }
+.lang span { color: var(--ink-soft); transition: color 160ms var(--ease-out); }
+.lang span[data-on] { color: inherit; }
+.bar .btn--icon { width: 2.75rem; padding: 0; justify-content: center; }
+.bar .btn--icon svg { width: 1.125rem; }
+@media (hover: hover) and (pointer: fine) {
+  .lang:hover span:not([data-on]) { color: var(--accent); }
+}
 .menu {
   position: fixed;
   inset: 0;
   z-index: 6;
   display: grid;
   place-items: center;
-  background: rgb(var(--canvas-rgb) / .91);
-  backdrop-filter: blur(13px);
-  clip-path: circle(0 at calc(var(--gutter) + 1.25rem) 2.5rem);
+  background: radial-gradient(ellipse at 9% 0%, #23251c, #151515 60%);
+  opacity: 0;
   visibility: hidden;
-  transition: clip-path .48s ease-in-out, visibility 0s .5s;
+  pointer-events: none;
+  transition: opacity .24s ease, visibility 0s .24s;
 }
 .menu[data-open] {
   visibility: visible;
-  clip-path: circle(145vmax at calc(var(--gutter) + 1.25rem) 2.5rem);
-  transition: clip-path .68s var(--ease-out);
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity .22s ease-out;
 }
-.menu__links { width: min(60rem, 100% - 2 * var(--gutter)); padding-top: 3.25rem; }
+.menu__links { width: min(60rem, 100% - 2 * var(--gutter)); padding-top: 3.25rem; counter-reset: page; }
 .menu__links a {
   display: flex;
   align-items: center;
@@ -60,9 +71,15 @@ html[data-menu] { overflow: hidden; overscroll-behavior: none; }
 .menu[data-open] a:nth-child(2) { transition-delay: .14s, .14s, 0s; }
 .menu[data-open] a:nth-child(3) { transition-delay: .2s, .2s, 0s; }
 .menu[data-open] a:nth-child(4) { transition-delay: .26s, .26s, 0s; }
-.menu__links span { font: 500 .85rem var(--font-mono); color: var(--ink-soft); letter-spacing: 0; }
+/* the numbers live in CSS so the link text is the page name alone; "/ ''" keeps them out of screen readers */
+.menu__links a::before {
+  counter-increment: page;
+  content: counter(page, decimal-leading-zero);
+  content: counter(page, decimal-leading-zero) / '';
+  font: 500 .85rem var(--font-mono); color: var(--ink-soft); letter-spacing: 0;
+}
 .menu__links svg { width: .54em; margin-left: auto; transition: transform .42s var(--ease-out); }
-.menu__links a[aria-current] span, .menu__links a[aria-current],
+.menu__links a[aria-current]::before, .menu__links a[aria-current],
 .menu__links a:is(:hover, :focus-visible) { color: var(--accent); }
 .menu__links a:is(:hover, :focus-visible) svg { transform: rotate(45deg); }
 [data-menu] .bar { color: #eef0ea; --ink-rgb: 238 240 234; --canvas-rgb: 21 21 21; --accent: #c8f03c; }
@@ -76,12 +93,12 @@ html[data-menu] { overflow: hidden; overscroll-behavior: none; }
 /* The film becomes a document with ordinary links when scripting is off. */
 @media (scripting: none) {
   .bar, .map, .portal, .track, .scrim, .info .portrait, .info .copy-email, .stage { display: none; }
-  .menu { position: static; visibility: visible; clip-path: none; }
+  .menu { position: static; visibility: visible; opacity: 1; pointer-events: auto; }
   .menu__links { padding: .5rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
   .menu .menu__links a {
     opacity: 1; translate: none; font: 500 1rem var(--font-text); padding-block: .75rem; border: 0;
   }
-  .menu__links :is(svg,span) { display: none; }
+  .menu__links svg, .menu__links a::before { display: none; }
   .copy-layer { position: static; pointer-events: auto; padding: 0 var(--gutter); }
   .page .copy {
     position: static; opacity: 1; width: auto; max-width: 44rem; height: auto;

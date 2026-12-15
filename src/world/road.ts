@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { EDGE, LAND, STATIONS, X_NOW, airAt, bendAt, depthAt, laneAt, landingX, smooth } from './direct'
+import { EDGE, LAND, X_NOW, airAt, bendAt, depthAt, laneAt, landingX, smooth } from './direct'
 import { Model, amber, group, ink, mint, slate, steel } from './model'
 
-// Only the two ends are solid. The light strips become a dotted flight path.
+// Only the two ends are solid. The cursor leaves a short luminous wake between them.
 function deck(parent: THREE.Group, from: number, to: number, color: string) {
   const part = group(parent)
   const m = new Model()
@@ -43,44 +43,42 @@ export function createRoad() {
   const start = deck(mesh, -3.2, 1.66, amber)
   const end = deck(mesh, -3.92, 4.48, mint)
   const flight = group(mesh)
-  const pts = Array.from({ length: 166 }, (_, i) => {
-    const x = EDGE + (LAND - EDGE) * i / 165
-    return new THREE.Vector3(route(x), height(x), -0.48)
-  })
-  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 430, 0.016, 7, false)
-  const progress = { value: 0 }
+  // A single ribbon behind the paper plane. Its first row and the wing
+  // share an origin and depth. There is no geometry ahead of the nose.
+  const segments = 48
+  const ribbon = new THREE.PlaneGeometry(1, 1, 1, segments)
+  const vertices = ribbon.attributes.position as THREE.BufferAttribute
+  vertices.setUsage(THREE.DynamicDrawUsage)
   const fade = { value: 0 }
-  const line = new THREE.ShaderMaterial({
-    uniforms: { progress, fade }, transparent: true, depthWrite: false,
+  const wake = new THREE.Mesh(ribbon, new THREE.ShaderMaterial({
+    uniforms: { fade }, transparent: true, depthWrite: false,
+    side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending,
     vertexShader: `
-      varying vec2 route;
+      varying vec2 trail;
       void main() {
-        route = vec2(position.y, uv.x);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        trail = vec2(uv.x * 2. - 1., uv.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
       }`,
     fragmentShader: `
-      uniform float progress, fade;
-      varying vec2 route;
+      uniform float fade;
+      varying vec2 trail;
       void main() {
-        float lead = route.x - progress;
-        if (lead < 0. && fract(route.y * 245.) > .4) discard;
-        vec3 tint = mix(vec3(1.,.37,.04),vec3(.62,1.,.04),route.y);
-        vec3 c = lead < 0. ? vec3(.38,.57,.72) : tint * (1.1 + 1.6*exp(-abs(lead)*3.));
-        gl_FragColor = vec4(c,fade);
+        float age = 1. - trail.y;
+        float d = trail.x * trail.x;
+        float core = exp(-d * 125.) * (1. - smoothstep(.0, .56, age));
+        float haze = exp(-d * 5.) * (1. - smoothstep(.0, 1., age));
+        vec3 glow = vec3(1., .74, .19) * (.44 * haze + 1.4 * core);
+        gl_FragColor = vec4(glow, fade);
       }`,
-  })
-  flight.add(new THREE.Mesh(tube, line))
-  const markers = Object.values(STATIONS).map(x => {
-    const mark = group(flight, route(x), height(x), -0.48)
-    const m = new Model()
-    m.oval(ink, [0.126, 0.126, 0.055], [0, 0, 0])
-    m.ring(mint, 0.115, 0.012, [0, 0, 0.048], [0, 0, 0], 1.52)
-    m.ring(steel, 0.18, 0.004, [0, 0, 0], [0, 0, 0], 0.7)
-    m.finish(mark)
-    return { x, mark }
-  })
+  }))
+  wake.name = 'wake'
+  wake.frustumCulled = false
+  flight.add(wake)
+  let lastTip = -1
+
   // Folded, two-tone cursor, its nose aligned to the tangent of the route.
   const cursor = group(flight)
+  cursor.name = 'paper-plane'
   const wing = new THREE.BufferGeometry()
   wing.setAttribute('position', new THREE.Float32BufferAttribute([
     0,-.196,0, -.142,.14,0, 0,.064,.08,
@@ -125,14 +123,24 @@ export function createRoad() {
       // Let the cursor lead the feet through the centre of each crossing.
       const lead = 0.43 + 0.86 * (1 - laneAt(x) ** 2)
       const tip = Math.min(LAND, x + lead * air)
-      progress.value = height(tip)
-      fade.value = air
-      cursor.position.set(route(tip), height(tip), -0.31)
-      cursor.rotation.z = Math.atan2(route(tip + 0.02) - route(tip - 0.02), 0.04)
-      cursor.scale.setScalar(air)
-      for (const { x: stop, mark } of markers) {
-        mark.scale.setScalar(0.5 + 0.58 * (1 - smooth(0, 1.6, Math.abs(stop - x))))
-        mark.visible = Math.abs(stop - x) < 7
+      if (tip !== lastTip || fade.value !== air) {
+        lastTip = tip
+        fade.value = air
+        cursor.position.set(route(tip), height(tip), -0.31)
+        cursor.scale.setScalar(air)
+        // The same tangent turns the nose and the ribbon's cross-section.
+        for (let i = 0; i <= segments; i++) {
+          const u = i / segments
+          const at = tip - 1.82 * u
+          const dx = (route(at + .01) - route(at - .01)) / .02
+          if (!i) cursor.rotation.z = Math.atan(dx)
+          const half = (.109 + .072 * u) / Math.hypot(1, dx)
+          const cx = route(at)
+          const cy = height(tip) + 1.82 * u
+          vertices.setXYZ(i * 2, cx - half, cy - dx * half, cursor.position.z)
+          vertices.setXYZ(i * 2 + 1, cx + half, cy + dx * half, cursor.position.z)
+        }
+        vertices.needsUpdate = true
       }
       for (let i = 0; i < sparks.count; i++) {
         const layer = (i % 11) / 11

@@ -1,0 +1,114 @@
+{
+  "url": "https://filippo-manzini.comfortables.eu/lavori/",
+  "source": "file",
+  "status_code": null,
+  "headers_available": false,
+  "facts": {
+    "title": "Progetti software ed esperienze | Filippo Manzini",
+    "title_length": 49,
+    "title_count": 1,
+    "meta_description": "I miei lavori come sviluppatore full-stack e Technical Project Lead, dai gestionali per ristoranti e studi dentistici ai trasporti pubblici e alla ricerca.",
+    "meta_description_length": 155,
+    "h1": [
+      "Lavori"
+    ],
+    "h1_count": 1,
+    "heading_level_skips": 0,
+    "template_heading_level_skips": 0,
+    "canonical": "https://filippo-manzini.comfortables.eu/lavori/",
+    "canonical_status": "self",
+    "canonical_note": null,
+    "meta_robots": "robots: index, follow, max-image-preview:large",
+    "x_robots_tag": null,
+    "x_robots_other_agents": [],
+    "hreflang_count": 0,
+    "lang": "it",
+    "has_doctype": true,
+    "meta_charset": "utf-8",
+    "header_charset": null,
+    "has_viewport": true,
+    "images": {
+      "total": 0,
+      "content_total": 0,
+      "control_total": 0,
+      "decorative_total": 0,
+      "missing_alt": 0,
+      "control_missing_alt": 0,
+      "decorative_missing_alt": 0,
+      "empty_alt": 0,
+      "missing_dimensions": 0,
+      "first_image_lazy": false
+    },
+    "links": {
+      "total": 9,
+      "without_text": 0,
+      "generic_anchor": 0,
+      "http_on_https": 0
+    },
+    "mixed_content": 0,
+    "url": {
+      "length": 47,
+      "query_params": []
+    },
+    "html_bytes": 9143,
+    "dom": {
+      "nodes": 138,
+      "max_depth": 13,
+      "max_children": 31,
+      "widest_element": "head"
+    },
+    "open_graph": {
+      "og:type": "website",
+      "og:site_name": "Filippo Manzini",
+      "og:locale": "it_IT",
+      "og:url": "https://filippo-manzini.comfortables.eu/lavori/",
+      "og:title": "Progetti software ed esperienze | Filippo Manzini",
+      "og:description": "I miei lavori come sviluppatore full-stack e Technical Project Lead, dai gestionali per ristoranti e studi dentistici ai trasporti pubblici e alla ricerca.",
+      "og:image": "https://filippo-manzini.comfortables.eu/og.jpg",
+      "og:image:type": "image/jpeg",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "og:image:alt": "Filippo Manzini e il suo avatar 3D davanti alla scrivania"
+    },
+    "jsonld_blocks": 1,
+    "jsonld_invalid": 0,
+    "word_count": 232,
+    "words_measured": true,
+    "title_relevance": 1.0,
+    "description_relevance": 0.59
+  },
+  "findings": [],
+  "not_checked": [
+    {
+      "id": "noindex-header",
+      "reason": "no response headers were supplied"
+    },
+    {
+      "id": "charset-mismatch",
+      "reason": "no response headers were supplied"
+    }
+  ],
+  "thresholds": {
+    "title_min_chars": 30,
+    "title_max_chars": 60,
+    "meta_description_min_chars": 120,
+    "meta_description_max_chars": 160,
+    "url_max_chars": 100,
+    "html_max_bytes": 2000000,
+    "thin_content_min_words": 200,
+    "dom_max_depth": 32,
+    "dom_max_children": 60,
+    "title_relevance_min": 0.3,
+    "description_relevance_min": 0.2,
+    "relevance_min_words": 50,
+    "evidence_max_chars": 200
+  },
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 0,
+    "Low": 0,
+    "total": 0,
+    "checks_run": 47
+  }
+}

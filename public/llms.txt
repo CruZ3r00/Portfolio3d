@@ -15,3 +15,8 @@ Ho conseguito la laurea in Informatica all’Università degli Studi di Ferrara.
 
 - [LinkedIn](https://www.linkedin.com/in/filippo-manzini-b45519331/)
 - [GitHub](https://github.com/CruZ3r00)
+
+## English
+
+- [English version of this file](https://filippo-manzini.comfortables.eu/en/llms.txt)
+- [Profile and story](https://filippo-manzini.comfortables.eu/en/)

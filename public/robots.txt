@@ -1,3 +1,5 @@
+# Un solo file per tutto il dominio: vale per le pagine italiane (/) e inglesi (/en/).
+# One file for the whole domain: it covers the Italian (/) and English (/en/) pages.
 User-agent: *
 Allow: /
 

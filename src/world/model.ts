@@ -50,6 +50,9 @@ export class Model {
   private parts: THREE.BufferGeometry[] = []
   private emit: THREE.BufferGeometry[] = []
   private add(geo: THREE.BufferGeometry, color: string, p: V3, rotation?: V3, emission = 0) {
+    // Solid vertex colours need no UVs, and unlit inlays need no normals.
+    geo.deleteAttribute('uv')
+    if (emission) geo.deleteAttribute('normal')
     if (rotation) geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rotation)))
     geo.translate(...p)
     const rgb = new THREE.Color(color).multiplyScalar(emission || 1)

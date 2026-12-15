@@ -83,9 +83,12 @@ export function createStations(padSrc: THREE.Object3D) {
   const root = new THREE.Group()
   const trail = buildTrail(root)
   const mat = new Model()
-  const builders = [relay, university, milan, work]
-  const stops = Object.values(STATIONS).map((x, i) => {
+  const tram = new THREE.Group()
+  const pole = new THREE.Group()
+  const builders = [relay, university, (p: THREE.Group) => milan(p, padSrc, tram), (p: THREE.Group) => work(p, pole)]
+  function buildStop(i: number) {
     const stage = group(root)
+    stage.visible = false
     const support = new Model()
     const accent = [amber, mint, ice, mint][i]
     support.cylinder(ink, 0.67, 0.23, [0, -0.164, 0], 1.08)
@@ -104,31 +107,49 @@ export function createStations(padSrc: THREE.Object3D) {
     }
     support.finish(dial)
     const miniature = group(stage)
-    const animate = builders[i](miniature, padSrc)
-    return { stage, dial, miniature, x, animate }
+    const animate = builders[i](miniature)
+    return { stage, dial, miniature, animate, dispose: disposal(stage, [padSrc, tram, pole]) }
+  }
+  const stops = Object.values(STATIONS).map((x, i) => {
+    let model: ReturnType<typeof buildStop> | undefined
+    return { x, get model() { return model }, prepare: () => model ??= buildStop(i) }
   })
   const desk = group(root, X_NOW + 0.42, 0, -1.25)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
   mat.finish(desk)
   const updateStudio = studio(desk, padSrc)
+  const release = disposal(root, [padSrc])
   return {
-    root,
-    dispose: disposal(root, [padSrc]),
+    root, tram, pole,
+    prepareNext() {
+      const next = stops.find(stop => !stop.model)
+      next?.prepare()
+      return !!next
+    },
+    dispose() {
+      release()
+      for (const stop of stops) stop.model?.dispose()
+    },
     update(wave: number, time: number, x: number, v: number) {
       trail(v, time)
-      for (const stop of stops) {
-        const rise = smooth(stop.x - 3, stop.x + 0.7, wave)
-        const focus = 1 - smooth(1.35, 4.4, Math.abs(x - stop.x))
+      for (const station of stops) {
+        const rise = smooth(station.x - 3, station.x + 0.7, wave)
+        const focus = 1 - smooth(1.35, 4.4, Math.abs(x - station.x))
         const reveal = rise * focus
-        stop.stage.visible = reveal > 0.001
-        if (!stop.stage.visible) continue
-        stop.stage.position.set(x + laneAt(stop.x) * (1.8 + 0.46 * (1 - reveal)), depthAt(x) - depthAt(stop.x), -1.02)
+        if (reveal <= 0.001) {
+          if (station.model) station.model.stage.visible = false
+          continue
+        }
+        // A map jump can arrive before the idle callback.
+        const stop = station.prepare()
+        stop.stage.visible = true
+        stop.stage.position.set(x + laneAt(station.x) * (1.8 + 0.46 * (1 - reveal)), depthAt(x) - depthAt(station.x), -1.02)
         stop.stage.scale.setScalar(0.82 * smooth(0, 0.68, reveal))
         stop.dial.rotation.y = 1.8 * (1 - reveal) + time * 0.27
         const emerge = smooth(0.06, 0.91, reveal)
         stop.miniature.scale.setScalar(0.001 + 0.999 * emerge)
         stop.miniature.position.y = 0.08 * Math.sin(emerge * Math.PI)
-        stop.miniature.rotation.y = -0.9 * laneAt(stop.x) * (1 - emerge) + Math.sin(time * 0.48) * 0.044
+        stop.miniature.rotation.y = -0.9 * laneAt(station.x) * (1 - emerge) + Math.sin(time * 0.48) * 0.044
         stop.animate(time)
       }
       const up = smooth(LAND - 6, LAND - 3.2, x)

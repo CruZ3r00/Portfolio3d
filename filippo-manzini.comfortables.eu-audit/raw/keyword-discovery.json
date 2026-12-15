@@ -1,0 +1,934 @@
+{
+  "data_source": "unmeasured_discovery",
+  "note": "Free discovery (on-site n-grams + optional autocomplete). Search volume and difficulty are unmeasured; connect GSC or DataForSEO for measured metrics.",
+  "autocomplete_status": "disabled",
+  "keywords": [
+    {
+      "keyword": "siti web",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 3,
+      "doc_frequency": 2,
+      "relevance_score": 12.75,
+      "cluster": "web",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "ed commerce",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 3,
+      "doc_frequency": 2,
+      "relevance_score": 11.25,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "filippo manzini",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 1,
+      "relevance_score": 6.88,
+      "cluster": "manzini",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "progetti software",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 2,
+      "relevance_score": 6.75,
+      "cluster": "software",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "siti vetrina",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 2,
+      "relevance_score": 6.75,
+      "cluster": "vetrina",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "sviluppatore full stack",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 2,
+      "relevance_score": 5.17,
+      "cluster": "sviluppatore",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "full stack",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 2,
+      "relevance_score": 4.5,
+      "cluster": "stack",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "sviluppatore full",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 2,
+      "relevance_score": 4.5,
+      "cluster": "sviluppatore",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "tuo sito",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 2,
+      "relevance_score": 4.5,
+      "cluster": "tuo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "contatti milano san",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "ed commerce milano",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "filippo manzini sviluppo",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "sviluppo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "manzini sviluppo siti",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "sviluppo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "milano san benedetto",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "progetti software ed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "software",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "san benedetto po",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "san",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "siti vetrina ed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "siti web ed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "siti web milano",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "software ed esperienze",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "software",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "sviluppo siti web",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "web",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "vetrina ed commerce",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "web ed commerce",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "benedetto po",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "po",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "commerce milano",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "contatti milano",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "ed esperienze",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "manzini sviluppo",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "sviluppo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "milano san",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "san benedetto",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "san",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "software ed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "software",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "sviluppo siti",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "sviluppo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "vetrina ed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "web ed",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "ed",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "keyword": "web milano",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "milano",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "siti web su",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.59,
+      "cluster": "web",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "web su misura",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.59,
+      "cluster": "web",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "su misura",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.12,
+      "cluster": "su",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "web su",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.12,
+      "cluster": "web",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "ai trasporti pubblici",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "trasporti",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "anche il mio",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "il",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "cerchi un sito",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "un",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "clienti in italia",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "italia",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "come progetto sviluppo",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "sviluppo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "keyword": "come sviluppatore full",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "sviluppatore",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "contattami via email",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "via",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "dai gestionali per",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "per",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "del tuo sito",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "tuo",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/contatti"
+      ]
+    },
+    {
+      "keyword": "dentistici ai trasporti",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "trasporti",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "keyword": "europa nel mondo",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "nel",
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "How does ed commerce work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "question": "How does full stack work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "How does progetti software work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "How does siti vetrina work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "question": "How does siti web work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "question": "How does sviluppatore full stack work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "How does sviluppatore full work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "What is ed commerce?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "question": "What is full stack?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "What is progetti software?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "What is siti vetrina?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "question": "What is siti web?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ]
+    },
+    {
+      "question": "What is sviluppatore full stack?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "What is sviluppatore full?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/lavori"
+      ]
+    },
+    {
+      "question": "How does filippo manzini work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    },
+    {
+      "question": "What is filippo manzini?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://filippo-manzini.comfortables.eu/"
+      ]
+    }
+  ],
+  "cannibalization_candidates": [
+    {
+      "phrase": "ed commerce",
+      "page_count": 2,
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "siti web",
+      "page_count": 2,
+      "urls": [
+        "https://filippo-manzini.comfortables.eu/",
+        "https://filippo-manzini.comfortables.eu/servizi"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "url": "https://filippo-manzini.comfortables.eu/",
+  "host": "filippo-manzini.comfortables.eu",
+  "tls": {
+    "host": "filippo-manzini.comfortables.eu",
+    "port": 443,
+    "connected_ip": "178.238.227.10",
+    "verified": true,
+    "verify_error": null,
+    "verify_code": null,
+    "certificate_read": true,
+    "subject": {
+      "common_name": "filippo-manzini.comfortables.eu",
+      "organization": null
+    },
+    "issuer": {
+      "common_name": "YE1",
+      "organization": "Let's Encrypt"
+    },
+    "not_before": "2026-12-14T23:08:05Z",
+    "not_after": "2027-03-14T23:08:04Z",
+    "days_until_expiry": 89,
+    "expired": false,
+    "not_yet_valid": false,
+    "san": [
+      "filippo-manzini.comfortables.eu"
+    ],
+    "san_count": 1,
+    "covers_host": true,
+    "sibling_host": "www.filippo-manzini.comfortables.eu",
+    "covers_sibling": false,
+    "protocol": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "cipher_bits": 256
+  },
+  "headers": {
+    "url": "https://filippo-manzini.comfortables.eu/",
+    "status": 200,
+    "https": true,
+    "hsts": {
+      "present": true,
+      "value": "max-age=31536000",
+      "max_age": 31536000,
+      "include_subdomains": false,
+      "preload": false,
+      "meets_preload_requirements": false,
+      "preload_gaps": [
+        "includeSubDomains is missing.",
+        "The preload directive is missing."
+      ],
+      "preload_scope_note": "Covers the header directives, the certificate and the same-host HTTP redirect when those sections ran. Not checked: that every subdomain serves HTTPS, and that this host is the registrable domain the preload list requires.",
+      "issues": [
+        "includeSubDomains is not set."
+      ]
+    },
+    "csp": {
+      "present": false,
+      "report_only": false,
+      "policies": 0,
+      "issues": [
+        "Content-Security-Policy was not sent."
+      ]
+    },
+    "x_content_type_options": {
+      "present": true,
+      "value": "nosniff",
+      "ok": true
+    },
+    "framing": {
+      "x_frame_options": "SAMEORIGIN",
+      "frame_ancestors": false,
+      "ok": true
+    },
+    "referrer_policy": {
+      "present": true,
+      "value": "strict-origin-when-cross-origin",
+      "ok": true
+    },
+    "permissions_policy": {
+      "present": true,
+      "feature_policy_present": false
+    },
+    "cookies": []
+  },
+  "redirects": {
+    "http_to_https": {
+      "checked_url": "http://filippo-manzini.comfortables.eu/",
+      "redirects_to_https": true,
+      "one_hop": true,
+      "first_hop_status": 301,
+      "first_hop_target": "https://filippo-manzini.comfortables.eu/",
+      "first_hop_same_host": true,
+      "permanent": true,
+      "hops": 1,
+      "final_url": "https://filippo-manzini.comfortables.eu/",
+      "error": null
+    },
+    "www": {
+      "host": "filippo-manzini.comfortables.eu",
+      "sibling_host": "www.filippo-manzini.comfortables.eu",
+      "host_final_url": "https://filippo-manzini.comfortables.eu/",
+      "sibling_final_url": null,
+      "sibling_resolves": false,
+      "sibling_tls_error": null,
+      "same_final_url": null,
+      "error": "url_safety: DNS resolution failed for www.filippo-manzini.comfortables.eu: [Errno 11001] getaddrinfo failed"
+    }
+  },
+  "findings": [
+    {
+      "id": "hsts-weak",
+      "severity": "Low",
+      "message": "The Strict-Transport-Security header is weak.",
+      "evidence": {
+        "value": "max-age=31536000",
+        "issues": [
+          "includeSubDomains is not set."
+        ]
+      }
+    },
+    {
+      "id": "csp-missing",
+      "severity": "Low",
+      "message": "No Content-Security-Policy header is sent.",
+      "evidence": {}
+    },
+    {
+      "id": "www-sibling-unreachable",
+      "severity": "Info",
+      "message": "The www or non-www counterpart of the host did not answer.",
+      "evidence": {
+        "sibling_host": "www.filippo-manzini.comfortables.eu",
+        "error": "url_safety: DNS resolution failed for www.filippo-manzini.comfortables.eu: [Errno 11001] getaddrinfo failed"
+      }
+    }
+  ],
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 0,
+    "Low": 2,
+    "Info": 1,
+    "total": 3
+  }
+}

@@ -2,13 +2,15 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode }
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { onActivity, paused } from '../gl/activity'
 import { pixelRatio } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, depthAt, direct, frameFor, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt } from './direct'
-import { playAt, readingAt, seatPhase, stillAt } from './play'
+import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
 import { AVATAR_URL, CHAIR_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
+import { HAND_URL } from './hands'
 import { createRoad } from './road'
 import { FieldEffect, createDust, createTrail, field, fieldFloorMaterial, srgb } from './field'
 import { pointer, track } from '../track'
@@ -16,7 +18,7 @@ import { pointer, track } from '../track'
 const ready = playAt(0)
 const still = playAt(1.18)
 const reading = playAt(1.18, 1)
-const live = { v: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, gaze: new THREE.Vector2() }
+const live = { v: 0, time: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, gaze: new THREE.Vector2() }
 
 const DEBUG_CAM = import.meta.env.DEV ? new URLSearchParams(location.search).get('cam') : null
 
@@ -38,13 +40,14 @@ function Director() {
   const game = useRef({ seconds: 0, seat: 0, jumpAt: -9 })
   useEffect(() => () => trail.dispose(), [trail])
 
-  useFrame(({ clock, camera }, dt) => {
+  useFrame(({ camera }, dt) => {
     dt = Math.min(dt, 0.12)
+    if (!track.reduced && !paused()) live.time += dt
     const prev = live.v
     live.v = track.lv
-    if (prev < JUMP_V && live.v >= JUMP_V && !track.reduced) game.current.jumpAt = clock.elapsedTime
+    if (prev < JUMP_V && live.v >= JUMP_V && !track.reduced) game.current.jumpAt = live.time
     if (live.v < JUMP_V - 0.06) game.current.jumpAt = -9
-    const jump = clamp01((clock.elapsedTime - game.current.jumpAt) / 1.1)
+    const jump = clamp01((live.time - game.current.jumpAt) / 1.1)
     live.jump = jump < 1 ? Math.max(0.001, jump) : 0
     const follow = pointer.active && !track.reduced
     live.gaze.x = THREE.MathUtils.damp(live.gaze.x, follow ? pointer.x : 0, 7, dt)
@@ -75,7 +78,7 @@ function Director() {
     u.uAspect.value = size.width / size.height
     u.uFlow.value = track.flow
     if (!track.reduced) {
-      u.uTime.value = clock.elapsedTime
+      u.uTime.value = live.time
       trail.step(pointer.x * 0.5 + 0.5, pointer.y * 0.5 + 0.5, pointer.active, size.width, size.height)
     }
 
@@ -83,7 +86,7 @@ function Director() {
     const f = frameFor(shot, size.width / size.height, height)
     const flow = track.flow
     const travel = smooth(6.6, 6.96, live.v) * (1 - smooth(10.73, 11.06, live.v))
-    const orbit = track.reduced ? 0 : Math.sin(clock.elapsedTime * 0.42) * (0.036 + 0.115 * shot.look * travel)
+    const orbit = track.reduced ? 0 : Math.sin(live.time * 0.42) * (0.036 + 0.115 * shot.look * travel)
     const recoil = Math.sin(Math.PI * smooth(0.7, 0.99, live.jump))
     const lift = Math.sin(Math.PI * smooth(0.26, 0.8, live.jump))
     const x = f.cam[0] + live.gaze.x * 0.11 + orbit - 0.19 * travel * flow
@@ -173,19 +176,78 @@ function Childhood() {
   // Compile the game as the visitor starts scrolling, before the flashback.
   useLayoutEffect(() => room.update(0, ready, 0, PORTAL.cut, gl), [room, gl])
   useEffect(() => () => room.dispose(), [room])
-  useFrame(({ clock }) => {
-    const t = track.reduced ? stillAt(live.shot.ax) : clock.elapsedTime
+  useFrame(() => {
+    const t = track.reduced ? stillAt(live.shot.ax) : live.time
     room.update(t, live.play, live.shot.sit, live.v, gl)
   })
   return <primitive object={room.root} />
 }
 
-function WorldProps() {
+// The city models load independently of the avatar and the studio.
+function CityModels({ stations }: { stations: ReturnType<typeof createStations> }) {
+  const [tram, pole] = useGLTF(['/props/vintage-tram.glb', '/props/smartpole-15.glb'])
+  const models = useMemo(() => {
+    const car = tram.scene.clone()
+    car.rotation.y = -Math.PI / 2
+    car.scale.setScalar(0.17)
+    const wheels = [1, 2].map(n => car.getObjectByName('Wheelset_' + n)!)
+    const front = car.getObjectByName('Door_FL1')!
+    const back = car.getObjectByName('Door_RL1')!
+    const smart = pole.scene.clone()
+    const lamps: THREE.MeshStandardMaterial[] = []
+    smart.traverse(o => {
+      if (o instanceof THREE.Mesh && o.material.name.startsWith('rgb_')) {
+        const mat = o.material.clone()
+        mat.emissive.copy(mat.color)
+        o.material = mat
+        lamps.push(mat)
+      }
+    })
+    return { car, smart, front, back, wheels, lamps }
+  }, [tram, pole])
+  useLayoutEffect(() => {
+    stations.tram.add(models.car)
+    stations.pole.add(models.smart)
+    return () => {
+      models.car.removeFromParent()
+      models.smart.removeFromParent()
+      models.lamps.forEach(m => m.dispose())
+    }
+  }, [models, stations])
+  useFrame(() => {
+    const t = track.reduced ? stillAt(live.shot.ax) : live.time
+    const { door } = tramAt(t)
+    const slide = 0.72 * smooth(0.18, 1, door)
+    const out = 0.11 * smooth(0, 0.2, door)
+    models.front.position.set(out, 0, -slide)
+    models.back.position.set(-out, 0, slide)
+    for (const wheel of models.wheels) wheel.rotation.set(-stations.tram.position.x / (0.428 * 0.17), 0, 0)
+    models.lamps.forEach((m, i) => { m.emissiveIntensity = 2.5 + 2.1 * Math.sin(t * 3.2 - i) })
+  })
+  return null
+}
+
+function WorldProps({ playing }: { playing: boolean }) {
   const pad = useGLTF(PAD_URL)
   const road = useMemo(() => createRoad(), [])
   useEffect(() => () => road.dispose(), [road])
   const stations = useMemo(() => createStations(pad.scene), [pad])
   useEffect(() => () => stations.dispose(), [stations])
+  // Spread the four miniatures over idle frames after the first scroll.
+  useEffect(() => {
+    if (!playing) return
+    let id: number
+    const idle = typeof requestIdleCallback === 'function'
+    const cancel = () => idle ? cancelIdleCallback(id) : clearTimeout(id)
+    const prepare = () => { if (!paused() && stations.prepareNext()) schedule() }
+    const schedule = () => {
+      cancel()
+      if (!paused()) id = idle ? requestIdleCallback(prepare, { timeout: 500 }) : window.setTimeout(prepare, 120)
+    }
+    schedule()
+    const off = onActivity(schedule)
+    return () => { off(); cancel() }
+  }, [playing, stations])
   const ground = useRef<THREE.Mesh>(null!)
   const floor = useMemo(() => fieldFloorMaterial(), [])
   const dust = useMemo(() => createDust(), [])
@@ -193,9 +255,9 @@ function WorldProps() {
     dust.dispose()
     floor.dispose()
   }, [dust, floor])
-  useFrame(({ clock, gl }) => {
+  useFrame(({ gl }) => {
     const wave = live.shot.wave
-    const t = track.reduced ? stillAt(live.shot.ax) : clock.elapsedTime
+    const t = track.reduced ? stillAt(live.shot.ax) : live.time
     road.update(live.shot.ax, t, track.flow, live.jump)
     const x = live.shot.ax
     const down = smooth(5.85, 6.65, live.v) * Math.min(20, LAND - EDGE - depthAt(x))
@@ -214,8 +276,21 @@ function WorldProps() {
       <primitive object={road.mesh} />
       <primitive object={dust.points} />
       <primitive object={stations.root} />
+      {playing && <Suspense fallback={null}><CityModels stations={stations} /></Suspense>}
     </>
   )
+}
+
+// The first shot keeps both hands in the pockets. Load the articulated
+// rig alongside the childhood scene, without remounting the avatar.
+function Hands({ avatar }: { avatar: ReturnType<typeof createAvatar> }) {
+  const hand = useGLTF(HAND_URL)
+  const invalidate = useThree(s => s.invalidate)
+  useLayoutEffect(() => {
+    avatar.mountHands(hand.scene)
+    if (!paused()) invalidate()
+  }, [avatar, hand, invalidate])
+  return null
 }
 
 function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => void }) {
@@ -223,11 +298,11 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   const pad = useGLTF(PAD_URL)
   const av = useMemo(() => createAvatar(gltf, pad.scene), [gltf, pad])
   useEffect(() => {
-    if (playing) return av.loadHoodie()
+    if (playing) return av.loadHoodie(() => track.redraw?.())
   }, [av, playing])
   useEffect(() => () => av.dispose(), [av])
   const st = useRef({ lastAx: X_NOW, amt: 0, drift: 0 })
-  useFrame(({ clock }, dt) => {
+  useFrame((_, dt) => {
     dt = Math.min(Math.max(dt, 1e-3), 0.12)
     const s = live.shot
     const speed = Math.abs(s.ax - st.current.lastAx) / dt
@@ -237,7 +312,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
     const look = s.look * (1 - 0.64 * presenting)
     const jump = live.jump
     const air = airAt(s.ax)
-    const time = track.reduced ? stillAt(s.ax) : clock.elapsedTime
+    const time = track.reduced ? stillAt(s.ax) : live.time
     // A little inertia in the torso, even as the camera eases to a hold.
     const lane = laneAt(s.ax)
     const lateral = (laneAt(s.ax - 0.35) - laneAt(s.ax + 0.35)) / 0.36
@@ -280,7 +355,10 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   const hover = (on: boolean) => () => {
       document.documentElement.toggleAttribute('data-hot3d', on && live.shot.offer > 0.5 && (!live.jump || live.jump >= 0.86))
   }
-  return <primitive object={av.root} onClick={onPad} onPointerOver={hover(true)} onPointerOut={hover(false)} />
+  return <>
+    <primitive object={av.root} onClick={onPad} onPointerOver={hover(true)} onPointerOut={hover(false)} />
+    {playing && <Suspense fallback={null}><Hands avatar={av} /></Suspense>}
+  </>
 }
 
 function Effects({ lite }: { lite: boolean }) {
@@ -302,21 +380,36 @@ function Effects({ lite }: { lite: boolean }) {
   )
 }
 
-/** Fade the poster only once the avatar and the studio are ready to render. */
+// Demand rendering lets the GPU sleep under the menu and between
+// reduced-motion stills. The next RAF runs after the first composite.
 function Ready({ onReady }: { onReady: () => void }) {
-  const done = useRef(false)
+  const invalidate = useThree(s => s.invalidate)
+  const firstFrame = useRef(0)
+  useLayoutEffect(() => {
+    const redraw = () => { if (!paused()) invalidate() }
+    track.redraw = redraw
+    const off = onActivity(redraw)
+    redraw()
+    return () => {
+      off()
+      track.redraw = undefined
+      cancelAnimationFrame(firstFrame.current)
+      firstFrame.current = 0
+    }
+  }, [invalidate])
   useFrame(() => {
-    if (done.current) return
-    done.current = true
-    onReady()
+    if (!firstFrame.current) firstFrame.current = requestAnimationFrame(onReady)
+    if (!track.reduced && !paused()) invalidate()
   })
   return null
 }
 
-export default function World({ playing, onPlayer2, onReady, fallback }: { playing: boolean; onPlayer2: () => void; onReady: () => void; fallback: ReactNode }) {
+export default function World({ stage, onPlayer2, onReady, fallback }: { stage: 'intro' | 'film' | 'journey'; onPlayer2: () => void; onReady: () => void; fallback: ReactNode }) {
+  const playing = stage !== 'intro'
   const lite = useMemo(() => matchMedia('(pointer: coarse)').matches || innerWidth < 700, [])
   return (
     <Canvas
+      frameloop="demand"
       shadows="percentage"
       dpr={pixelRatio(innerWidth, innerHeight)}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
@@ -327,7 +420,7 @@ export default function World({ playing, onPlayer2, onReady, fallback }: { playi
       <Lights />
       <Effects lite={lite} />
       <Suspense fallback={null}>
-        <WorldProps />
+        <WorldProps playing={stage === 'journey'} />
         <Avatar playing={playing} onPlayer2={onPlayer2} />
         {playing && <Suspense fallback={null}><Childhood /></Suspense>}
         <Ready onReady={onReady} />

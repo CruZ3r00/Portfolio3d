@@ -1,0 +1,11 @@
+Vintage Tram — vinish.dev
+https://vinish.dev/free-3d-models/
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Adattamento per il portfolio di Filippo Manzini. Livrea, tetto e finiture rivisti,
+pannellatura in legno, insegna Milano e animazione di porte e ruote.
+Modello ottimizzato e compresso per il web.
+
+3D Human Hand Model — WillItBlender
+https://willitblender.dev/assets/1fda09d0-bcdd-4696-a555-aff3022443ea
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Mesh ottimizzata per il web, rig adattato ai due polsi e animazioni personalizzate.

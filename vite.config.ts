@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, runnerImport } from 'vite'
 
-type Renderer = { render(page: string): { head: string; app: string } }
+type Renderer = { render(page: string, lang: string): { head: string; app: string } }
 const entry = './src/prerender.tsx'
 let renderer: Renderer
 
@@ -20,7 +20,8 @@ export default defineConfig({
         async handler(html, { server }) {
           const module = server ? await server.ssrLoadModule('/src/prerender.tsx') : renderer
           const page = html.match(/data-page="(\w+)"/)?.[1] ?? ''
-          const { head, app } = module.render(page)
+          const lang = html.match(/<html lang="(\w+)"/)?.[1] ?? 'it'
+          const { head, app } = module.render(page, lang)
           return html.replace(/<title>.*?<\/title>/, () => head)
             .replace('<div id="root"></div>', () => `<div id="root">${app}</div>`)
         },
@@ -29,7 +30,10 @@ export default defineConfig({
   ],
   build: {
     rolldownOptions: {
-      input: ['index.html', 'servizi/index.html', 'lavori/index.html', 'contatti/index.html'],
+      input: [
+        'index.html', 'servizi/index.html', 'lavori/index.html', 'contatti/index.html',
+        'en/index.html', 'en/services/index.html', 'en/work/index.html', 'en/contact/index.html',
+      ],
     },
   },
 })

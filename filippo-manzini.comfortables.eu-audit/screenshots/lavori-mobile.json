@@ -1,0 +1,20 @@
+Capturing mobile screenshot...
+  [OK] Saved to D:\programmazione\Portfolios\Filippo_Manzini\filippo-manzini.comfortables.eu-audit\screenshots\lavori-mobile\filippo-manzini_comfortables_eu_mobile.png
+{
+  "captures": [
+    {
+      "url": "https://filippo-manzini.comfortables.eu/lavori/",
+      "output": "D:\\programmazione\\Portfolios\\Filippo_Manzini\\filippo-manzini.comfortables.eu-audit\\screenshots\\lavori-mobile\\filippo-manzini_comfortables_eu_mobile.png",
+      "viewport": "mobile",
+      "success": true,
+      "sandbox": true,
+      "error": null,
+      "full_page": false,
+      "scroll_through": null,
+      "scroll_timed_out": false,
+      "settle": null,
+      "hide_overlays": false,
+      "overlays_hidden": null
+    }
+  ]
+}

@@ -57,7 +57,7 @@ export function createMini(host: HTMLElement): Mini | null {
     alpha: false,
     depth: false,
     stencil: false,
-    powerPreference: 'high-performance',
+    powerPreference: 'default',
   })
   if (!gl) return null
   host.appendChild(canvas)
@@ -162,8 +162,10 @@ export function createMini(host: HTMLElement): Mini | null {
   }
 
   const resize = (cssW: number, cssH: number, dpr: number) => {
-    canvas.width = Math.max(1, Math.round(cssW * dpr))
-    canvas.height = Math.max(1, Math.round(cssH * dpr))
+    const w = Math.max(1, Math.round(cssW * dpr))
+    const h = Math.max(1, Math.round(cssH * dpr))
+    if (canvas.width !== w) canvas.width = w
+    if (canvas.height !== h) canvas.height = h
   }
 
   const dispose = () => {

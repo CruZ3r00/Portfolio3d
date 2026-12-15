@@ -235,7 +235,7 @@ export function university(parent: THREE.Group) {
   }
 }
 
-export function milan(parent: THREE.Group, padSrc: THREE.Object3D) {
+export function milan(parent: THREE.Group, padSrc: THREE.Object3D, tram: THREE.Group) {
   const base = plinth(parent, ice)
   const m = new Model()
   // A glazed stack of data drums and a magnetic cradle for the physical pad.
@@ -258,74 +258,35 @@ export function milan(parent: THREE.Group, padSrc: THREE.Object3D) {
   m.cylinder(ink, 0.54, 0.035, [0, 1.075, -0.21])
   for (const r of [0.31, 0.43]) m.ring(ice, r, 0.01, [0, 1.098, -0.21], undefined, 1.6)
   // Narrow-gauge rails across the front of the plinth.
-  for (const z of [0.555, 0.73]) m.bar(steel, [-0.91, 0.035, z], [0.91, 0.035, z], 0.017)
+  for (const z of [0.505, 0.775]) m.bar(steel, [-0.91, 0.035, z], [0.91, 0.035, z], 0.017)
   for (let i = -6; i <= 6; i++) m.box(slate, [0.055, 0.038, 0.34], [i * 0.14, 0.016, 0.644])
   m.finish(base)
   const { object, led } = padModel(padSrc)
   object.scale.setScalar(10.3)
   base.add(object)
 
-  const tram = group(base, 0, 0, 0.64)
-  const doors: THREE.Group[] = []
-  m.box(ink, [1.32, 0.095, 0.35], [0, 0.157, 0], 0.025)
-  m.box('#efa432', [1.4, 0.36, 0.38], [0, 0.36, 0], 0.035)
-  m.box('#ffe2a5', [1.402, 0.223, 0.382], [0, 0.437, 0], 0.027)
-  m.box('#4e5e62', [1.438, 0.065, 0.406], [0, 0.581, 0], 0.03)
-  for (const s of [-1, 1]) {
-    m.box('#16354c', [0.018, 0.163, 0.3], [0.703 * s, 0.438, 0], 0.007)
-    m.box(brass, [0.02, 0.166, 0.012], [s * 0.707, 0.438, 0])
-    m.box(ink, [0.065, 0.045, 0.35], [s * 0.702, 0.176, 0], 0.012)
-    m.box(ink, [0.146, 0.326, 0.018], [s * 0.568, 0.362, 0.206])
-    for (const half of [-1, 1]) {
-      const door = group(tram, s * 0.568, 0.36, 0.224)
-      const panel = new Model()
-      panel.box('#ba5426', [0.07, 0.316, 0.015], [0, 0, 0], 0.006)
-      panel.box('#244055', [0.047, 0.142, 0.009], [0, 0.064, 0.009])
-      panel.box(brass, [0.009, 0.146, 0.009], [-half * 0.025, -0.076, 0.014])
-      panel.finish(door)
-      doors.push(door)
-    }
-    m.box(steel, [0.185, 0.022, 0.065], [s * 0.568, 0.191, 0.215])
-    for (let j = 0; j < 5; j++) {
-      m.box(slate, [0.015, 0.017, 0.245], [s * (0.25 + 0.05 * j), 0.623, 0])
-    }
-    for (let i = -4; i <= 4; i++) {
-      m.box('#143651', [0.116, 0.162, 0.017], [i * 0.144, 0.438, 0.194 * s], 0.008)
-      m.box('#33526a', [0.026, 0.118, 0.004], [i * 0.144, 0.429, 0.204 * s], 0, [0, 0, -0.37])
-      m.box('#ffe5a0', [0.101, 0.019, 0.01], [i * 0.144, 0.497, 0.204 * s], 0, undefined, 1)
-    }
-    m.box('#833d24', [1.37, 0.028, 0.01], [0, 0.29, 0.192 * s])
-    for (const x of [-0.5, -0.36, 0.36, 0.5]) m.cylinder(ink, 0.068, 0.05, [x, 0.114, s * 0.1], 0.068, [Math.PI / 2, 0, 0])
-    for (const z of [-0.11, 0.11]) m.cylinder('#ffe597', 0.036, 0.025, [s * 0.7, 0.26, z], 0.036, [0, 0, Math.PI / 2], 1.6)
-    m.bar(slate, [0, 0.62, 0], [s * 0.13, 0.72, 0], 0.012)
-    m.bar(slate, [s * 0.13, 0.72, 0], [0, 0.82, 0], 0.012)
+  base.add(tram)
+  // Varnished panelling below the window line, cast-iron sills and a
+  // rollsign. The opening at the left stays clear of the sliding door.
+  for (let i = 0; i < 17; i++) {
+    m.box(i % 3 ? '#965029' : '#804023', [0.043, 0.126, 0.009], [-0.419 + i * 0.048, 0.178, 0.19])
   }
-  m.bar(ink, [-0.1, 0.82, 0], [0.1, 0.82, 0], 0.013)
-  m.box(ink, [0.505, 0.096, 0.036], [0, 0.57, 0.194], 0.012)
-  const destination = paint(256, 46, g => {
-    g.fillStyle = '#ffdb8a'
-    g.font = 'bold 36px monospace'
-    g.textAlign = 'center'
-    g.fillText('1  MILANO', 128, 35)
-  })
-  panel(tram, destination, 0.479, 0.086, [0, 0.57, 0.214])
-  const wheels = [-0.5, -0.36, 0.36, 0.5].map(x => {
-    const axle = group(tram, x, 0.114, 0.15)
-    const rim = new Model()
-    rim.ring(steel, 0.046, 0.007, [0, 0, 0], [0, 0, 0])
-    rim.box(slate, [0.089, 0.014, 0.008], [0, 0, 0])
-    rim.oval(brass, [0.015, 0.015, 0.01], [0, 0, 0.008])
-    rim.finish(axle)
-    return axle
-  })
+  for (const y of [0.107, 0.248, 0.484]) m.box('#30343b', [1.136, 0.022, 0.016], [0, y, 0.194])
+  m.box(brass, [1.13, 0.007, 0.019], [0, 0.263, 0.194])
+  m.box(ink, [0.62, 0.126, 0.052], [0, 0.554, 0.144], 0.013)
   m.finish(tram)
+  const destination = paint(512, 96, g => {
+    g.fillStyle = '#171a19'
+    g.fillRect(0, 0, 512, 96)
+    g.font = 'bold 82px monospace'
+    g.textAlign = 'center'
+    g.fillStyle = '#ffe5ae'
+    g.fillText('1  MILANO', 256, 78)
+  })
+  panel(tram, destination, 0.594, 0.108, [0, 0.554, 0.173])
   return (t: number) => {
-    const { position, door, pitch } = tramAt(t)
-    tram.position.x = position * 0.227
-    doors.forEach((leaf, i) => {
-      leaf.position.x = (i < 2 ? -0.568 : 0.568) + (i % 2 ? 1 : -1) * (0.035 + 0.046 * door)
-    })
-    for (const axle of wheels) axle.rotation.z = -tram.position.x / 0.068
+    const { position, pitch } = tramAt(t)
+    tram.position.set(position * 0.194, 0.052, 0.64)
     tram.rotation.z = pitch * 0.012
     object.position.set(0, 1.88 + 0.105 * Math.sin(t * 1.6), -0.23)
     object.rotation.set(1.11 + 0.18 * Math.cos(t * 1.1), -0.14 + 0.52 * Math.sin(t * 0.8), 0.13 * Math.cos(t * 1.6), 'YXZ')
@@ -334,25 +295,12 @@ export function milan(parent: THREE.Group, padSrc: THREE.Object3D) {
   }
 }
 
-export function work(parent: THREE.Group) {
+export function work(parent: THREE.Group, pole: THREE.Group) {
   const base = plinth(parent, mint)
   const m = new Model()
-  // Smart pole with camera gimbal, access hatch and a cantilevered light.
-  const pole = group(base, -0.68, 0, -0.33)
-  m.cylinder(slate, 0.19, 0.19, [0, 0.095, 0], 0.147)
-  m.cylinder(steel, 0.101, 2.14, [0, 1.18, 0], 0.071)
-  for (const y of [0.21, 0.85, 1.48, 2.11]) m.cylinder(ink, 0.113, 0.064, [0, y, 0])
-  m.box(ink, [0.106, 0.4, 0.048], [0, 0.55, 0.089], 0.018)
-  m.box(slate, [0.7, 0.106, 0.18], [0.236, 2.24, 0], 0.044)
-  m.box('#ffdc96', [0.38, 0.036, 0.126], [0.33, 2.182, 0], 0.012, undefined, 1.6)
-  m.box(porcelain, [0.32, 0.19, 0.33], [0, 1.75, 0.11], 0.05)
-  m.ring(mint, 0.119, 0.013, [0, 1.49, 0], undefined, 1.3)
-  m.finish(pole)
-  const sensor = group(pole, 0, 1.66, 0.139)
-  m.oval(ink, [0.137, 0.139, 0.137], [0, 0, 0])
-  m.ring(ice, 0.057, 0.01, [0, 0, 0.13], [0, 0, 0], 1.1)
-  m.finish(sensor)
-
+  base.add(pole)
+  pole.position.set(-0.74, 0, -0.29)
+  pole.scale.set(0.58, 0.435, 0.58)
   const table = group(base, -0.16, 0, 0.29)
   m.cylinder(slate, 0.32, 0.07, [0, 0.035, 0], 0.27)
   m.cylinder(brass, 0.079, 0.675, [0, 0.4, 0], 0.065)
@@ -429,7 +377,7 @@ export function work(parent: THREE.Group) {
   m.finish(ticket)
   return (t: number) => {
     const { order, serve } = serviceAt(t)
-    sensor.rotation.y = 0.36 + Math.sin(t * 1.2) * 0.84
+    pole.rotation.y = 1.04 + Math.sin(t * 0.83) * 0.38
     scan.position.x = 0.114 + 0.085 * Math.sin(t * 5)
     scan.position.y = 0.235 + order * 0.475
     scan.visible = order < 0.08 || order > 0.92

@@ -1,0 +1,21 @@
+# Filippo Manzini
+
+> Full-stack developer and Technical Project Lead in Milan. I build business websites, portfolios and online stores for clients in Italy, Europe and the rest of the world.
+
+I hold a bachelor's degree in Computer Science from the University of Ferrara. My master's degree in Computer Science at the University of Milan is in progress.
+
+## Pages
+
+- [Profile and story](https://filippo-manzini.comfortables.eu/en/)
+- [Web services and how I work](https://filippo-manzini.comfortables.eu/en/services/)
+- [Software projects and professional experience](https://filippo-manzini.comfortables.eu/en/work/)
+- [Contact and quote requests](https://filippo-manzini.comfortables.eu/en/contact/)
+
+## Profiles
+
+- [LinkedIn](https://www.linkedin.com/in/filippo-manzini-b45519331/)
+- [GitHub](https://github.com/CruZ3r00)
+
+## Italiano
+
+- [Versione italiana di questo file](https://filippo-manzini.comfortables.eu/llms.txt)

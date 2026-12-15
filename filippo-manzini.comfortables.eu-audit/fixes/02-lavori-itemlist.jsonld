@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "Progetti ed esperienze",
+  "numberOfItems": 6,
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "item": { "@type": "CreativeWork", "name": "InvisionTech Group", "url": "https://visionecosystem.eu", "description": "Guido lo sviluppo di EGIS Net, EGIS Web e VisionEcosystem. Seguo anche la sicurezza e l’infrastruttura su cui girano i tre prodotti." } },
+    { "@type": "ListItem", "position": 2, "item": { "@type": "CreativeWork", "name": "Dental Comfortables", "description": "Ho sviluppato un gestionale per studi dentistici che riunisce in un unico posto l’agenda, le cartelle cliniche e i preventivi." } },
+    { "@type": "ListItem", "position": 3, "item": { "@type": "CreativeWork", "name": "Comfortables", "url": "https://comfortables.eu", "description": "Un servizio per la ristorazione che collega sala e cucina. Le comande arrivano in tempo reale e ogni ristorante gestisce i propri tavoli." } },
+    { "@type": "ListItem", "position": 4, "item": { "@type": "CreativeWork", "name": "ComfortLogistics", "description": "Ho realizzato il sistema di gestione del magazzino e delle scorte per la ristorazione, con un accesso condiviso con Comfortables." } },
+    { "@type": "ListItem", "position": 5, "item": { "@type": "CreativeWork", "name": "Tecneva per ATM", "description": "A Milano ho lavorato in consulenza per ATM, occupandomi di analisi e sviluppo software, basi di dati e integrazione dei flussi informativi." } },
+    { "@type": "ListItem", "position": 6, "item": { "@type": "CreativeWork", "name": "Università di Ferrara e CNR ISOF", "description": "Ho addestrato una rete neurale a giocare a Trionfo e Tressette. Ho costruito anche l’API e l’interfaccia per sfidarla." } }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "start_url": "https://filippo-manzini.comfortables.eu/",
+    "canonical_host": "filippo-manzini.comfortables.eu",
+    "pages_crawled": 4,
+    "max_pages": 100,
+    "robots_skipped": 0,
+    "robots_status": "ok",
+    "robots_http_status": 200,
+    "robots_error": null,
+    "crawl_blocked_reason": null,
+    "errors_count": 0,
+    "sitemap_urls_count": 4,
+    "depth_limited": false,
+    "rate_limited": false,
+    "truncated": false,
+    "crawl_complete": true
+  },
+  "summary": {
+    "status_counts": {
+      "200": 4
+    },
+    "duplicate_titles": [],
+    "duplicate_descriptions": [],
+    "duplicate_h1s": [],
+    "missing_titles": [],
+    "missing_descriptions": [],
+    "thin_pages_under_300w": [
+      "https://filippo-manzini.comfortables.eu/contatti",
+      "https://filippo-manzini.comfortables.eu/lavori",
+      "https://filippo-manzini.comfortables.eu/servizi"
+    ],
+    "redirect_chains": [],
+    "broken_internal_links": [],
+    "orphan_urls": [],
+    "orphans_verified": true,
+    "unverified_orphan_candidates": [],
+    "uncrawled_sitemap_urls": [],
+    "ai_directive_pages": [],
+    "top_linked_pages": [
+      {
+        "url": "https://filippo-manzini.comfortables.eu/",
+        "inlinks": 3
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/contatti",
+        "inlinks": 3
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/lavori",
+        "inlinks": 3
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/servizi",
+        "inlinks": 3
+      }
+    ],
+    "least_linked_pages": [
+      {
+        "url": "https://filippo-manzini.comfortables.eu/",
+        "inlinks": 3
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/contatti",
+        "inlinks": 3
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/lavori",
+        "inlinks": 3
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/servizi",
+        "inlinks": 3
+      }
+    ]
+  },
+  "pages": [
+    {
+      "url": "https://filippo-manzini.comfortables.eu/",
+      "final_url": "https://filippo-manzini.comfortables.eu/",
+      "status": 200,
+      "depth": 0,
+      "redirect_hops": 0,
+      "title": "Filippo Manzini \u00b7 Sviluppo siti web ed e-commerce a Milano",
+      "title_len": 58,
+      "meta_description": "Sviluppatore full-stack a Milano. Realizzo siti vetrina, portfolio ed e-commerce. Scopri i servizi, i progetti software e la mia storia in un film 3D.",
+      "desc_len": 150,
+      "h1": [
+        "Filippo Manzini"
+      ],
+      "h1_count": 1,
+      "word_count": 330,
+      "canonical": "https://filippo-manzini.comfortables.eu/",
+      "inlinks": 3,
+      "outlinks": 3,
+      "images_total": 1,
+      "images_content_total": 1,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "Person",
+        "ProfilePage",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/contatti",
+      "final_url": "https://filippo-manzini.comfortables.eu/contatti",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Contatti a Milano e San Benedetto Po | Filippo Manzini",
+      "title_len": 54,
+      "meta_description": "Parliamo del tuo sito o progetto software. Contattami via email, telefono, WhatsApp o LinkedIn. Trovi qui anche il mio GitHub e gli indirizzi.",
+      "desc_len": 142,
+      "h1": [
+        "Parliamo"
+      ],
+      "h1_count": 1,
+      "word_count": 39,
+      "canonical": "https://filippo-manzini.comfortables.eu/contatti/",
+      "inlinks": 3,
+      "outlinks": 3,
+      "images_total": 0,
+      "images_content_total": 0,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "ContactPage",
+        "Person",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/lavori",
+      "final_url": "https://filippo-manzini.comfortables.eu/lavori",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Progetti software ed esperienze | Filippo Manzini",
+      "title_len": 49,
+      "meta_description": "I miei lavori come sviluppatore full-stack e Technical Project Lead, dai gestionali per ristoranti e studi dentistici ai trasporti pubblici e alla ricerca.",
+      "desc_len": 155,
+      "h1": [
+        "Lavori"
+      ],
+      "h1_count": 1,
+      "word_count": 233,
+      "canonical": "https://filippo-manzini.comfortables.eu/lavori/",
+      "inlinks": 3,
+      "outlinks": 3,
+      "images_total": 0,
+      "images_content_total": 0,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "CollectionPage",
+        "Person",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/servizi",
+      "final_url": "https://filippo-manzini.comfortables.eu/servizi",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Siti web a Milano, siti vetrina ed e-commerce | Filippo Manzini",
+      "title_len": 63,
+      "meta_description": "Cerchi un sito vetrina, un portfolio o un e-commerce? Scopri come progetto e sviluppo il tuo sito da Milano, per clienti in Italia, in Europa e nel mondo.",
+      "desc_len": 154,
+      "h1": [
+        "Siti web su misura"
+      ],
+      "h1_count": 1,
+      "word_count": 249,
+      "canonical": "https://filippo-manzini.comfortables.eu/servizi/",
+      "inlinks": 3,
+      "outlinks": 3,
+      "images_total": 1,
+      "images_content_total": 1,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "Person",
+        "WebPage",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    }
+  ]
+}
