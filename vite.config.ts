@@ -34,6 +34,16 @@ export default defineConfig({
         'index.html', 'servizi/index.html', 'lavori/index.html', 'contatti/index.html',
         'en/index.html', 'en/services/index.html', 'en/work/index.html', 'en/contact/index.html',
       ],
+      output: {
+        // Keep Three.js cacheable separately from the lazy film and portraits.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'three-core', test: /\/three\/build\/three\.core\.js$/ },
+            { name: 'three-webgl', test: /\/three\/build\/three\.module\.js$/ },
+          ],
+        },
+      },
     },
   },
 })
