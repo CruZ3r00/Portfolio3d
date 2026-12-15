@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { padModel } from './avatar'
+import { workstation } from './room'
 import { amber, brass, group, ice, ink, mint, Model, paint, panel, porcelain, slate, steel } from './model'
 
 // A code pane and its live preview, painted at monitor resolution.
@@ -23,6 +24,12 @@ export function code(g: CanvasRenderingContext2D, t: number) {
   g.font = 'bold 15px monospace'
   g.fillStyle = '#bdcddb'
   g.fillText('world.ts', 94, 18)
+  g.fillStyle = mint
+  g.fillRect(85, 23, 94, 2)
+  const run = (t * 1.6) % lines.length
+  g.fillRect(189, 24, 246 * run / lines.length, 2)
+  g.fillStyle = '#55d7aa'
+  g.fillText('▶', 450, 18)
   const at = Math.floor(t * 1.6) % lines.length
   for (const [i, line] of lines.entries()) {
     const y = 44 + i * 19
@@ -32,11 +39,15 @@ export function code(g: CanvasRenderingContext2D, t: number) {
     }
     g.fillStyle = '#637991'
     g.fillText(String(i + 1).padStart(2), 9, y)
-    g.fillStyle = [mint, '#81ceff', '#df93ff', '#ffbf6a'][i % 4]
+    const color = [mint, '#81ceff', '#df93ff', '#ffbf6a'][i % 4]
+    g.fillStyle = color
     const chars = i === at ? Math.ceil(line.length * ((t * 1.6) % 1)) : line.length
     g.fillText(line.slice(0, chars), 50, y)
-    if (i === at) g.fillRect(51 + chars * 9, y - 13, 3, 16)
+    if (i === at && (t * 3) % 1 < 0.76) g.fillRect(51 + chars * 9, y - 13, 3, 16)
+    if (chars) g.fillRect(403, 38 + i * 5, 2 * chars, 3)
   }
+  g.fillStyle = '#70bdff3d'
+  g.fillRect(397, 33 + 5 * at, 76, 19)
 }
 
 function terrain(g: CanvasRenderingContext2D, t: number) {
@@ -99,6 +110,7 @@ function swivel(parent: THREE.Group) {
 export function studio(parent: THREE.Group, padSrc: THREE.Object3D) {
   const m = new Model()
   const chair = swivel(parent)
+  const fans = workstation(parent)
   m.box('#9b5938', [2.38, 0.072, 0.9], [0, 0.735, 0], 0.021)
   m.box('#cc8f59', [2.36, 0.018, 0.88], [0, 0.773, 0], 0.009)
   m.box(ink, [2.32, 0.04, 0.81], [0, 0.68, 0], 0.01)
@@ -166,6 +178,7 @@ export function studio(parent: THREE.Group, padSrc: THREE.Object3D) {
   let frame = -1
   return (t: number) => {
     const next = Math.floor(t * 12)
+    fans(t)
     if (next !== frame) {
       displays.forEach(draw => draw(t))
       frame = next

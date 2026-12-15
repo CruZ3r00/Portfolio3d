@@ -9,7 +9,7 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
 import { clamp01, lerp, smooth, STATIONS } from './direct'
 import { footAt, legSolver } from './stride'
 import { createGameGrip } from './grip'
-import { selectionAt, serviceAt, type Play } from './play'
+import { selectionAt, serviceAt, tramAt, type Play } from './play'
 
 export const AVATAR_URL = '/avatar/filippo.glb'
 export const KID_MAP_URL = '/avatar/hoodie-kid.webp'
@@ -195,16 +195,19 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const cards = p.distance === STATIONS.uni
     const milan = p.distance === STATIONS.milano
     const selection = cards ? selectionAt(t) : null
-    const flick = selection ? selection.score * selection.deal : 0
+    const flick = selection ? Math.sin(Math.PI * selection.deal) : 0
     const serve = p.distance === STATIONS.lavoro ? serviceAt(t).serve : 0
-    const tram = milan ? Math.sin(t * 0.86) : 0
+    const tram = milan ? tramAt(t).position : 0
     const beat = selection ? 2 * selection.score - 1
       : milan ? Math.sin(t * 1.6) : diploma ? Math.cos(t * Math.PI) : 2 * serve - 1
     const present = show * (0.78 + 0.19 * beat)
     const greet = pk * (0.5 + 0.5 * Math.sin(t * 1.26)) ** 6
     const sway = Math.sin(p.walkPhase) * A
-    turn(B.spine, 0.085 * A * p.climb - 0.09 * p.discovery + 0.067 * offer, show * 0.28 + 0.05 * sway, -0.046 * sway)
+    const downhill = smooth(19, 20, p.distance) * p.climb
+    const brace = A * p.climb * (0.55 + 0.45 * Math.cos(2 * p.walkPhase))
+    turn(B.spine, A * (0.1 * p.climb - 0.145 * downhill) - 0.09 * p.discovery + 0.067 * offer, show * 0.28 + 0.05 * sway, -0.046 * sway)
     turn(B.chest, 0.035 * beat * show, -0.17 * offer - 0.08 * pk * Math.sin(t * 0.78), -0.035 * present)
+    turn(B.chest, 0.03 * brace, 0, 0.017 * sway)
 
     // the jump: crouch, take off with the arms up, land and soak it up
     const j = p.jump
@@ -212,7 +215,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const air = clamp01((j - 0.3) / 0.44)
     const lift = 4 * air * (1 - air)
     const tuck = Math.sin(Math.PI * air)
-    turn(B.spine, 0.25 * crouch, 0)
+    turn(B.spine, 0.25 * crouch - 0.08 * tuck, -0.12 * tuck, 0.06 * tuck)
     turn(B.legL, -0.6 * crouch - 0.76 * tuck, 0)
     turn(B.legR, -0.6 * crouch - 0.35 * tuck, 0)
     turn(B.kneeL, 1.2 * crouch + 1.14 * tuck, 0)
@@ -226,6 +229,8 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       const out = s === -1 ? offer * (1 - 0.75 * tuck) : 0
       aim(arm, fore, s * 0.13, -1, 0, idle)
       aim(fore, hand, s * 0.05, -1, 0.12, idle)
+      turn(arm, 0, 0, s * (0.13 * A * downhill + 0.045 * brace))
+      turn(fore, -0.1 * brace, 0, 0)
       aim(arm, fore, s * 0.23, -0.95, -0.22, pk * (1 - out))
       aim(fore, hand, s * -0.2, -0.45, 0.87, pk * (1 - out))
       hand.scale.setScalar(Math.max(0.001, 1 - smooth(0.6, 0.95, pk * (1 - out)))) // inside the pocket
@@ -238,8 +243,10 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
         aim(arm, fore, -0.32, -0.86, 0.25, show)
         aim(fore, hand, 0.53, 0.3 + 0.11 * tram, 0.82, 0.86 * show)
       }
-      aim(arm, fore, s * 0.65, -0.48, 0.44, p.discovery)
-      aim(fore, hand, s * 0.43, 0.36, 0.77, p.discovery)
+      const reach = p.discovery * (s === 1 ? 1 : smooth(0.08, 0.92, p.discovery))
+      aim(arm, fore, s * 0.71, -0.43 + 0.17 * s, 0.44, reach)
+      aim(fore, hand, s * 0.43, 0.36 + 0.18 * s, 0.77, reach)
+      turn(hand, -0.14 * reach, 0.31 * s * reach, -0.11 * reach)
       aim(arm, fore, s * 0.21, -0.37 + Math.sin(t * 1.6) * 0.041, 0.92, out)
       aim(fore, hand, -0.035, 0.06 + 0.056 * Math.sin(t * 1.6 + 0.8), 1, out)
       aim(arm, fore, s * 0.15, -0.8, -0.55, crouch * (1 - air))
@@ -256,7 +263,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       + sit * (-0.12 + p.play.gaze + 0.18 * glance - 0.18 * cheer + 0.055 * impact)
     const followCard = selection ? (selection.pick - 1.5) * 0.1 * selection.score : 0
     const focus = yaw + show * (0.19 + 0.34 * beat + followCard + 0.13 * tram) + 0.13 * offer
-    const nod = pitch + 0.08 * greet - 0.24 * p.discovery - 0.16 * lift
+    const nod = pitch + 0.08 * greet - 0.24 * p.discovery - 0.16 * lift + 0.19 * downhill * A + 0.12 * flick * show
       + show * ((diploma ? -0.19 : milan ? -0.13 : 0.04) + 0.055 * beat)
     turn(B.neck, nod * 0.4, focus * 0.4)
     turn(B.head, nod * 0.6, focus * 0.6, (0.095 * steer - 0.06 * cheer) * sit + 0.07 * greet - 0.047 * offer)

@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { MONITOR_X, PORTAL, STATIONS, X_NOW, floorAt, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
-import { Model, brass, group, ink, slate } from './model'
+import { Model, amber, brass, group, ice, ink, mint, slate, steel } from './model'
+import { buildTrail, consoleBox } from './room'
 import { milan, relay, university, work } from './stations'
 import { studio } from './studio'
 import type { Play } from './play'
@@ -25,10 +26,11 @@ function disposal(root: THREE.Group, sources: THREE.Object3D[]) {
       borrowed.add(mesh.material)
     }
   })
-  const owned = new Set<THREE.Material | THREE.BufferGeometry | THREE.Texture>()
+  const owned = new Set<THREE.Material | THREE.BufferGeometry | THREE.Texture | THREE.InstancedMesh>()
   root.traverse(o => {
     const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
     if (!mesh.isMesh || borrowed.has(mesh.material)) return
+    if (mesh instanceof THREE.InstancedMesh) owned.add(mesh)
     if (!borrowed.has(mesh.geometry)) owned.add(mesh.geometry)
     owned.add(mesh.material)
     if (mesh.material.map) owned.add(mesh.material.map)
@@ -38,7 +40,9 @@ function disposal(root: THREE.Group, sources: THREE.Object3D[]) {
 
 export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, chairSrc: THREE.Object3D) {
   const root = new THREE.Group()
+  const trail = buildTrail(root)
   const kid = group(root)
+  const updateConsole = consoleBox(kid)
   const mat = new Model()
   mat.box('#593c31', [2.4, 0.02, 1.8], [0.4, 0.005, -0.15], 0.009)
   for (const s of [-1, 1]) {
@@ -62,12 +66,27 @@ export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, ch
     const stage = group(root, x + 1.61, 0, -2.16)
     const height = floorAt(x)
     const support = new Model()
+    const accent = [amber, mint, ice, mint][i]
     support.cylinder(ink, 0.97, height + 0.18, [0, -(height + 0.18) / 2, 0], 1.09)
     support.ring(slate, 1.025, 0.027, [0, -0.075, 0])
+    if (height > 0) {
+      for (let j = 0; j < 20; j++) {
+        const a = j * Math.PI / 10
+        support.box(slate, [0.072, height, 0.085], [1.035 * Math.sin(a), -height / 2 - 0.11, 1.035 * Math.cos(a)], 0, [0, a, 0])
+      }
+      support.ring(steel, 1.072, 0.023, [0, -0.16, 0])
+    }
     support.finish(stage)
+    const dial = group(stage, 0, -0.038)
+    for (let j = 0; j < 48; j++) {
+      const a = j * Math.PI / 24
+      const lit = j % 16 < 5
+      support.box(lit ? accent : slate, [0.103, 0.036, 0.02], [1.096 * Math.sin(a), 0, 1.096 * Math.cos(a)], 0, [0, a, 0], lit ? 1.08 : 0)
+    }
+    support.finish(dial)
     const miniature = group(stage)
     const animate = builders[i](miniature, padSrc)
-    return { stage, miniature, height, x, animate }
+    return { stage, dial, miniature, height, x, animate }
   })
   const desk = group(root, X_NOW + 0.42, 0, -1.25)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
@@ -83,9 +102,11 @@ export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, ch
     update(wave: number, time: number, play: Play, sit: number, x: number, v: number, gl: THREE.WebGLRenderer) {
       // Clear the walking lane before the first step, also when scrubbing backwards.
       const leave = smooth(5.6, 6.21, v)
+      trail(v, time)
       kid.visible = v >= PORTAL.cut && leave < 1
       if (kid.visible) {
         kid.position.set(0, -1.28 * leave, -0.62 * leave)
+        updateConsole(play)
         screen.update(play, sit, play.reading, time, gl)
       } else screen.pause()
       for (const stop of stops) {
@@ -95,8 +116,11 @@ export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, ch
         stop.stage.visible = reveal > 0.001
         if (!stop.stage.visible) continue
         stop.stage.position.y = stop.height - (1 - smooth(0, 0.6, reveal)) * (0.18 + stop.height)
-        stop.miniature.scale.setScalar(reveal)
-        stop.miniature.rotation.y = -0.45 * (1 - focus)
+        stop.dial.rotation.y = 1.8 * (1 - reveal) + time * 0.27
+        const emerge = smooth(0.06, 0.91, reveal)
+        stop.miniature.scale.setScalar(0.001 + 0.999 * emerge)
+        stop.miniature.position.y = 0.08 * Math.sin(emerge * Math.PI)
+        stop.miniature.rotation.y = -0.9 * (1 - emerge) + Math.sin(time * 0.48) * 0.044
         stop.animate(time)
       }
       const up = smooth(X_NOW - 5, X_NOW - 1, x)

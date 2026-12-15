@@ -100,8 +100,13 @@ export function walkV(x: number) {
 
 /** One frame of the eased playhead from lv towards v: never faster than pace (vh a second), never walking him faster than maxStrides cycles a second. */
 export function chase(lv: number, v: number, dt: number, maxStrides: number, pace = Infinity) {
-  let next = lv + (v - lv) * (1 - Math.exp(-5 * dt))
-  if (Math.abs(next - lv) > pace * dt) next = lv + Math.sign(v - lv) * pace * dt
+  return advance(lv, (v - lv) * (1 - Math.exp(-5 * dt)), dt, maxStrides, pace)
+}
+
+// Dragging and coasting have their own velocity, but share the same reading and walking limits.
+export function advance(lv: number, delta: number, dt: number, maxStrides: number, pace = Infinity) {
+  if (dt <= 0) return lv
+  const next = lv + Math.sign(delta) * Math.min(Math.abs(delta), pace * dt)
   const ax = walkX(lv)
   const max = maxStrides * strideAt(ax) * dt
   const step = walkX(next) - ax
@@ -189,7 +194,7 @@ const KID_TGT: V3 = [-0.45, 0.65, -0.06]
 const KID_IN: V3 = [-0.7, 1.06, 2.35]
 const KID_END: V3 = [-1.7, 1.54, 2.04]
 const PEAK_CAM: V3 = [-1.38, 1.36, 1.96]
-const PEAK_TGT: V3 = [-0.44, 0.73, -0.06]
+const PEAK_TGT: V3 = [-0.36, 0.73, -0.06]
 const CRANE_CAM: V3 = [-2.4, 1.55, 0.05]
 const CRANE_TGT: V3 = [12, 0.45, -0.1]
 const CLOSE_CAM: V3 = [X_NOW - 1.2, 1.28, 3.48]
@@ -200,6 +205,27 @@ const walkTgt = (x: number): V3 => [x + 1.93, 1.01 + rampAt(x), 0]
 const FOV = 36
 const HALF_PI = Math.PI / 2
 
+// Interpolate the viewing direction separately from the focal distance.
+// Pulling a target from the CRT to the horizon directly causes a whip at the
+// near end, when a few centimetres cover most of the camera's field of view.
+function arc(from: V3, aim: V3, to: V3, end: V3, t: number, rise: number, orbit = false) {
+  const cam = lerp3(from, to, t)
+  if (orbit) {
+    const r = lerp(Math.hypot(from[0], from[2]), Math.hypot(to[0], to[2]), t)
+    const angle = lerp(Math.atan2(-from[0], from[2]), Math.atan2(-to[0], to[2]), t)
+    cam[0] = -r * Math.sin(angle)
+    cam[2] = r * Math.cos(angle)
+  }
+  cam[1] += 4 * t * (1 - t) * rise
+  const a = Math.hypot(aim[0] - from[0], aim[2] - from[2])
+  const b = Math.hypot(end[0] - to[0], end[2] - to[2])
+  const yaw = lerp(Math.atan2(aim[0] - from[0], from[2] - aim[2]), Math.atan2(end[0] - to[0], to[2] - end[2]), t)
+  const dist = lerp(a, b, t)
+  const pitch = lerp((aim[1] - from[1]) / a, (end[1] - to[1]) / b, t)
+  const target: V3 = [cam[0] + Math.sin(yaw) * dist, cam[1] + pitch * dist - rise * 3 * t * (1 - t), cam[2] - Math.cos(yaw) * dist]
+  return { cam, target }
+}
+
 export function direct(v: number): Shot {
   const base: Shot = {
     ax: X_NOW, yaw: -0.18, sit: 0, pockets: 0, offer: 0, look: 0,
@@ -207,10 +233,10 @@ export function direct(v: number): Shot {
   }
 
   if (v < SEG.portal[0]) {
-    const p = local(v, SEG.hero)
+    const p = smooth(0, 1, local(v, SEG.hero))
     return {
       ...base, pockets: 1, look: 1, wave: X_NOW + 1.5,
-      cam: [HERO_CAM[0], HERO_CAM[1], HERO_CAM[2] - HERO_PUSH * p],
+      cam: [HERO_CAM[0] - 0.21 * Math.sin(p * Math.PI), HERO_CAM[1] + 0.11 * Math.sin(p * Math.PI), HERO_CAM[2] - HERO_PUSH * p],
     }
   }
 
@@ -230,11 +256,10 @@ export function direct(v: number): Shot {
   }
 
   if (v < SEG.peak[0]) {
-    const p = local(v, SEG.kid)
+    const p = smooth(0, 1, local(v, SEG.kid))
     return {
       ...base, ax: 0, yaw: HALF_PI, sit: smooth(0.02, 0.24, p),
-      cam: lerp3(KID_CAM, KID_END, p),
-      target: KID_TGT, wave: 1.5,
+      ...arc(KID_CAM, KID_TGT, KID_END, KID_TGT, p, 0.075), wave: 1.5,
     }
   }
 
@@ -242,17 +267,18 @@ export function direct(v: number): Shot {
     const p = local(v, SEG.peak)
     const c1 = lerp3(KID_END, PEAK_CAM, smooth(0, 0.35, p))
     const t1 = lerp3(KID_TGT, PEAK_TGT, smooth(0, 0.35, p))
-    const crane = smooth(0.42, 0.8, p)
-    const toWalk = smooth(0.86, 1, p)
-    const waveT = clamp01((p - 0.47) / 0.38)
+    const crane = smooth(0.39, 0.79, p)
+    const toWalk = smooth(0.81, 1, p)
+    const first = arc(c1, t1, CRANE_CAM, CRANE_TGT, crane, 0.42)
+    const waveT = clamp01((p - 0.54) / 0.4)
     return {
       ...base, ax: 0, yaw: HALF_PI,
       sit: 1 - smooth(0.38, 0.52, p),
-      cam: lerp3(lerp3(c1, CRANE_CAM, crane), walkCam(0), toWalk),
-      target: lerp3(lerp3(t1, CRANE_TGT, crane), walkTgt(0), toWalk),
+      ...arc(first.cam, first.target, walkCam(0), walkTgt(0), toWalk, 0.22, true),
       fov: FOV + 8 * crane * (1 - toWalk),
-      wave: 1.5 + (WAVE_MAX - 1.5) * Math.pow(waveT, 1.7),
-      dark: smooth(0, 0.15, p) * (1 - smooth(0.55, 0.95, p)),
+      wave: 1.5 + (WAVE_MAX - 1.5) * Math.pow(waveT, 2.45),
+      // the world is lit again before the room (and its screen, the only light) sinks away: never a black frame
+      dark: smooth(0, 0.15, p) * (1 - smooth(0.5, 0.72, p)),
     }
   }
 
@@ -260,9 +286,26 @@ export function direct(v: number): Shot {
     const ax = walkX(v)
     const stand = restAt(v) // at a station he turns to the visitor and follows the pointer
     const cam = walkCam(ax)
-    cam[0] += stand * 0.22
-    cam[2] -= stand * 0.18
-    return { ...base, ax, yaw: lerp(HALF_PI, 0.46, stand), look: stand, cam, target: walkTgt(ax) }
+    const target = walkTgt(ax)
+    const climb = Math.max(...FLIGHTS.map(f =>
+      smooth(f.from - 1.53, f.from, ax) * (1 - smooth(f.to - 0.42, f.to + 1.03, ax))))
+    const down = smooth(18, 19.5, ax)
+    cam[0] -= climb * lerp(0.58, 0.25, down)
+    cam[1] += climb * lerp(-0.25, 0.44, down)
+    cam[2] -= 0.34 * climb
+    // Alternate the angle and elevation at each stop. Ease in well ahead
+    // of the turn, so the lens settles as the character opens his hand.
+    for (const [stop, offset, height, push] of [
+      [STATIONS.diploma, -0.21, -0.21, 0.12], [STATIONS.uni, 0.54, 0.43, 0.28],
+      [STATIONS.milano, -0.28, 0.26, 0.32], [STATIONS.lavoro, 0.39, 0.29, 0.21],
+    ]) {
+      const k = 1 - smooth(0, 2.45, Math.abs(stop - ax))
+      cam[0] += k * offset
+      cam[1] += k * height
+      cam[2] -= k * push
+      target[1] += k * (stop === STATIONS.diploma ? 0.08 : 0.035)
+    }
+    return { ...base, ax, yaw: lerp(HALF_PI, 0.46, stand), look: stand, cam, target }
   }
 
   const p = local(v, SEG.close)
@@ -272,8 +315,7 @@ export function direct(v: number): Shot {
     yaw: lerp(HALF_PI, -0.14, smooth(0, 0.35, p)),
     offer: smooth(0.25, 0.55, p),
     look: smooth(0.4, 0.7, p),
-    cam: lerp3(walkCam(X_NOW), CLOSE_CAM, t),
-    target: lerp3(walkTgt(X_NOW), CLOSE_TGT, t),
+    ...arc(walkCam(X_NOW), walkTgt(X_NOW), CLOSE_CAM, CLOSE_TGT, t, 0.18),
   }
 }
 
@@ -283,7 +325,7 @@ export function frameFor(shot: Shot, aspect: number, subjectH: number): { cam: V
   // Keep the entire chair and CRT above the text band on narrow screens.
   // Ease back into the regular framing as the camera cranes down the road.
   const normal = standardFrame(shot, aspect, subjectH)
-  const room = shot.ax === 0 ? 1 - smooth(-0.42, 2, shot.target[0]) : 0
+  const room = shot.ax === 0 ? (1 - smooth(-0.28, 4.7, shot.target[0])) * (1 - smooth(2.8, 5.2, shot.cam[2])) : 0
   if (!room) return normal
   if (aspect > 1.28) {
     // At 4:3 the copy is still beside him. Allow space for the far side
@@ -301,8 +343,8 @@ export function frameFor(shot: Shot, aspect: number, subjectH: number): { cam: V
 }
 
 function standardFrame(shot: Shot, aspect: number, subjectH: number) {
-  if (aspect >= 1) return shot
-  const k = smooth(1, 0.57, aspect) // 0 at square, 1 at tall phone
+  if (aspect >= 1.18) return shot
+  const k = smooth(1.18, 0.55, aspect) // 0 in landscape, 1 at tall phone
   const near = clamp01(1 - Math.abs(shot.target[0] - shot.ax) / 4)
   const travel = smooth(0, 3, shot.ax) * (1 - smooth(X_NOW - 2, X_NOW, shot.ax))
   const work = smooth(23, 25, shot.ax) * (1 - smooth(28, 32, shot.ax))

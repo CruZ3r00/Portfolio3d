@@ -18,7 +18,10 @@
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --radius: 4px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --map-h: 5.5rem;
+  /* copy never goes under the chrome: the bar on top, the map and its fade at the bottom */
+  --bar-h: 4.5rem;
+  --map-bottom: 1.5rem;
+  --map-h: calc(var(--map-bottom) + 5.5rem);
   color-scheme: dark;
 }
 
@@ -176,7 +179,7 @@ ol {
   position: fixed;
   z-index: 3;
   left: var(--gutter);
-  bottom: 1.5rem;
+  bottom: var(--map-bottom);
   width: min(34rem, calc(100% - 2 * var(--gutter)));
 }
 
@@ -224,6 +227,21 @@ ol {
   transform: scaleX(var(--p, 0));
 }
 
+.map__road::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(100% * var(--p, 0));
+  translate: -50% -50%;
+  width: 0.38rem;
+  height: 0.38rem;
+  background: var(--accent);
+  border-radius: 50%;
+  scale: calc(0.6 + var(--speed, 0));
+  opacity: min(1, calc(var(--speed, 0) * 4));
+  box-shadow: 0 0 8px 1px var(--accent);
+}
+
 .map__stop {
   position: absolute;
   top: 50%;
@@ -252,6 +270,46 @@ ol {
   background: var(--accent);
   border-color: var(--accent);
   transform: scale(1.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map__stop[aria-current]::after {
+    content: '';
+    position: absolute;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 1px solid var(--accent);
+    opacity: 0;
+    animation: mark-arrival 780ms var(--ease-out);
+  }
+  .page[data-ready] .copy-layer > :first-child .display,
+  .page[data-ready] .copy-layer > :first-child .lede,
+  .page[data-ready] .map {
+    animation: enter-frame 740ms var(--ease-out) backwards;
+  }
+  .page[data-ready] .copy-layer > :first-child .lede {
+    animation-delay: 80ms;
+  }
+  .page[data-ready] .map {
+    animation-delay: 180ms;
+  }
+  .projects li,
+  .ledger li {
+    transition: translate 260ms var(--ease-out);
+  }
+  .projects li:has(a:is(:hover, :focus-visible)) {
+    translate: 0 -3px;
+  }
+}
+
+@keyframes mark-arrival {
+  from { opacity: 0.85; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.4); }
+}
+
+@keyframes enter-frame {
+  from { opacity: 0; translate: 0 0.75rem; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 .map__label {
@@ -319,7 +377,7 @@ ol {
 .copy {
   position: absolute;
   isolation: isolate;
-  opacity: 0;
+  opacity: calc(var(--show, 0) * var(--stay, 1));
   max-width: 34rem;
 }
 
@@ -334,7 +392,7 @@ ol {
 
 .copy--lead {
   left: var(--gutter);
-  inset-block: 0;
+  inset-block: var(--bar-h) calc(var(--map-h) + 0.25rem);
   margin-block: auto;
   height: fit-content;
   width: min(34rem, 44vw);
@@ -361,22 +419,22 @@ ol {
 @media (max-aspect-ratio: 32/25) {
   .copy--top {
     top: auto;
-    bottom: calc(var(--map-h) + 0.75rem);
+    bottom: calc(var(--map-h) + 0.25rem);
     max-width: min(36rem, 90vw);
   }
 }
 
 .copy--center {
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   width: min(60rem, calc(100% - 2 * var(--gutter)));
   max-width: none;
   text-align: center;
 }
 
 .copy--peak {
-  top: 30%;
+  bottom: 40%;
 }
 
 .scrim {
@@ -413,20 +471,21 @@ ol {
   pointer-events: none;
 }
 
-.copy :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects) {
+.copy > :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects) {
   position: relative;
   clip-path: inset(-0.25em -1rem calc((1 - var(--scan, 1)) * 100%) -1rem);
 }
 
-.copy :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects)::after {
+.copy > :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects)::after {
   content: '';
   position: absolute;
   left: -0.5rem;
   right: -0.5rem;
   top: calc(var(--scan, 1) * 100% - 2px);
+  z-index: -1;
   height: 2px;
-  background: var(--accent);
-  opacity: calc((1 - var(--scan, 1)) * 40);
+  background: linear-gradient(90deg, transparent, var(--accent) 15%, var(--accent) 75%, transparent);
+  opacity: min(0.88, calc((1 - var(--scan, 1)) * 10));
   pointer-events: none;
 }
 
@@ -580,7 +639,7 @@ ol {
 
 @media (max-width: 760px), (max-aspect-ratio: 1) {
   :root {
-    --map-h: 4.75rem;
+    --map-bottom: 1rem;
   }
   body {
     font-size: 1rem;
@@ -593,7 +652,7 @@ ol {
     left: var(--gutter);
     right: var(--gutter);
     top: auto;
-    bottom: calc(var(--map-h) + 0.75rem);
+    bottom: calc(var(--map-h) + 0.25rem);
     translate: none;
     max-width: none;
     width: auto;
@@ -638,7 +697,6 @@ ol {
     left: var(--gutter);
     right: var(--gutter);
     width: auto;
-    bottom: 1rem;
   }
   .map__stop {
     width: 1.5rem;
@@ -679,6 +737,8 @@ ol {
    Geometry is written per frame from the eased playhead (clip-path, --hole, title transform). */
 .portal {
   --hole: -2px;
+  --sweep: 0.5;
+  --portal-t: 1;
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -703,6 +763,67 @@ ol {
   background: repeating-radial-gradient(ellipse at 48% 52%, transparent 0 2.4rem, #161c0a23 calc(2.4rem + 1px), transparent calc(2.4rem + 2px) 2.8rem);
   transform: rotate(calc(var(--portal-t) * -19deg)) scale(calc(0.55 + var(--portal-t) * 0.4), 0.8);
   mask-image: radial-gradient(ellipse, transparent 4%, black 28%);
+}
+
+.portal__dial,
+.portal__dial i {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.portal__dial {
+  width: max(75vmin, 52vw);
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  scale: calc(0.46 + 1.06 * var(--sweep));
+  rotate: calc(var(--sweep) * 102deg);
+  border: 1px solid #18200938;
+}
+
+.portal__dial i:first-child {
+  inset: -2.4%;
+  background: repeating-conic-gradient(#10160580 0deg 0.13deg, transparent 0.13deg 3deg);
+  mask-image: radial-gradient(closest-side, transparent 97%, black 97%);
+}
+
+.portal__dial i:nth-child(2) {
+  inset: -4%;
+  border: 2px solid transparent;
+  border-top-color: #222908;
+  border-bottom-color: #222908;
+  rotate: calc(var(--sweep) * -235deg);
+}
+
+.portal__dial i:last-child {
+  inset: -19%;
+  border: 1px dashed #14190a53;
+  rotate: calc(var(--sweep) * -80deg);
+}
+
+.portal__dial i:last-child::before,
+.portal__dial i:last-child::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  translate: -50% -50%;
+  background: var(--accent-ink);
+}
+
+.portal__dial i:last-child::after {
+  top: 100%;
+}
+
+.portal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, transparent var(--hole), #fffce7 0, #fffce740 calc(var(--hole) + 4px), transparent calc(var(--hole) + 24px));
+  opacity: clamp(0, calc((var(--portal-t) - 1) * 7), 1);
 }
 
 .portal__title {

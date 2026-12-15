@@ -20,6 +20,7 @@ export const field = {
   uniforms: {
     uTrail: new THREE.Uniform<THREE.Texture>(BLACK),
     uTime: new THREE.Uniform(0),
+    uFlow: new THREE.Uniform(0),
     uAspect: new THREE.Uniform(1),
     uRes: new THREE.Uniform(new THREE.Vector2(1, 1)),
     uBg: new THREE.Uniform(srgb('#151515')),
@@ -95,6 +96,7 @@ export function createTrail(gl: THREE.WebGLRenderer) {
 export const FIELD_GLSL = /* glsl */ `
 uniform sampler2D uTrail;
 uniform float uTime;
+uniform float uFlow;
 uniform float uAspect;
 uniform vec2 uRes;
 uniform vec3 uBg;
@@ -120,7 +122,10 @@ vec3 topoContour(vec2 p) {
 }
 
 // screen uv to field coordinates (the shift drifts the map as the camera travels)
-vec2 topoP(vec2 uv) { return (uv - 0.5) * vec2(uAspect, 1.0) * 2.2 + uShift; }
+vec2 topoP(vec2 uv) {
+  vec2 p = (uv - 0.5) * vec2(uAspect, 1.0);
+  return p * (2.2 + 0.12 * uFlow * dot(p,p)) + uShift;
+}
 
 vec3 topoIri(vec2 disp) { return 0.5 + 0.5 * cos(6.2831 * (length(disp) * 9.0 + uTime * 0.15 + vec3(0.0, 0.33, 0.67))); }
 
@@ -146,12 +151,13 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
     cr = topoContour(topoP(uv - disp * 1.0));
     cb = topoContour(topoP(uv - disp * 1.7));
   }
-  vec3 lineCol = mix(uLine, uAccent, cg.y * 0.35);
+  float current = pow(.5+.5*cos((uv.x + uv.y*.34 - uShift.x*2.7)*7.0), 6.);
+  vec3 lineCol = mix(uLine, uAccent, cg.y * (0.35 + abs(uFlow)*.42*current));
   vec3 col = uBg + (lineCol - uBg) * vec3(cr.x, cg.x, cb.x) * 0.9;
   col += topoIri(disp) * energy * 0.13;
   // vignette: the edges go back to the plain background
   vec2 q = uv - 0.5;
-  col = mix(uBg, col, smoothstep(0.75, 0.2, length(q * vec2(1.0, 1.25))));
+  col = mix(uBg, col, 1. - smoothstep(0.2, 0.75, length(q * vec2(1.0, 1.25))));
   vec3 map = topoLinear(col);
   if (depth >= 0.99999) {
     outputColor = vec4(map + inputColor.rgb, 1.0);
@@ -167,6 +173,70 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
         uniforms: new Map<string, THREE.Uniform>(Object.entries(field.uniforms)),
       },
     )
+  }
+}
+
+/** Dust anchored to the room, with a periodic volume along the road.
+ * Cap both size and brightness so near particles cannot flood the bloom pass. */
+export function createDust() {
+  const count = 112
+  const geo = new THREE.BufferGeometry()
+  const positions = new Float32Array(count * 3)
+  let seed = 1347
+  const rand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let i = 0; i < count; i++) {
+    positions.set([rand() * 16, 0.28 + rand() * 4.65, -5.8 + rand() * 8.3], i * 3)
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  const state = new THREE.Vector4()
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uState: { value: state }, uTime: field.uniforms.uTime, uFlow: field.uniforms.uFlow },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      uniform vec4 uState;
+      uniform float uTime, uFlow;
+      varying vec3 vTint;
+      varying float vIntensity;
+      void main() {
+        vec3 p = position;
+        float phase = p.z * 12.35 + p.x * 2.88;
+        float t = uTime * (.32 + .09*sin(phase)) + phase;
+        float dx = mod(p.x - uState.x + 8., 16.) - 8.;
+        p.x = dx + uState.x + sin(t)*.12 - uFlow*.28;
+        p.y += .14*cos(t*1.3) + .36*uState.y;
+        p.z += .11*sin(1.1*t);
+        vec4 eye = modelViewMatrix * vec4(p,1.);
+        float dist = max(.25,-eye.z);
+        float fade = (1.-smoothstep(6.6,8.,abs(dx)))*smoothstep(.42,1.7,dist);
+        gl_PointSize = clamp((26.+10.*cos(phase))*uState.w/dist, 2., 12.*uState.w);
+        gl_Position = projectionMatrix * eye;
+        vIntensity = fade * (.34+.2*sin(t*2.7)+.16*abs(uFlow)) * (1.-.84*uState.z);
+        vTint = mix(vec3(1.,.55,.18), vec3(.6,.9,1.), .5+.5*sin(phase));
+      }`,
+    fragmentShader: `
+      varying vec3 vTint;
+      varying float vIntensity;
+      void main(){
+        vec2 p = gl_PointCoord-.5;
+        float r2 = dot(p,p);
+        float glow = (.75*exp(-155.*r2)+.25*exp(-19.*r2))*(1.-smoothstep(.14,.25,r2));
+        gl_FragColor = vec4(vTint, glow*vIntensity);
+      }`,
+  })
+  const points = new THREE.Points(geo, material)
+  points.frustumCulled = false
+  return {
+    points,
+    update(x: number, y: number, dark: number, dpr: number) {
+      state.set(x, y, dark, dpr)
+    },
+    dispose() {
+      material.dispose()
+      geo.dispose()
+    },
   }
 }
 

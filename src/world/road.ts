@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { TILES, TREAD, X_NOW, floorAt, type V3 } from './direct'
+import { TILES, TREAD, X_NOW, floorAt, smooth, type V3 } from './direct'
 
 type Part = { size: V3; center: V3; color: string; power: number; angle?: number }
 
@@ -75,36 +75,73 @@ export function createRoad() {
   const wave = { value: 0 }
   const time = { value: 0 }
   const walker = { value: 0 }
+  const motion = { value: new THREE.Vector3() }
+  const uniforms = { uWave: wave, uTime: time, uWalker: walker, uMotion: motion }
+  // Every fitting on a tread uses the same hinge. Keep its near edge
+  // down until the light reaches it, then settle the plate into its seat.
+  const hinge = `
+    uniform float uWave;
+    uniform vec3 uMotion;
+    vec3 foldDeck(vec3 p) {
+      float x = (floor(instanceMatrix[3].x / ${TREAD}) + .5) * ${TREAD};
+      float k = smoothstep(-1.6,.6,uWave-x);
+      float drop = uMotion.y * smoothstep(1.7,3.8,x) * (1.-k);
+      p.y -= drop * (2.1 + (p.x-x)*.86 + .07*abs(p.z));
+      p.y += .035*uMotion.y*sin(k*3.14159)*smoothstep(1.7,3.8,x);
+      return p;
+    }
+  `
   const material = new THREE.MeshStandardMaterial({ roughness: 0.58, metalness: 0.32 })
   material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uWave: wave, uWalker: walker })
-    sh.vertexShader = 'varying vec3 vDeck;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n vDeck = (instanceMatrix * vec4(position,1.)).xyz;')
-    sh.fragmentShader = 'varying vec3 vDeck; uniform float uWave, uWalker;\n' + sh.fragmentShader.replace(
+    Object.assign(sh.uniforms, uniforms)
+    sh.vertexShader = hinge + 'varying vec3 vDeck;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      `#include <begin_vertex>
+        vec3 raw = (instanceMatrix * vec4(position,1.)).xyz;
+        vDeck = foldDeck(raw);
+        vec3 colX = instanceMatrix[0].xyz, colY = instanceMatrix[1].xyz;
+        transformed.xy += (vDeck.y - raw.y) * vec2(colX.y/dot(colX,colX), colY.y/dot(colY,colY));`)
+    sh.fragmentShader = 'varying vec3 vDeck; uniform vec3 uMotion; uniform float uWave, uWalker, uTime;\n' + sh.fragmentShader.replace(
       '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float x = vDeck.x;
       float z = abs(vDeck.z);
       float grain = fract(52.982 * fract(dot(floor(vDeck.xz*450.),vec2(.06711,.00584))));
       diffuseColor.rgb *= .92 + grain * .16;
+      float tread = fract(x/${TREAD});
+      float top = smoothstep(.5,.95,normal.y);
+      float slots = step(.885,tread) * step(.78,z) * step(z,.9);
+      float rivet = length(fract(vec2(tread*22., vDeck.z*38.))-.5);
+      diffuseColor.rgb *= 1. - .48 * slots * (1.-smoothstep(.15,.43,rivet)) * top;
+      float seam = min(tread,1.-tread);
+      diffuseColor.rgb *= 1. - .29 * exp(-seam*38.) * top;
       vec3 tint = mix(vec3(1.,.43,.09),vec3(.62,.95,.08),smoothstep(2.,${X_NOW.toFixed(1)},x));
       float lit = smoothstep(0.,1.4,uWave-x) * smoothstep(1.5,4.,uWave);
       float pool = exp(-2.2*abs(x-uWalker));
       float edge = exp(-7.*abs(z-1.19)) * smoothstep(.5,.95,normal.y);
+      float dx = x-uWalker;
+      float pulse = exp(-abs(dx)*1.6) * abs(uMotion.x);
+      float pad = sin(3.14159*tread);
+      float stripes = smoothstep(.58,.61,z)*(1.-smoothstep(.64,.66,z));
+      float runner = pow(.5+.5*cos((dx-abs(z)*.42)*9.), 5.);
+      float ring = length(vec2(dx,z));
+      float land = smoothstep(.71,.99,uMotion.z);
+      float ripple = exp(-abs(ring - land*1.72)*31.)*sin(3.14159*land);
+      totalEmissiveRadiance += tint * lit * top * (.16 * pad * pulse + .73 * stripes * runner * pulse + ripple * .84);
       totalEmissiveRadiance += tint * lit * (edge * .095 + pool * .03);
       totalEmissiveRadiance += tint * exp(-4.*abs(x-uWave)) * smoothstep(1.5,4.,uWave) * .32;`)
   }
   const light = new THREE.ShaderMaterial({
-    uniforms: { uWave: wave, uTime: time, uWalker: walker },
-    vertexShader: `
+    uniforms,
+    vertexShader: hinge + `
       attribute float power;
       varying vec2 vData;
       void main() {
-        vec4 p = instanceMatrix * vec4(position,1.);
+        vec4 p = vec4(foldDeck((instanceMatrix * vec4(position,1.)).xyz),1.);
         vData = vec2(p.x,power);
         gl_Position = projectionMatrix * modelViewMatrix * p;
       }`,
     fragmentShader: `
       uniform float uWave, uTime, uWalker;
+      uniform vec3 uMotion;
       varying vec2 vData;
       void main(){
         float x=vData.x;
@@ -113,6 +150,7 @@ export function createRoad() {
         float level=smoothstep(-.2,.4,uWave-x)*smoothstep(1.5,4.,uWave);
         float flare=exp(-2.*abs(x-uWave)) * smoothstep(1.5,4.,uWave);
         float glow = level*(.84+runner*1.1+exp(-abs(x-uWalker))*.68)+flare*2.1;
+        glow += level * abs(uMotion.x) * exp(-abs(x-uWalker)*.88) * (1.+cos(9.*(x-uWalker)));
         gl_FragColor=vec4(tint*(glow*vData.y+.025),1.);
       }`,
   })
@@ -139,7 +177,8 @@ export function createRoad() {
   ]
   return {
     mesh,
-    update(w: number, x: number, t: number) {
+    update(w: number, x: number, t: number, flow: number, v: number, jump: number) {
+      motion.value.set(flow, smooth(4.5, 5.35, v) * (1 - smooth(6.26, 6.69, v)), jump)
       wave.value = w
       walker.value = x
       time.value = t

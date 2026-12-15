@@ -64,19 +64,18 @@ export function valley() {
   sun.position.set(-5, 9, 3)
   scene.add(land, camera, sun, new THREE.HemisphereLight('#fff9ec', '#c0d0ff', 1.85))
   const timber = new THREE.MeshLambertMaterial({ color: '#e99b46' })
-  const pale = new THREE.MeshLambertMaterial({ color: '#ffe498' })
-  const pieces = Array.from({ length: 10 }, (_, i) => {
-    const bridge = new THREE.Group()
-    bridge.position.z = 4 - i * 4
-    for (let j = -1; j <= 1; j++) {
-      const board = new THREE.Mesh(geo, j === 0 ? pale : timber)
-      board.scale.set(1.95, 0.23, 0.71)
-      board.position.set(0, 0, j * 0.77)
-      bridge.add(board)
-    }
-    scene.add(bridge)
-    return bridge
-  })
+  // Three planks per crossing, little water highlights and the golden
+  // splinters that kick up as the block snaps into place, in one draw.
+  const boards = 30
+  const moving = new THREE.InstancedMesh(geo, mat, boards + 48 + 14)
+  moving.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  moving.frustumCulled = false
+  const piece = new THREE.Object3D()
+  for (let i = 0; i < moving.count; i++) {
+    const color = i < boards ? (i % 3 === 1 ? '#ffe498' : '#e99b46') : i < boards + 48 ? '#84f4fd' : '#ffde52'
+    moving.setColorAt(i, tint.set(color))
+  }
+  scene.add(moving)
   const hand = new THREE.Mesh(geo, timber)
   hand.scale.setScalar(0.235)
   hand.rotation.set(0.28, -0.56, 0)
@@ -95,10 +94,35 @@ export function valley() {
       camera.position.set(0.23 * Math.sin(phase * 2), y, z)
       camera.lookAt(0.86 * p.steer, 0.84 + p.glint * 0.59 - p.gather * 1.1, z - 6.1)
       hand.position.set(0.403 - 0.13 * p.press, -0.315 + 0.15 * p.press + 0.022 * Math.cos(phase * 8), -0.71)
-      pieces.forEach((bridge, i) => {
-        const lift = i <= step ? 1 : i === step + 1 ? smooth(-0.1, 0.15, p.sincePress) : 0
-        bridge.position.y = -0.22 + 0.425 * lift
-      })
+      hand.rotation.set(0.28 + p.press * 0.54, -0.56 + p.steer * 0.21, 0.14 * p.spring)
+      for (let i = 0; i < boards; i++) {
+        const index = Math.floor(i / 3)
+        const j = i % 3
+        const lift = index <= step ? 1 : index === step + 1 ? smooth(-0.13, 0.12, p.sincePress - j * 0.04) : 0
+        piece.position.set(0, -0.22 + 0.425 * lift + 0.21 * Math.sin(Math.PI * lift), 4 - index * 4 + (1 - j) * 0.77)
+        piece.rotation.set(0.36 * Math.sin(lift * Math.PI), 0, 0)
+        piece.scale.set(1.95, 0.23, 0.71)
+        piece.updateMatrix()
+        moving.setMatrixAt(i, piece.matrix)
+      }
+      for (let i = 0; i < 48; i++) {
+        const a = i * 2.4 + phase * 3
+        const x = (1.51 + 0.55 * (i % 3)) * (i % 2 ? 1 : -1)
+        const offset = (i * 3.17 + p.t * 0.84) % 18
+        moving.setMatrixAt(boards + i, matrix.makeScale(0.32 + 0.21 * Math.sin(a), 0.01, 0.074)
+          .setPosition(x, -0.534, z - offset))
+      }
+      for (let i = 0; i < 14; i++) {
+        const a = i * Math.PI / 7
+        const fly = smooth(-0.05, 0.67, p.sincePress)
+        const r = 0.5 + fly * 0.94
+        piece.position.set(Math.sin(a) * r, 0.23 + fly * (1 - fly) * (4 + 0.74 * (i % 4)), -step * 4 + Math.cos(a) * r)
+        piece.rotation.set(a, 5 * fly, phase)
+        piece.scale.setScalar(Math.sin(Math.PI * fly) * 0.16)
+        piece.updateMatrix()
+        moving.setMatrixAt(boards + 48 + i, piece.matrix)
+      }
+      moving.instanceMatrix.needsUpdate = true
       const before = gl.getRenderTarget()
       gl.setRenderTarget(target)
       gl.render(scene, camera)
@@ -106,7 +130,7 @@ export function valley() {
     },
     dispose() {
       land.dispose()
-      for (const resource of [geo, mat, timber, pale, target]) resource.dispose()
+      for (const resource of [moving, geo, mat, timber, target]) resource.dispose()
     },
   }
 }

@@ -1,21 +1,21 @@
-import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Sparkles, useGLTF, useTexture } from '@react-three/drei'
+import { Preload, useGLTF, useTexture } from '@react-three/drei'
 import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, X_NOW, ageAt, clamp01, climbAt, direct, frameFor, lerp, smooth, stepY, walkPhaseAt } from './direct'
-import { playAt, readingAt, seatPhase } from './play'
+import { playAt, readingAt, seatPhase, stillAt } from './play'
 import { AVATAR_URL, CHAIR_URL, KID_MAP_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
 import { createStations } from './props'
 import { createRoad } from './road'
-import { FieldEffect, createTrail, field, fieldFloorMaterial, srgb } from './field'
+import { FieldEffect, createDust, createTrail, field, fieldFloorMaterial, srgb } from './field'
 import { pointer, track } from '../track'
 
 const ready = playAt(0)
 const still = playAt(1.18)
 const reading = playAt(1.18, 1)
-const live = { v: 0, vel: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0 }
+const live = { v: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, gaze: new THREE.Vector2() }
 
 const DEBUG_CAM = import.meta.env.DEV ? new URLSearchParams(location.search).get('cam') : null
 
@@ -34,14 +34,20 @@ function Director() {
   const size = useThree((s) => s.size)
   const gl = useThree((s) => s.gl)
   const trail = useMemo(() => createTrail(gl), [gl])
-  const game = useRef({ seconds: 0, seat: 0 })
+  const game = useRef({ seconds: 0, seat: 0, jumpAt: -9 })
   useEffect(() => () => trail.dispose(), [trail])
 
   useFrame(({ clock, camera }, dt) => {
     dt = Math.min(dt, 0.12)
     const prev = live.v
     live.v = track.lv
-    live.vel = (live.v - prev) / Math.max(dt, 1e-3)
+    if (prev < JUMP_V && live.v >= JUMP_V && !track.reduced) game.current.jumpAt = clock.elapsedTime
+    if (live.v < JUMP_V - 0.06) game.current.jumpAt = -9
+    const jump = clamp01((clock.elapsedTime - game.current.jumpAt) / 1.1)
+    live.jump = jump < 1 ? Math.max(0.001, jump) : 0
+    const follow = pointer.active && !track.reduced
+    live.gaze.x = THREE.MathUtils.damp(live.gaze.x, follow ? pointer.x : 0, 7, dt)
+    live.gaze.y = THREE.MathUtils.damp(live.gaze.y, follow ? pointer.y : 0, 7, dt)
     const shot = direct(live.v)
     live.shot = shot
     live.age = ageAt(shot.ax)
@@ -66,6 +72,7 @@ function Director() {
     u.uDensity.value = lerp(0.05, 0.032, era)
     u.uRes.value.copy(gl.getDrawingBufferSize(buffer))
     u.uAspect.value = size.width / size.height
+    u.uFlow.value = track.flow
     if (!track.reduced) {
       u.uTime.value = clock.elapsedTime
       trail.step(pointer.x * 0.5 + 0.5, pointer.y * 0.5 + 0.5, pointer.active, size.width, size.height)
@@ -73,14 +80,19 @@ function Director() {
 
     const height = lerp(1.25, 1.76, smooth(8, 18, live.age))
     const f = frameFor(shot, size.width / size.height, height)
-    let [x, y] = f.cam
-    if (pointer.active && !track.reduced) {
-      x += pointer.x * 0.12
-      y += pointer.y * 0.05
-    }
-    camera.position.set(x, y, f.cam[2])
-    u.uShift.value.set(x * 0.035, 0)
-    camera.lookAt(f.target[0], f.target[1], f.target[2])
+    const flow = track.flow
+    const travel = smooth(6.6, 6.96, live.v) * (1 - smooth(10.73, 11.06, live.v))
+    const orbit = track.reduced ? 0 : Math.sin(clock.elapsedTime * 0.42) * (0.036 + 0.115 * shot.look * travel)
+    const recoil = Math.sin(Math.PI * smooth(0.7, 0.99, live.jump))
+    const lift = Math.sin(Math.PI * smooth(0.26, 0.8, live.jump))
+    const x = f.cam[0] + live.gaze.x * 0.11 + orbit - 0.19 * travel * flow
+    const y = f.cam[1] + live.gaze.y * 0.046 + 0.08 * lift - 0.045 * recoil
+    const z = f.cam[2] + 0.16 * travel * Math.abs(flow) + 0.18 * lift
+    camera.position.set(x, y, z)
+    u.uShift.value.set(x * 0.035, live.v * 0.045)
+    camera.lookAt(f.target[0] + 0.08 * travel * flow, f.target[1] + 0.11 * lift, f.target[2])
+    camera.rotateZ(-0.011 * travel * flow)
+    const fov = f.fov + Math.abs(flow) * (0.65 + 1.35 * travel) + 1.4 * lift
     if (DEBUG_CAM) {
       // dev only: ?cam=face, ?cam=hand or ?cam=body,  plus ?side=1 for a profile view
       const head = height - 0.24
@@ -90,8 +102,8 @@ function Director() {
       camera.position.set(shot.ax + d * side, ty, d * (1 - side))
       camera.lookAt(shot.ax, ty, 0)
     }
-    if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - f.fov) > 0.01) {
-      camera.fov = f.fov
+    if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov
       camera.updateProjectionMatrix()
     }
   }, -2)
@@ -111,19 +123,23 @@ function Lights() {
     const { shot } = live
     const era = smooth(8, 24, live.age)
     const lit = 1 - shot.dark
+    const pulse = Math.abs(track.flow)
     key.current.intensity = 2.3 * lerp(0.05, 1, lit)
     key.current.color.copy(warm).lerp(cool, era)
     key.current.position.set(shot.ax + 2.5, 5.5, 5.5)
     key.current.target.position.set(shot.ax, 0.8, 0)
     key.current.target.updateMatrixWorld()
-    rim.current.intensity = 2.2 * lerp(0.15, 1, lit)
+    rim.current.intensity = (2.2 + 0.84 * pulse) * lerp(0.15, 1, lit)
     rim.current.position.set(shot.ax - 4, 3.2, -5)
     rim.current.target.position.set(shot.ax, 1, 0)
     rim.current.target.updateMatrixWorld()
     hemi.current.intensity = 0.7 * lerp(0.04, 1, lit)
     const flash = live.play.glint * shot.sit
-    screen.current.color.copy(sky).lerp(gold, flash * 0.78)
-    screen.current.intensity = shot.ax < 6 ? 0.48 + 0.7 * shot.dark + 0.45 * flash + 0.1 * live.play.spring * shot.sit : 0
+    const room = 1 - smooth(5.58, 6.23, live.v)
+    screen.current.position.set(lerp(shot.ax + 1.15, MONITOR_X - 0.5, room), lerp(1.42 + stepY(shot.ax), 0.75, room), lerp(-1.04, 0.05, room))
+    screen.current.color.copy(sky).lerp(gold, lerp(shot.ax < 11 || shot.ax > 22 ? 0.87 : 0.05, flash * 0.78, room))
+    screen.current.intensity = room * (0.48 + 0.7 * shot.dark + 0.45 * flash + 0.1 * live.play.spring * shot.sit)
+      + shot.look * smooth(4, 6, shot.ax) * (1 - smooth(26, 28, shot.ax)) * 0.74
   })
   return (
     <>
@@ -155,10 +171,19 @@ function WorldProps() {
   const stations = useMemo(() => createStations(pad.scene, tv.scene, chair.scene), [pad, tv, chair])
   useEffect(() => () => stations.dispose(), [stations])
   const floor = useMemo(() => fieldFloorMaterial(), [])
+  const dust = useMemo(() => createDust(), [])
+  useEffect(() => () => {
+    dust.dispose()
+    floor.dispose()
+  }, [dust, floor])
+  // Draw the childhood TV's game once now, under the loader, so it never compiles in the middle of the scroll.
+  const gl = useThree((s) => s.gl)
+  useLayoutEffect(() => stations.update(0, 0, ready, 0, 0, PORTAL.cut, gl), [stations, gl])
   useFrame(({ clock, gl }) => {
     const wave = live.shot.wave
-    const t = track.reduced ? 0 : clock.elapsedTime
-    road.update(wave, live.shot.ax, t)
+    const t = track.reduced ? stillAt(live.shot.ax) : clock.elapsedTime
+    road.update(wave, live.shot.ax, t, track.flow, live.v, live.jump)
+    dust.update(live.shot.ax, stepY(live.shot.ax), live.shot.dark, gl.getPixelRatio())
     stations.update(wave, t, live.play, live.shot.sit, live.shot.ax, live.v, gl)
   })
   return (
@@ -168,6 +193,7 @@ function WorldProps() {
         <primitive object={floor} attach="material" />
       </mesh>
       <primitive object={road.mesh} />
+      <primitive object={dust.points} />
       <primitive object={stations.root} />
     </>
   )
@@ -179,21 +205,16 @@ function Avatar({ onPlayer2 }: { onPlayer2: () => void }) {
   const pad = useGLTF(PAD_URL)
   const av = useMemo(() => createAvatar(gltf, kidMap, pad.scene), [gltf, kidMap, pad])
   useEffect(() => () => av.dispose(), [av])
-  const st = useRef({ lastAx: X_NOW, amt: 0, lastV: 0, jumpAt: -9 })
-  const dust = useRef<THREE.Group>(null!)
+  const st = useRef({ lastAx: X_NOW, amt: 0 })
   useFrame(({ clock }, dt) => {
-    dt = Math.min(Math.max(dt, 1e-3), 0.05)
+    dt = Math.min(Math.max(dt, 1e-3), 0.12)
     const s = live.shot
     const speed = Math.abs(s.ax - st.current.lastAx) / dt
     st.current.lastAx = s.ax
     st.current.amt = THREE.MathUtils.damp(st.current.amt, clamp01(speed / 0.8), 9, dt)
     const presenting = s.ax > 0 && s.ax < X_NOW ? s.look : 0
-    const look = pointer.active && !track.reduced ? s.look*(1-0.64*presenting) : 0
-    // the jump plays once, in time, each time the scroll crosses into the close going forward
-    const t = clock.elapsedTime
-    if (st.current.lastV < JUMP_V && live.v >= JUMP_V && !track.reduced) st.current.jumpAt = t
-    st.current.lastV = live.v
-    const jump = clamp01((t - st.current.jumpAt) / 1.1)
+    const look = s.look * (1 - 0.64 * presenting)
+    const jump = live.jump
     av.root.position.set(s.ax, stepY(s.ax), 0)
     av.root.rotation.set(0, s.yaw, 0)
     av.update({
@@ -205,41 +226,32 @@ function Avatar({ onPlayer2 }: { onPlayer2: () => void }) {
       walkAmt: track.reduced ? 0 : st.current.amt,
       sit: s.sit,
       pockets: s.pockets,
-      offer: s.offer,
-      headYaw: look * pointer.x * 0.55,
-      headPitch: -look * pointer.y * 0.22,
+      offer: s.offer * (jump ? smooth(0.72, 1, jump) : 1),
+      headYaw: look * live.gaze.x * 0.55,
+      headPitch: -look * live.gaze.y * 0.22 - 0.055 * track.flow * climbAt(s.ax),
       hold: live.hold,
       play: live.play,
-      time: track.reduced ? 0 : clock.elapsedTime,
+      time: track.reduced ? stillAt(s.ax) : clock.elapsedTime,
       climb: climbAt(s.ax),
-      jump: jump < 1 ? jump : 0,
+      jump,
     })
-    dust.current.position.set(s.ax, stepY(s.ax), 0)
   })
   const onPad = (e: ThreeEvent<MouseEvent>) => {
-    if (live.shot.offer < 0.5) return
+    if (live.shot.offer < 0.5 || (live.jump && live.jump < 0.86)) return
     e.stopPropagation()
     onPlayer2()
   }
   const hover = (on: boolean) => () => {
-    document.documentElement.toggleAttribute('data-hot3d', on && live.shot.offer > 0.5)
+      document.documentElement.toggleAttribute('data-hot3d', on && live.shot.offer > 0.5 && (!live.jump || live.jump >= 0.86))
   }
-  return (
-    <>
-      <primitive object={av.root} onClick={onPad} onPointerOver={hover(true)} onPointerOut={hover(false)} />
-      <group ref={dust}>
-        <Sparkles count={70} scale={[14, 5, 9]} position={[0, 2.2, -1]} size={2.2} speed={0.25} opacity={0.5} color="#E9E6DF" />
-      </group>
-    </>
-  )
+  return <primitive object={av.root} onClick={onPad} onPointerOver={hover(true)} onPointerOut={hover(false)} />
 }
 
 function Effects({ lite }: { lite: boolean }) {
   const offset = useMemo(() => new THREE.Vector2(), [])
   const backdrop = useMemo(() => new FieldEffect(), [])
   useFrame(() => {
-    const k = Math.min(1, Math.abs(live.vel) / 4) * 0.5
-    offset.set(0.0022 * k, 0.0011 * k)
+    offset.set(0.00072 * track.flow, 0.00032 * track.flow)
   })
   return (
     <EffectComposer multisampling={lite ? 0 : 4}>
@@ -281,6 +293,8 @@ export default function World({ onPlayer2, onReady, fallback }: { onPlayer2: () 
       <Suspense fallback={null}>
         <WorldProps />
         <Avatar onPlayer2={onPlayer2} />
+        {/* every scene of the film compiled and uploaded before the loader lifts, hidden ones included */}
+        <Preload all />
         <Ready onReady={onReady} />
       </Suspense>
     </Canvas>

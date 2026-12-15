@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { padModel } from './avatar'
 import { smooth, type V3 } from './direct'
-import { selectionAt, serviceAt } from './play'
+import { selectionAt, serviceAt, tramAt } from './play'
 import { amber, brass, group, ice, ink, lamp, mint, Model, paint, panel, porcelain, slate, steel } from './model'
 
 // Local +Z points towards the audience. All devices share a low, machined base.
@@ -70,6 +70,19 @@ export function relay(parent: THREE.Group) {
   m.cylinder(brass, 0.055, 0.12, [0, 0, 0.42], 0.043, [Math.PI / 2, 0, 0])
   m.finish(dish)
   const beacon = lamp(mast, '#ff6644', 0.067, [0, 2.68, 0])
+  const cable = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.69, 0.54, 0.3), new THREE.Vector3(0.52, 0.84, 0.22),
+    new THREE.Vector3(0.29, 1.04, 0.19), new THREE.Vector3(0.14, 1.55, 0.14),
+    new THREE.Vector3(0.058, 2.17, 0.058), new THREE.Vector3(0, 2.68, 0),
+  ])
+  mast.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 28, 0.012, 6), new THREE.MeshStandardMaterial({ color: ink })))
+  const packets = [0, 1, 2].map(() => lamp(mast, amber, 0.03, [0, 0, 0]))
+  const horn = lamp(dish, ice, 0.032, [0, 0, 0.485])
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6
+    m.oval(slate, [0.013, 0.013, 0.013], [0.389 * Math.cos(a), 0.389 * Math.sin(a), 0.17])
+  }
+  m.finish(dish)
   const link = lamp(mast, amber, 0.028, [0.74, 0.45, 0.472])
   const waves = [0, 1, 2].map(() => {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.014, 6, 64),
@@ -82,6 +95,13 @@ export function relay(parent: THREE.Group) {
   return (t: number) => {
     dish.rotation.set(-0.33 + 0.1 * Math.sin(t * 0.8), 0.35 + Math.sin(t * 0.65) * 0.62, 0, 'YXZ')
     const signal = Math.max(0, Math.cos(t * Math.PI)) ** 6
+    packets.forEach((packet, i) => {
+      const k = (t / 2 + 0.1 - i * 0.05) % 1
+      cable.getPointAt(smooth(0.26, 1, k), packet.position)
+      packet.scale.setScalar((1.1 - 0.21 * i) * smooth(0.22, 0.28, k))
+      packet.material.color.set(amber).multiplyScalar(2.4 - i * 0.6)
+    })
+    horn.material.color.set(ice).multiplyScalar(0.75 + 2.3 * signal)
     beacon.material.color.set('#ff6644').multiplyScalar(0.65 + 3 * signal)
     link.material.color.set(amber).multiplyScalar(1 + 2 * signal)
     waves.forEach((ring, i) => {
@@ -153,6 +173,18 @@ export function university(parent: THREE.Group) {
   table.ring(brass, 0.935, 0.02, [0, 0.626, 0])
   table.ring('#c69e68', 0.76, 0.007, [0, 0.654, 0])
   for (let i = 0; i < 8; i++) table.box(i % 2 ? porcelain : '#a05839', [0.28, 0.014, 0.41], [0.48, 0.66 + 0.014 * i, 0.27], 0.006, [0, 0.3, 0])
+  // Inlaid scoring pegs around the felt, leaving the middle free to deal.
+  for (let i = 0; i < 28; i++) {
+    const a = i * Math.PI / 14
+    table.cylinder(i % 7 ? brass : porcelain, 0.017, 0.006, [0.835 * Math.sin(a), 0.655, 0.835 * Math.cos(a)])
+  }
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j <= i + 1; j++) {
+      const point: V3 = [-0.59 + i * 0.154, 0.665 + j * 0.024, 0.22 - 0.115 * i]
+      table.cylinder(['#a83932', '#388596', brass][i], 0.073, 0.022, point)
+      table.cylinder(porcelain, 0.058, 0.004, [point[0], point[1] + 0.012, point[2]])
+    }
+  }
   const apex: V3 = [0, 2.49, -0.16]
   const paths: THREE.CatmullRomCurve3[] = []
   const faces = [0, 1, 2, 3].map(cardFace)
@@ -171,6 +203,10 @@ export function university(parent: THREE.Group) {
       const stock = new Model()
       stock.box('#e6c691', [0.45, 0.71, 0.025], [0, 0, 0], 0.012)
       stock.box('#59383a', [0.4, 0.65, 0.012], [0, 0, -0.018], 0.006)
+      for (let j = 0; j < 3; j++) {
+        const w = 0.244 - j * 0.061
+        stock.box(j % 2 ? ink : brass, [w, w, 0.002], [0, 0, -0.025 - j * 0.002], 0, [0, 0, Math.PI / 4])
+      }
       stock.finish(card)
       cards.push({ card, x, print })
     }
@@ -188,12 +224,13 @@ export function university(parent: THREE.Group) {
     for (const [i, { card, x, print }] of cards.entries()) {
       const k = i === pick ? score : 0
       card.position.set(x, 1.42 + Math.sin(i + t * 1.45) * 0.03 + k * 0.06, 0.08 + k * 0.33)
-      card.rotation.set(-0.08, -x * 0.33 + k * 2 * Math.PI, -x * 0.18)
+      const turn = i === pick ? smooth(0.22, 0.57, phase) : 0
+      card.rotation.set(-0.08 - k * 0.08, -x * 0.33 + turn * 2 * Math.PI, -x * 0.18 + 0.09 * k)
       print.material.color.setScalar(0.77 + k * 0.56)
     }
     winning.material.map = faces[pick]
     played.position.set(0.48 - 0.67 * deal, 0.8 - 0.14 * deal + Math.sin(deal * Math.PI) * 0.22, 0.27 + deal * 0.15)
-    played.rotation.set(-Math.PI / 2, 0, 0.6 - deal * 0.9)
+    played.rotation.set(-Math.PI / 2 + Math.sin(deal * Math.PI) * 0.44, 0, 0.6 - deal * 0.9)
     played.scale.setScalar(smooth(0.3, 0.5, phase) * (1 - smooth(0.9, 1, phase)))
   }
 }
@@ -229,6 +266,7 @@ export function milan(parent: THREE.Group, padSrc: THREE.Object3D) {
   base.add(object)
 
   const tram = group(base, 0, 0, 0.64)
+  const doors: THREE.Group[] = []
   m.box(ink, [1.32, 0.095, 0.35], [0, 0.157, 0], 0.025)
   m.box('#efa432', [1.4, 0.36, 0.38], [0, 0.36, 0], 0.035)
   m.box('#ffe2a5', [1.402, 0.223, 0.382], [0, 0.437, 0], 0.027)
@@ -237,9 +275,17 @@ export function milan(parent: THREE.Group, padSrc: THREE.Object3D) {
     m.box('#16354c', [0.018, 0.163, 0.3], [0.703 * s, 0.438, 0], 0.007)
     m.box(brass, [0.02, 0.166, 0.012], [s * 0.707, 0.438, 0])
     m.box(ink, [0.065, 0.045, 0.35], [s * 0.702, 0.176, 0], 0.012)
-    m.box('#a84823', [0.12, 0.222, 0.018], [s * 0.568, 0.323, 0.202])
+    m.box(ink, [0.146, 0.326, 0.018], [s * 0.568, 0.362, 0.206])
+    for (const half of [-1, 1]) {
+      const door = group(tram, s * 0.568, 0.36, 0.224)
+      const panel = new Model()
+      panel.box('#ba5426', [0.07, 0.316, 0.015], [0, 0, 0], 0.006)
+      panel.box('#244055', [0.047, 0.142, 0.009], [0, 0.064, 0.009])
+      panel.box(brass, [0.009, 0.146, 0.009], [-half * 0.025, -0.076, 0.014])
+      panel.finish(door)
+      doors.push(door)
+    }
     m.box(steel, [0.185, 0.022, 0.065], [s * 0.568, 0.191, 0.215])
-    m.box(steel, [0.019, 0.317, 0.009], [s * 0.568, 0.36, 0.218])
     for (let j = 0; j < 5; j++) {
       m.box(slate, [0.015, 0.017, 0.245], [s * (0.25 + 0.05 * j), 0.623, 0])
     }
@@ -274,10 +320,13 @@ export function milan(parent: THREE.Group, padSrc: THREE.Object3D) {
   })
   m.finish(tram)
   return (t: number) => {
-    const move = t * 0.86
-    tram.position.x = Math.sin(move) * 0.19
+    const { position, door, pitch } = tramAt(t)
+    tram.position.x = position * 0.227
+    doors.forEach((leaf, i) => {
+      leaf.position.x = (i < 2 ? -0.568 : 0.568) + (i % 2 ? 1 : -1) * (0.035 + 0.046 * door)
+    })
     for (const axle of wheels) axle.rotation.z = -tram.position.x / 0.068
-    tram.rotation.z = Math.cos(move) * 0.009
+    tram.rotation.z = pitch * 0.012
     object.position.set(0, 1.88 + 0.105 * Math.sin(t * 1.6), -0.23)
     object.rotation.set(1.11 + 0.18 * Math.cos(t * 1.1), -0.14 + 0.52 * Math.sin(t * 0.8), 0.13 * Math.cos(t * 1.6), 'YXZ')
     led.emissiveIntensity = 2.8 + 1.4 * Math.sin(t * 2.7)
@@ -362,18 +411,34 @@ export function work(parent: THREE.Group) {
   m.box(ink, [0.355, 0.023, 0.066], [0, 1.272, 0.068], 0.01)
   m.box(mint, [0.119, 0.023, 0.012], [0.094, 1.14, 0.225], 0, undefined, 1.2)
   m.finish(boxes)
+  const scan = group(boxes, 0.114, 0.71, 0.337)
+  m.box(mint, [0.006, 0.104, 0.004], [0, 0, 0], 0, undefined, 2)
+  m.finish(scan)
+  const status = lamp(boxes, ice, 0.018, [-0.177, 1.14, 0.226])
   const ticket = group(boxes, 0, 1.275, 0.069)
   m.box('#fff2d6', [0.313, 0.522, 0.006], [0, 0.26, 0])
-  m.box(ink, [0.24, 0.044, 0.004], [0, 0.45, 0.006])
+  const print = paint(256, 64, g => {
+    g.fillStyle = '#162030'
+    g.fillRect(0, 0, 256, 64)
+    g.font = 'bold 41px monospace'
+    g.fillStyle = '#fff2d6'
+    g.fillText('TAV. 04', 33, 47)
+  })
+  panel(ticket, print, 0.27, 0.067, [0, 0.454, 0.006])
   for (let i = 0; i < 7; i++) m.box(slate, [i % 3 ? 0.196 : 0.123, 0.013, 0.004], [-0.023, 0.071 + i * 0.047, 0.006])
   m.finish(ticket)
   return (t: number) => {
     const { order, serve } = serviceAt(t)
     sensor.rotation.y = 0.36 + Math.sin(t * 1.2) * 0.84
-    ticket.scale.y = 0.08 + 0.92 * order
-    ticket.rotation.x = 0.16 + 0.065 * Math.sin(t * 5)
-    cover.position.set(0, 0.906 + 0.43 * serve, 0)
-    cover.rotation.z = -0.29 * serve
+    scan.position.x = 0.114 + 0.085 * Math.sin(t * 5)
+    scan.position.y = 0.235 + order * 0.475
+    scan.visible = order < 0.08 || order > 0.92
+    status.material.color.set(order > 0.95 ? mint : amber).multiplyScalar(1.6 + Math.sin(t * 6))
+    const feed = order * 14
+    ticket.scale.y = 0.08 + 0.92 * (Math.floor(feed) + smooth(0, 0.7, feed % 1)) / 14
+    ticket.rotation.x = 0.16 + 0.065 * Math.sin(t * 5) + 0.12 * serve
+    cover.position.set(-0.077 * serve, 0.906 + 0.43 * serve, -0.064 * serve)
+    cover.rotation.z = -0.29 * serve - 0.07 * Math.sin(serve * Math.PI)
     steam.forEach((wisp, i) => {
       const u = (t * 0.83 + i / 3) % 1
       wisp.position.set((i - 1) * 0.075 + Math.sin(u * 4) * 0.022, 1.01 + u * 0.17, 0.03)

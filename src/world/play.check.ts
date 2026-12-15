@@ -1,8 +1,8 @@
 // Run with node src/world/play.check.ts
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { direct, frameFor, MONITOR_X } from './direct.ts'
-import { ROUND, jumps, playAt, seatPhase, selectionAt, serviceAt, readingAt } from './play.ts'
+import { direct, frameFor, MONITOR_X, STATIONS } from './direct.ts'
+import { ROUND, jumps, playAt, seatPhase, selectionAt, serviceAt, readingAt, tramAt, stillAt } from './play.ts'
 
 // A paused scroll at either side of the cue must leave him seated or
 // standing. Reversing the scroll during the hop reverses it from that pose.
@@ -23,6 +23,8 @@ for (const fps of [12, 30, 60, 120]) {
 const tvCorner = new Vector3(0.275, 0.65, 0.317).applyAxisAngle(new Vector3(0, 1, 0), -0.9273)
 tvCorner.add(new Vector3(MONITOR_X, 0, -0.3))
 const chairCorner = new Vector3(-0.72, 0.91, -0.23)
+const consoleCorner = new Vector3(0.183, 0.02, 0.13).applyAxisAngle(new Vector3(0, 1, 0), -0.46)
+consoleCorner.add(new Vector3(0.53, 0, 0.325))
 for (const aspect of [390 / 844, 360 / 640, 3 / 4, 1, 1.29, 4 / 3, 16 / 10, 16 / 9]) {
   for (let v = 2.8; v < 5.1; v += 0.05) {
     const f = frameFor(direct(v), aspect, 1.25)
@@ -32,7 +34,7 @@ for (const aspect of [390 / 844, 360 / 640, 3 / 4, 1, 1.29, 4 / 3, 16 / 10, 16 /
       camera.position.x += move
       camera.lookAt(...f.target)
       camera.updateMatrixWorld()
-      for (const point of [tvCorner, chairCorner]) {
+      for (const point of [tvCorner, chairCorner, consoleCorner]) {
         const { x, y } = point.clone().project(camera)
         assert.ok(Math.max(Math.abs(x), Math.abs(y)) < 1, `outside frame at ${v}, aspect ${aspect}`)
       }
@@ -61,8 +63,13 @@ for (let t = 0; t < ROUND; t += 0.01) {
   }
   const { order, serve } = serviceAt(t)
   assert.ok(order >= serve, 'the order precedes service')
+  const { position, door } = tramAt(t)
+  if (door > 0) assert.ok(Math.abs(position) === 1, 'tram stopped before doors open')
+  assert.ok(Math.abs(tramAt(t + 0.001).position - position) < 0.002, 'tram is continuous at the terminus')
 }
 assert.equal(readingAt(3.3), 0)
+assert.equal(serviceAt(stillAt(STATIONS.lavoro)).serve, 1)
+assert.equal(selectionAt(stillAt(STATIONS.uni)).score, 1)
 assert.equal(new Set([0, 1, 2, 3].map(i => selectionAt(i / 0.48).pick)).size, 4)
 
 // Neither the hero nor the boy should pop as the camera moves on to

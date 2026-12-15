@@ -1,6 +1,7 @@
 // Self-check for the director. Run: node src/world/direct.check.ts
 import assert from 'node:assert/strict'
 import { footAt } from './stride.ts'
+import { flowAt, glide, pacing, tripDuration } from './motion.ts'
 import { TREAD, walkPhaseAt } from './direct.ts'
 import { TOTAL, X_NOW, SEG, PORTAL, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, floorAt, stepY, frameFor, restV, strideAt } from './direct.ts'
 
@@ -28,6 +29,29 @@ assert.equal(chase(7, 10, 1 / 60, Infinity), 7 + 3 * (1 - Math.exp(-5 / 60)), 'm
 const [arrive] = STOP_AT.uni
 assert.ok(Math.abs(chase(arrive + 0.05, TOTAL, 1 / 60, 1.7, 0.2) - (arrive + 0.05 + 0.2 / 60)) < 1e-9, 'the pace caps a stop')
 assert.ok(chase(3, 2, 1 / 60, 1.7, 0.2) < 3, 'the pace caps backwards too')
+
+// Map trips ease both ways. A held passage must never accumulate more
+// than a fraction of a second of input, even on the longest text.
+assert.equal(glide(0), 0)
+assert.equal(glide(1), 1)
+assert.ok(tripDuration(0, 12) > tripDuration(2, 3))
+assert.equal(tripDuration(2, 5), tripDuration(5, 2))
+const holds = [{ a: 4.2, b: 4.5, pace: 0.012 }]
+for (let i = 0; i <= 100; i++) {
+  const p = i / 100
+  assert.ok(Math.abs(glide(p) + glide(1 - p) - 1) < 1e-10)
+  const { lead, pace } = pacing(3.9 + p, holds)
+  assert.ok(lead <= 0.12 && lead / pace <= 0.411)
+}
+for (const fps of [15, 30, 60, 120]) {
+  let speed = 0
+  for (let frame = 0; frame < fps; frame++) speed = flowAt(speed, 1 / fps, 1 / fps)
+  assert.ok(speed > 0.97 && speed < 1)
+  for (let frame = 0; frame < fps; frame++) speed = flowAt(speed, -1 / fps, 1 / fps)
+  assert.ok(speed < -0.97 && speed > -1)
+  for (let frame = 0; frame < fps; frame++) speed = flowAt(speed, 0, 1 / fps)
+  assert.ok(Math.abs(speed) < 0.003)
+}
 
 for (let x = 0; x < X_NOW; x += 0.5) assert.ok(ageAt(x + 0.5) >= ageAt(x), 'age only grows along the road')
 
@@ -102,6 +126,15 @@ for (let v = STEP; v <= TOTAL; v += STEP) {
 
 const portrait = frameFor(direct(0), 0.46, 1.7)
 assert.ok(Number.isFinite(portrait.cam[0]) && portrait.fov > direct(0).fov)
+for (const aspect of [0.46, 0.56, 0.75, 1, 1.3, 1.6]) {
+  let prev = frameFor(direct(5), aspect, 1.25)
+  for (let v = 5.002; v < 6.85; v += STEP) {
+    const next = frameFor(direct(v), aspect, 1.25)
+    assert.ok(Math.hypot(...next.cam.map((n, i) => n - prev.cam[i])) < 0.13, `crane camera jump at ${v}`)
+    assert.ok(Math.hypot(...next.target.map((n, i) => n - prev.target[i])) < 0.18, `crane target jump at ${v}`)
+    prev = next
+  }
+}
 
 // The panel covers the screen across the cut, and reduced motion never rests inside the portal.
 assert.ok(PORTAL.fill[1] < PORTAL.cut && PORTAL.cut < PORTAL.open[0])

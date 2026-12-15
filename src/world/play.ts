@@ -1,4 +1,12 @@
-import { clamp01, smooth } from './direct.ts'
+import { STATIONS, clamp01, smooth } from './direct.ts'
+
+// For reduced motion, choose readable poses rather than freezing a turn
+// edge-on or hiding the plate under the lid.
+export function stillAt(x: number) {
+  if (x === STATIONS.uni) return 0.6
+  if (x === STATIONS.lavoro) return 1.35
+  return 0
+}
 
 // One clock for the child, the controller, the CRT and its spill light.
 // The last, longest jump earns a little double kick before the next run.
@@ -71,4 +79,16 @@ export function serviceAt(t: number) {
   const order = smooth(0, 1.34, cycle) * (1 - smooth(4.5, 5.25, cycle))
   const serve = smooth(1.15, 2.26, cycle) * (1 - smooth(3.6, 4.52, cycle))
   return { order, serve }
+}
+
+// Brake at each end of the little track. The doors only move after the
+// wheels have come to rest, and close before the return journey.
+export function tramAt(t: number) {
+  const lap = (t + 0.96) / 4.2
+  const phase = lap % 1
+  const sign = Math.floor(lap) % 2 ? -1 : 1
+  const run = smooth(0, 0.56, phase)
+  const door = smooth(0.58, 0.68, phase) * (1 - smooth(0.84, 0.95, phase))
+  const brake = pulse(phase, 0.4, 0.54, 0.64)
+  return { position: sign * (2 * run - 1), door, pitch: sign * (pulse(phase, 0, 0.12, 0.28) - brake) }
 }

@@ -203,3 +203,11 @@ Rifinitura, non ridisegno: palette grafite e lime, Archivo, Geist, layout e mond
 - Dominio: https://filippo-manzini.comfortables.eu/ (canonical, Open Graph, Twitter Card, JSON-LD Person e WebSite in `index.html`; `public/sitemap.xml`, `public/robots.txt`, `public/og.jpg` 1200x630 dall'hero).
 - Keyword: sviluppatore full stack Milano, siti portfolio, siti vetrina, e-commerce. Su scelta dell'utente il finale ora dice "Raccontami il tuo progetto: un sito portfolio, un sito vetrina o un e-commerce."
 - `sameAs` vuoto finché non arrivano i link dei profili.
+
+## Revisione 11 (correzioni, stesso design e testi)
+
+- Nessun testo sotto la barra o sotto la mappa: i blocchi lasciano libera tutta la mappa, sfumatura compresa (`--map-h`), e la barra in alto (`--bar-h`). Un blocco più alto dello spazio disponibile (telefoni bassi, orizzontale, finestre basse) si rimpicciolisce fino a starci (`src/fit.ts`).
+- Le entrate seguono ancora lo scroll di Lenis, ma una volta che il blocco è a schermo finiscono da sole entro 1,2 s: un titolo non resta mai sotto la barra lime. La linea di scansione passa dietro le lettere.
+- Niente più fotogrammi neri: il mondo si riaccende prima che la stanza dell'infanzia (con lo schermo, unica luce) scenda; tutte le scene vengono compilate e caricate sotto il loader (`<Preload all />`, gioco della TV disegnato una volta).
+- Touch: su richiesta dell'utente si torna allo scroll nativo con l'inerzia ("scorrendo velocemente con il dito, lo scroll sembra bloccato o a scatti"). Il dito non viene più fermato e la testina lo segue senza le soste di lettura; il limite della revisione 9 resta per la rotella.
+- "Mi sono sentito onnipotente" è centrato con gli inset invece di `translate`, che GSAP incorporava nella sua trasformazione e portava con sé cambiando layout.
