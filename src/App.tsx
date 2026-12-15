@@ -1,25 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
+import { lazy, useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import { PORTAL, SEG, STOP_AT, TOTAL, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
-import { pointer, track } from './track'
-import { LEAD, flowAt, glide, pacing, tripDuration, type Hold } from './world/motion'
+import { track } from './track'
+import { MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
-import Loader from './gl/Loader'
+import Scene from './gl/Scene'
+import Navigation, { CONTACTS, EMAIL } from './Navigation'
 
 // three.js is most of the bundle: the copy and the poster paint first
 const World = lazy(() => import('./world/World'))
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
-const EMAIL = 'filippomanzini02@outlook.com'
-const MAILTO = `mailto:${EMAIL}?subject=${encodeURIComponent('Ciao Filippo')}`
-const CTA = 'Scrivimi'
-// the legs never go faster than a brisk walk: scrolling quicker than this makes the playhead wait for him
-const MAX_STRIDES = 1.7 // walk cycles per second
 // an entrance follows the scroll, and once its block is up it also finishes on its own within this time
 const REVEAL = 1.2 // s
 // title wiped in under a lime bar, the rest printed by a scan line (see the entrances in index.css)
@@ -70,46 +66,32 @@ export default function App() {
   const holds = useRef<Hold[]>([])
   const portal = useRef<HTMLElement>(null)
   const portalTitle = useRef<HTMLHeadingElement>(null)
-  const cursor = useRef<HTMLDivElement>(null)
   const [stop, setStop] = useState(0)
-  // the topographic preloader covers the page until the world has drawn its first frame (not under reduced motion)
-  const worldReady = useRef(false)
-  const [loading, setLoading] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const onReady = useCallback(() => (worldReady.current = true), [])
-  const onLoaded = useCallback(() => setLoading(false), [])
+  const [stage, setStage] = useState<'poster' | 'intro' | 'film'>('poster')
+  const [ready, setReady] = useState(false)
+  const onReady = useCallback(() => setReady(true), [])
 
-  // Smooth scroll (off under reduced motion) and the pointer the avatar looks at.
+  // Give the poster and copy the first paint. Scrolling starts the scene immediately.
+  useEffect(() => {
+    const intro = () => setStage('intro')
+    const begin = () => {
+      window.removeEventListener('load', intro)
+      setStage('film')
+    }
+    if (window.scrollY > 0) return begin()
+    if (document.readyState === 'complete') intro()
+    else window.addEventListener('load', intro, { once: true })
+    window.addEventListener('scroll', begin, { once: true, passive: true })
+    return () => {
+      window.removeEventListener('load', intro)
+      window.removeEventListener('scroll', begin)
+    }
+  }, [])
+
+  // Smooth scroll (off under reduced motion).
   useEffect(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     track.reduced = reduced
-    const fine = matchMedia('(hover: hover) and (pointer: fine)').matches
-    const html = document.documentElement
-    const dot = cursor.current!
-    const qx = gsap.quickTo(dot, 'x', { duration: reduced ? 0 : 0.16, ease: 'power3' })
-    const qy = gsap.quickTo(dot, 'y', { duration: reduced ? 0 : 0.16, ease: 'power3' })
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return
-      pointer.active = true
-      pointer.x = (e.clientX / innerWidth) * 2 - 1
-      pointer.y = -((e.clientY / innerHeight) * 2 - 1)
-      qx(e.clientX)
-      qy(e.clientY)
-      html.removeAttribute('data-away')
-    }
-    const onOver = (e: PointerEvent) => html.toggleAttribute('data-hot', !!(e.target as Element).closest?.('a, button'))
-    const onLeave = (e: PointerEvent) => {
-      if (e.relatedTarget) return
-      pointer.active = false
-      html.setAttribute('data-away', '')
-    }
-    // any mouse bends the backdrop, even where the media queries say coarse (remote desktops, touch laptops)
-    addEventListener('pointermove', onMove)
-    if (fine) {
-      html.classList.add('has-cursor')
-      addEventListener('pointerover', onOver)
-      document.addEventListener('pointerout', onLeave)
-    }
-
     let vertical: boolean | undefined
     const cancelTouch = () => {
       vertical = false
@@ -124,8 +106,9 @@ export default function App() {
       addEventListener('blur', cancelTouch)
       const l = new Lenis({
         lerp: 0.136,
-        wheelMultiplier: 0.9,
+        wheelMultiplier: 2.1,
         virtualScroll: (e) => {
+          if (l.isStopped) return false
           const t = st.current
           const event = e.event
           if ('touches' in event) {
@@ -156,15 +139,14 @@ export default function App() {
             return false
           }
           cancelTouch()
-          if (!t || e.event.ctrlKey || !e.deltaY) return true
+          if (!t || t.end <= t.start || event.ctrlKey || !e.deltaY) return true
+          const unit = (t.end - t.start) / TOTAL
           if (performance.now() <= freeUntil.current) {
             freeUntil.current = 0
-            return true
+            l.reset()
+            l.scrollTo(t.start + track.lv * unit, { immediate: true })
           }
-          const { lead } = pacing(track.lv, holds.current)
-          const edge = t.start + ((track.lv + Math.sign(e.deltaY) * lead) / TOTAL) * (t.end - t.start)
-          const room = edge - l.targetScroll
-          e.deltaY = e.deltaY > 0 ? Math.max(0, Math.min(e.deltaY, room)) : Math.min(0, Math.max(e.deltaY, room))
+          e.deltaY = wheelDelta(track.lv, (l.targetScroll - t.start) / unit, e.deltaY / unit, holds.current) * unit
           if (e.deltaY) return true
           if (e.event.cancelable) e.event.preventDefault() // dropped, and not handed to the native scroll either
           return false
@@ -181,6 +163,7 @@ export default function App() {
     let first = true
     let shown = NaN
     const follow = (_t: number, deltaMs: number) => {
+      if (lenis.current?.isStopped) return
       const mapJump = performance.now() <= freeUntil.current
       // Map transitions use elapsed time even on slower GPUs. Manual
       // scrolling keeps a tighter step limit for the walking animation.
@@ -191,7 +174,7 @@ export default function App() {
         first = false
       }
       const prev = track.lv
-      const { pace, lead } = pacing(prev, holds.current)
+      const { pace } = pacing(prev, holds.current)
       const t = st.current
       const touchV = gesture.step(prev, dt, MAX_STRIDES, pace)
       if (touchV !== undefined && t) {
@@ -209,8 +192,8 @@ export default function App() {
       }
       const head = reduced ? track.v : track.lv
       drawPortal(head)
-      // the text plays on the Lenis scroll itself, never more than LEAD from him (keys and the scrollbar skip the wheel gate)
-      const ahead = mapJump ? LEAD : lead
+      // The copy stays close to the camera even when a large wheel gesture is queued.
+      const ahead = mapJump ? 0.12 : Math.min(0.12, pace * 0.26)
       const text = reduced ? track.v : touchV ?? (track.lv + Math.max(-ahead, Math.min(ahead, track.v - track.lv)) * 0.54)
       if (text !== shown) paint.current?.((shown = text))
       reveal.current?.(text, deltaMs / 1000)
@@ -222,10 +205,6 @@ export default function App() {
     document.fonts?.ready.then(relayout)
     return () => {
       gsap.ticker.remove(follow)
-      html.classList.remove('has-cursor')
-      removeEventListener('pointerover', onOver)
-      document.removeEventListener('pointerout', onLeave)
-      removeEventListener('pointermove', onMove)
       cancelTouch()
       removeEventListener('touchcancel', cancelTouch)
       removeEventListener('keydown', cancelTouch)
@@ -311,9 +290,9 @@ export default function App() {
           if (rows.length) e.fromTo(rows, { x: 16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, stagger: 0.078, ease: 'power2.out' }, 0.39)
           if (buttons.length) e.fromTo(buttons, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.06, ease: 'power2.out' }, 0.68)
           entrances.push({ from, enter, tl: e, t: 0, p: 0 })
-          // he lingers while it is up: a second and a half, plus the time to read it
+          // A short slowdown for each title, with a little more time for longer copy.
           const count = b.textContent!.trim().split(/\s+/).length
-          holds.current.push({ a: from + enter, b: to - ramp, pace: (to - ramp - from - enter) / (1.5 + count * 0.07) })
+          holds.current.push({ a: from + enter, b: to - ramp, pace: (to - ramp - from - enter) / (0.6 + count * 0.015) })
         }
         // set + to, not fromTo: a fromTo without immediateRender does not restore a CSS variable when scrubbed back past it
         gsap.set(b, { '--stay': 1 })
@@ -404,21 +383,18 @@ export default function App() {
   }
 
   return (
-    <div ref={root} className="page" data-ready={loading ? undefined : ''}>
-      <div className="stage" aria-hidden="true">
-        <Suspense fallback={<div className="stage__poster" />}>
-          <World onPlayer2={() => (location.href = MAILTO)} onReady={onReady} fallback={<div className="stage__poster" />} />
-        </Suspense>
+    <div ref={root} className="page" data-ready={ready || undefined}>
+      <div className="stage">
+        <picture className="stage__poster">
+          <source media="(orientation: portrait)" srcSet="/poster-mobile.jpg" width="780" height="1688" />
+          <img src="/poster.jpg" width="1280" height="800" fetchPriority="high" alt="L’avatar 3D di Filippo Manzini davanti alla sua postazione di sviluppo" />
+        </picture>
+        {stage !== 'poster' && <Scene onError={() => setReady(false)}>
+          <World playing={stage === 'film'} onPlayer2={() => (location.href = CONTACTS)} onReady={onReady} fallback={null} />
+        </Scene>}
       </div>
 
-      <header className="bar">
-        <a className="mark" href="#" onClick={(e) => (e.preventDefault(), go(0))} aria-label="Filippo Manzini, torna all'inizio">
-          FM
-        </a>
-        <a className="btn btn--ghost" href={MAILTO}>
-          {CTA}
-        </a>
-      </header>
+      <Navigation current="/" lenis={lenis} onOpen={gesture.cancel} />
 
       <nav className="map" aria-label="La strada">
         <div className="map__road" aria-hidden="true">
@@ -450,7 +426,8 @@ export default function App() {
         <section className="copy copy--lead" {...win('hero')}>
           <div className="scrim" />
           <h1 className="display">Filippo Manzini</h1>
-          <p className="lede">Sviluppatore full-stack e Technical Project Lead a Milano. Programmo da quando ero bambino, e mi diverto ancora.</p>
+          <p className="lede">Sviluppatore full-stack e Technical Project Lead a Milano. Realizzo siti vetrina, portfolio ed e-commerce.</p>
+          <p className="hero-links"><a href="/servizi/">Scopri i servizi ↗</a><a href="/lavori/">I miei lavori ↗</a></p>
         </section>
 
         <section className="copy copy--lead" {...win('oggi')} aria-labelledby="h-oggi">
@@ -461,7 +438,7 @@ export default function App() {
             <li><strong>Full-stack developer</strong> Dental Comfortables</li>
             <li><strong>Full-stack developer</strong> Comfortables e ComfortLogistics</li>
             <li><strong>Software analyst developer</strong> Tecneva, per ATM</li>
-            <li><strong>Laurea magistrale in Informatica</strong> Università Statale di Milano</li>
+            <li><strong>Magistrale in Informatica in corso</strong> Università Statale di Milano</li>
           </ul>
         </section>
 
@@ -514,7 +491,7 @@ export default function App() {
           <p className="meta">2025 · Milano</p>
           <h2 className="heading">Il gioco si fa serio</h2>
           <p>
-            Magistrale in Informatica alla Statale, indirizzo videogiochi. E il primo lavoro dentro un grande sistema: analista sviluppatore in
+            Frequento la magistrale in Informatica alla Statale, indirizzo videogiochi. Ho iniziato a lavorare come analista sviluppatore in
             Tecneva, in consulenza per ATM, tra SQL Server, Oracle, SSIS e .NET.
           </p>
         </section>
@@ -547,8 +524,8 @@ export default function App() {
           <div className="scrim" />
           <h2 className="display">Per me è ancora un gioco</h2>
           <p className="lede">Il prossimo livello lo giochiamo in due? Raccontami il tuo progetto: un sito portfolio, un sito vetrina o un e-commerce.</p>
-          <a className="btn btn--primary" href={MAILTO}>
-            {CTA}
+          <a className="btn btn--primary" href={CONTACTS}>
+            Scrivimi
           </a>
           <p className="fine">
             oppure <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
@@ -557,8 +534,6 @@ export default function App() {
       </main>
 
       <div ref={spacer} className="track" style={{ height: `${(TOTAL + 1) * 100}svh` }} aria-hidden="true" />
-      {loading && <Loader ready={worldReady} onDone={onLoaded} />}
-      <div className="cursor" ref={cursor} aria-hidden="true" />
     </div>
   )
 }

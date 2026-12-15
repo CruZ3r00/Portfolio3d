@@ -91,7 +91,9 @@ export function createScreen(tv: THREE.Object3D) {
   })
   for (const m of glass) {
     m.geometry = m.geometry.clone()
-    const { position, uv } = m.geometry.attributes
+    const { position } = m.geometry.attributes
+    const uv = new THREE.BufferAttribute(new Float32Array(position.count * 2), 2)
+    m.geometry.setAttribute('uv', uv)
     const v = new THREE.Vector3()
     for (let i = 0; i < position.count; i++) {
       bounds.getParameter(m.localToWorld(v.fromBufferAttribute(position, i)), v)

@@ -1,18 +1,36 @@
-import { TOTAL, clamp01, lerp, smooth } from './direct.ts'
+import { TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
 
 export type Hold = { a: number; b: number; pace: number }
-export const LEAD = 0.12
+export const MAX_STRIDES = 2.45 // walk cycles per second
+export const MAX_SPEED = 1.5 // viewport heights per second
+const BUFFER = 0.75 // seconds of wheel input at the local speed limit
 
 // Feather the speed limits on the way into and out of each reading window.
-// The wheel's buffer shrinks with the pace so a last notch cannot queue seconds of motion.
-export function pacing(v: number, holds: Hold[]) {
-  let pace = Infinity
+export function pacing(v: number, holds: Hold[], direction = 0) {
+  let pace = MAX_SPEED
+  let lead = 0.44
   for (const { a, b, pace: limit } of holds) {
-    if (b <= a || v <= a - 0.09 || v >= b + 0.09) continue
+    if (b <= a) continue
+    const reading = Math.max(0.18, limit)
+    // A flick just before a slow passage should not queue the entire passage.
+    const gap = direction * (direction > 0 ? a - v : b - v)
+    if (gap > 0) lead = Math.min(lead, gap + reading * BUFFER)
+    if (v <= a - 0.09 || v >= b + 0.09) continue
     const weight = smooth(a - 0.09, a, v) * (1 - smooth(b, b + 0.09, v))
-    pace = Math.min(pace, lerp(1, Math.max(0.038, limit), weight))
+    pace = Math.min(pace, lerp(MAX_SPEED, reading, weight))
   }
-  return { pace, lead: Math.min(LEAD, pace * 0.41) }
+  return { pace, lead: Math.min(lead, pace * BUFFER) }
+}
+
+// Bound Lenis' target by the distance the avatar can cover, including on stairs.
+export function wheelDelta(v: number, target: number, delta: number, holds: Hold[]) {
+  const dir = Math.sign(delta)
+  const { lead } = pacing(v, holds, dir)
+  const edge = advance(v, dir * lead, BUFFER, MAX_STRIDES)
+  const queued = (target - v) * dir
+  // On reversal cancel the old target before applying the new notch.
+  const room = (edge - v) * dir - Math.max(0, queued)
+  return dir * (Math.max(0, Math.min(Math.abs(delta), room)) - Math.min(0, queued))
 }
 
 // A fifth-degree camera move starts and ends with zero speed and acceleration.

@@ -1,0 +1,94 @@
+html[data-menu] { overflow: hidden; overscroll-behavior: none; }
+.bar { z-index: 7; }
+.bar .mark {
+  position: relative;
+  padding: 0;
+  background: rgb(var(--canvas-rgb) / .86);
+  color: inherit;
+  cursor: pointer;
+}
+.mark span, .mark i {
+  grid-area: 1 / 1;
+  transition: opacity .27s, transform .5s var(--ease-out);
+}
+.mark i {
+  width: 1.25rem;
+  height: 2px;
+  opacity: 0;
+  background: currentColor;
+  transform: rotate(-90deg) scaleX(.3);
+}
+.mark[aria-expanded=true] { background: var(--accent); color: var(--accent-ink); }
+.mark[aria-expanded=true] span { opacity: 0; transform: rotate(65deg) scale(.5); }
+.mark[aria-expanded=true] i { opacity: 1; transform: rotate(45deg); }
+.mark[aria-expanded=true] i:last-child { transform: rotate(135deg); }
+.bar .btn { display: flex; gap: .75rem; background: rgb(var(--canvas-rgb) / .86); }
+.bar .btn svg { width: .88em; transition: translate .35s var(--ease-out); }
+.bar .btn:hover svg { translate: 2px -2px; }
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--canvas-rgb) / .91);
+  backdrop-filter: blur(13px);
+  clip-path: circle(0 at calc(var(--gutter) + 1.25rem) 2.5rem);
+  visibility: hidden;
+  transition: clip-path .48s ease-in-out, visibility 0s .5s;
+}
+.menu[data-open] {
+  visibility: visible;
+  clip-path: circle(145vmax at calc(var(--gutter) + 1.25rem) 2.5rem);
+  transition: clip-path .68s var(--ease-out);
+}
+.menu__links { width: min(60rem, 100% - 2 * var(--gutter)); padding-top: 3.25rem; }
+.menu__links a {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  border-top: 1px solid rgb(var(--ink-rgb) / .23);
+  font: 600 clamp(2.1rem, min(10vw, 10svh), 7rem)/1 var(--font-display);
+  letter-spacing: -.05em;
+  padding-block: min(3.2svh, 2rem);
+  text-decoration: none;
+  transition: translate .62s var(--ease-out), opacity .35s, color .25s;
+}
+.menu__links a:last-child { border-bottom: 1px solid rgb(var(--ink-rgb) / .23); }
+.menu:not([data-open]) a { opacity: 0; translate: 0 2rem; }
+.menu[data-open] a { transition-delay: .08s, .08s, 0s; }
+.menu[data-open] a:nth-child(2) { transition-delay: .14s, .14s, 0s; }
+.menu[data-open] a:nth-child(3) { transition-delay: .2s, .2s, 0s; }
+.menu[data-open] a:nth-child(4) { transition-delay: .26s, .26s, 0s; }
+.menu__links span { font: 500 .85rem var(--font-mono); color: var(--ink-soft); letter-spacing: 0; }
+.menu__links svg { width: .54em; margin-left: auto; transition: transform .42s var(--ease-out); }
+.menu__links a[aria-current] span, .menu__links a[aria-current],
+.menu__links a:is(:hover, :focus-visible) { color: var(--accent); }
+.menu__links a:is(:hover, :focus-visible) svg { transform: rotate(45deg); }
+[data-menu] .bar { color: #eef0ea; --ink-rgb: 238 240 234; --canvas-rgb: 21 21 21; --accent: #c8f03c; }
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu *, .bar *, .bar *::after { transition: none !important; }
+}
+@media (max-height: 425px) {
+  .menu__links a { padding-block: 2svh; font-size: 10svh; }
+}
+
+/* The film becomes a document with ordinary links when scripting is off. */
+@media (scripting: none) {
+  .bar, .map, .portal, .track, .scrim, .info .portrait, .info .copy-email, .stage { display: none; }
+  .menu { position: static; visibility: visible; clip-path: none; }
+  .menu__links { padding: .5rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+  .menu .menu__links a {
+    opacity: 1; translate: none; font: 500 1rem var(--font-text); padding-block: .75rem; border: 0;
+  }
+  .menu__links :is(svg,span) { display: none; }
+  .copy-layer { position: static; pointer-events: auto; padding: 0 var(--gutter); }
+  .page .copy {
+    position: static; opacity: 1; width: auto; max-width: 44rem; height: auto;
+    margin: 3rem auto; text-align: left;
+  }
+  .page .display--xl { font-size: clamp(1.5rem, 6vw, 3rem); }
+  .page .projects p { display: block; font-size: 1rem; }
+  .info .sheet, .info .work__intro { display: block; height: auto; min-height: auto; padding-block: 1.5rem; }
+  .info .sample, .info .channels { margin-top: 2rem; }
+}

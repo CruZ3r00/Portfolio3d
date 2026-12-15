@@ -36,13 +36,8 @@ function makeGripShapes(body: THREE.SkinnedMesh, arms: Arm[]) {
   return body.morphTargetInfluences!
 }
 
-export function createGameGrip(root: Joint, body: THREE.SkinnedMesh, arms: Arm[], pad: Joint, led: THREE.MeshStandardMaterial) {
-  const shapes = makeGripShapes(body, arms)
-  // The cradle is in physical metres, independent of the child's age scale.
-  const cradle = new THREE.Group()
-  root.add(cradle)
-  cradle.add(pad)
-  pad.rotation.y = Math.PI
+// Common two-bone IK for the gamepad and the portraits. All targets are in world space.
+export function armSolver(root: Joint) {
   const shoulder = new THREE.Vector3()
   const elbow = new THREE.Vector3()
   const wrist = new THREE.Vector3()
@@ -53,7 +48,6 @@ export function createGameGrip(root: Joint, body: THREE.SkinnedMesh, arms: Arm[]
   const q = new THREE.Quaternion()
   const parent = new THREE.Quaternion()
   const axes = new THREE.Quaternion()
-  const euler = new THREE.Euler()
 
   function pointAt(joint: Joint, end: Joint, target: THREE.Vector3, weight: number) {
     joint.getWorldPosition(from)
@@ -64,24 +58,47 @@ export function createGameGrip(root: Joint, body: THREE.SkinnedMesh, arms: Arm[]
     joint.quaternion.slerp(q.multiply(axes).premultiply(parent.invert()), weight)
   }
 
-  // Two-bone IK. The pole keeps the elbows down and slightly out. Both
-  // targets move with the pad, even on the wind-up and the victory lift.
-  function solve({ arm, fore, hand, side }: Arm, weight: number) {
+  return ({ arm, fore, hand, side }: Arm, target: THREE.Vector3, weight: number, outward = 0.48, forward = -0.35) => {
     arm.getWorldPosition(shoulder)
     fore.getWorldPosition(elbow)
     hand.getWorldPosition(wrist)
     const a = shoulder.distanceTo(elbow)
     const b = elbow.distanceTo(wrist)
-    cradle.localToWorld(wrist.set(side * 0.096, -0.009, -0.078))
+    wrist.copy(target)
     reach.subVectors(wrist, shoulder)
     const d = THREE.MathUtils.clamp(reach.length(), Math.abs(a - b) + 0.001, a + b - 0.001)
     reach.normalize()
     const along = (a * a + d * d - b * b) / (2 * d)
-    pole.set(0.48 * side, -1, -0.35).applyQuaternion(root.getWorldQuaternion(axes))
+    pole.set(outward * side, -1, forward).applyQuaternion(root.getWorldQuaternion(axes))
     pole.addScaledVector(reach, -pole.dot(reach)).normalize()
     elbow.copy(shoulder).addScaledVector(reach, along).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)))
     pointAt(arm, fore, elbow, weight)
     pointAt(fore, hand, wrist, weight)
+  }
+}
+
+export function createGameGrip(root: Joint, body: THREE.SkinnedMesh, arms: Arm[], pad: Joint, led: THREE.MeshStandardMaterial) {
+  const shapes = makeGripShapes(body, arms)
+  // The cradle is in physical metres, independent of the child's age scale.
+  const cradle = new THREE.Group()
+  root.add(cradle)
+  cradle.add(pad)
+  pad.rotation.y = Math.PI
+  const placeArm = armSolver(root)
+  const shoulder = new THREE.Vector3()
+  const elbow = new THREE.Vector3()
+  const wrist = new THREE.Vector3()
+  const q = new THREE.Quaternion()
+  const parent = new THREE.Quaternion()
+  const axes = new THREE.Quaternion()
+  const euler = new THREE.Euler()
+
+  // Two-bone IK. The pole keeps the elbows down and slightly out. Both
+  // targets move with the pad, even on the wind-up and the victory lift.
+  function solve(chain: Arm, weight: number) {
+    const { fore, hand, side } = chain
+    cradle.localToWorld(wrist.set(side * 0.096, -0.009, -0.078))
+    placeArm(chain, wrist, weight)
     // Orient the palms around the grips without inheriting the elbow twist.
     q.setFromEuler(euler.set(Math.PI / 2, -0.19 * side, side * (Math.PI / 2 + 0.32), 'YZX'))
     q.premultiply(cradle.getWorldQuaternion(axes)).premultiply(fore.getWorldQuaternion(parent).invert())

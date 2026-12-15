@@ -1,6 +1,12 @@
 // node --experimental-strip-types src/fit.check.ts
 import assert from 'node:assert/strict'
 import { fitBox } from './fit.ts'
+import { pixelRatio } from './gl/resolution.ts'
+
+const dpr = pixelRatio(390, 844, 3)
+assert.ok(dpr > 2 && 390 * 844 * dpr ** 2 <= 2_000_001)
+assert.equal(pixelRatio(844, 390, 3), dpr, 'same resolution in landscape')
+assert.equal(pixelRatio(390, 844, 1), 1)
 
 // where the block lands once scaled about its origin
 const land = (top: number, h: number, min: number, max: number) => {

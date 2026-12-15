@@ -1,7 +1,7 @@
 // Self-check for the director. Run: node src/world/direct.check.ts
 import assert from 'node:assert/strict'
 import { footAt } from './stride.ts'
-import { flowAt, glide, pacing, tripDuration } from './motion.ts'
+import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta } from './motion.ts'
 import { TREAD, walkPhaseAt } from './direct.ts'
 import { TOTAL, X_NOW, SEG, PORTAL, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, floorAt, stepY, frameFor, restV, strideAt } from './direct.ts'
 
@@ -18,8 +18,8 @@ for (const [from, to] of [[SEG.peak[0], SEG.close[1]], [SEG.close[1], SEG.peak[0
   let lv = from
   let frames = 0
   for (; Math.abs(lv - to) > 1e-3 && frames < 60 * 60; frames++) {
-    const next = chase(lv, to, 1 / 60, 1.7)
-    assert.ok(Math.abs(walkX(next) - walkX(lv)) <= (1.7 * strideAt(walkX(lv))) / 60 + 1e-6, `too fast at ${lv}`)
+    const next = chase(lv, to, 1 / 60, MAX_STRIDES, MAX_SPEED)
+    assert.ok(Math.abs(walkX(next) - walkX(lv)) <= (MAX_STRIDES * strideAt(walkX(lv))) / 60 + 1e-6, `too fast at ${lv}`)
     lv = next
   }
   assert.ok(frames < 60 * 60, `the playhead reaches ${to}`)
@@ -41,7 +41,18 @@ for (let i = 0; i <= 100; i++) {
   const p = i / 100
   assert.ok(Math.abs(glide(p) + glide(1 - p) - 1) < 1e-10)
   const { lead, pace } = pacing(3.9 + p, holds)
-  assert.ok(lead <= 0.12 && lead / pace <= 0.411)
+  assert.ok(lead <= 0.44 && lead / pace <= 0.751)
+}
+assert.ok(Math.abs(pacing(4.3, holds).pace - 0.18) < 1e-9, 'long text never locks scrolling')
+for (const dir of [-1, 1]) {
+  const delta = wheelDelta(2, 2, dir * 10, holds)
+  assert.ok(delta * dir > 0.4 && delta * dir <= 0.44)
+  assert.ok(Math.abs(wheelDelta(2, 2 + delta, dir * 10, holds)) < 1e-8, 'no input backlog')
+  assert.ok((delta + wheelDelta(2, 2 + delta, -dir * 0.1, holds)) * dir < 0, 'reverse immediately')
+  const at = dir > 0 ? 4.1 : 4.6
+  assert.ok(wheelDelta(at, at, dir, holds) * dir < 0.24, 'slow down before the text')
+  const x = walkX(7)
+  assert.ok(Math.abs(walkX(7 + wheelDelta(7, 7, dir, holds)) - x) <= MAX_STRIDES * strideAt(x) * 0.75 + 1e-8)
 }
 for (const fps of [15, 30, 60, 120]) {
   let speed = 0

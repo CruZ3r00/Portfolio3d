@@ -257,7 +257,8 @@ export function fieldFloorMaterial() {
     vec4 tr = texture2D(uTrail, gl_FragCoord.xy / uRes);
     vec2 disp = tr.rg * 0.075 * 4.0;
     vec3 c = topoContour(vFieldPos.xz * 0.3 - disp);
-    float fade = 1.0 - smoothstep(0.35, 0.9, c.z); // far away the lines would blur into grey
+    // At grazing angles even adjacent pixels can sample unrelated contours.
+    float fade = (1.0 - smoothstep(0.35, 0.9, c.z)) * (1.0 - smoothstep(6.0, 17.0, distance(cameraPosition, vFieldPos)));
     vec3 lineCol = mix(uLine, uAccent, c.y * 0.35);
     vec3 col = (lineCol - uBg) * c.x * 0.9 * fade + topoIri(disp) * clamp(tr.b, 0.0, 1.0) * 0.13;
     totalEmissiveRadiance += topoLinear(max(col, 0.0)) * 1.6;

@@ -87,8 +87,15 @@ ol {
 .stage__poster {
   position: absolute;
   inset: 0;
-  background: url('/poster.jpg') center / cover no-repeat, var(--canvas);
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity .45s;
 }
+.stage__poster img { width: 100%; height: 100%; object-fit: cover; }
+.page[data-ready] .stage__poster { opacity: 0; }
+.hero-links { display: flex; flex-wrap: wrap; gap: .4rem 1.45rem; font-size: .96rem; font-weight: 600; }
+.hero-links a { color: var(--accent); text-decoration: none; padding-block: .4rem; }
+.hero-links a:hover { text-decoration: underline; }
 
 .track {
   position: relative;
@@ -282,16 +289,8 @@ ol {
     opacity: 0;
     animation: mark-arrival 780ms var(--ease-out);
   }
-  .page[data-ready] .copy-layer > :first-child .display,
-  .page[data-ready] .copy-layer > :first-child .lede,
-  .page[data-ready] .map {
+  .page .map {
     animation: enter-frame 740ms var(--ease-out) backwards;
-  }
-  .page[data-ready] .copy-layer > :first-child .lede {
-    animation-delay: 80ms;
-  }
-  .page[data-ready] .map {
-    animation-delay: 180ms;
   }
   .projects li,
   .ledger li {
@@ -381,6 +380,8 @@ ol {
   max-width: 34rem;
 }
 
+.copy:first-child { --show: 1; }
+.copy:first-child:not([style]) a,
 .copy[data-live] a,
 .copy[data-live] button {
   pointer-events: auto;
@@ -722,6 +723,12 @@ ol {
   }
 }
 
+@media (max-width: 480px) and (max-height: 740px) {
+  .copy--lead > * + * { margin-top: .55rem; }
+  .copy--lead .lede { font-size: 1rem; line-height: 1.45; }
+  .copy--finale .btn { margin-top: 1rem; }
+}
+
 @media (max-width: 380px), (max-height: 680px) {
   .copy p:not([class]) {
     font-size: 0.92rem;
@@ -901,30 +908,8 @@ ol {
   border-color: var(--ink);
 }
 
-/* topographic preloader: above the page, below the cursor; the page stays live underneath */
-.loader {
-  position: fixed;
-  inset: 0;
-  z-index: 9;
-  pointer-events: none;
-}
-.loader__stage {
-  position: absolute;
-  inset: 0;
-  background: var(--canvas);
-}
-.loader__stage canvas {
+.topography canvas {
   display: block;
   width: 100%;
   height: 100%;
-}
-.loader__pct {
-  position: absolute;
-  left: 50%;
-  bottom: 40px;
-  margin: 0;
-  transform: translateX(-50%);
-  font: 500 13px/1 var(--font-mono);
-  color: var(--ink-soft);
-  transition: opacity 0.6s;
 }

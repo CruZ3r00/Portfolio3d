@@ -1,9 +1,7 @@
 import { TOTAL, advance } from './world/direct.ts'
-import { LEAD } from './world/motion.ts'
+import { MAX_SPEED } from './world/motion.ts'
 
-// Distances in viewport heights. At full wheel lead, chase closes the gap at 5 * LEAD per second.
-const MAX_SPEED = 5 * LEAD
-const DECAY = 0.62 // seconds
+const DECAY = 0.74 // seconds
 
 export function touchMotion() {
   let down = false
@@ -39,7 +37,7 @@ export function touchMotion() {
       if (!down) return
       down = false
       if (time - last > 100 || Math.abs(velocity) < 0.24) velocity = 0
-      velocity = Math.max(-4, Math.min(4, velocity))
+      velocity = Math.max(-4, Math.min(4, velocity * 1.16))
     },
     step(v: number, dt: number, maxStrides: number, pace: number) {
       if (dt <= 0 || (!pending && (down || !velocity))) return
@@ -52,7 +50,7 @@ export function touchMotion() {
         const decay = Math.exp(-dt / DECAY)
         distance += velocity * DECAY * (1 - decay)
         velocity *= decay
-        if (Math.abs(velocity) < 0.04) velocity = 0
+        if (Math.abs(velocity) < 0.065) velocity = 0
       }
       if (!distance) return
       const next = advance(v, distance, dt, maxStrides, Math.min(MAX_SPEED, pace))

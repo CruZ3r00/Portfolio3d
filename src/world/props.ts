@@ -38,10 +38,8 @@ function disposal(root: THREE.Group, sources: THREE.Object3D[]) {
   return () => owned.forEach(resource => resource.dispose())
 }
 
-export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, chairSrc: THREE.Object3D) {
-  const root = new THREE.Group()
-  const trail = buildTrail(root)
-  const kid = group(root)
+export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D) {
+  const kid = new THREE.Group()
   const updateConsole = consoleBox(kid)
   const mat = new Model()
   mat.box('#593c31', [2.4, 0.02, 1.8], [0.4, 0.005, -0.15], 0.009)
@@ -61,6 +59,30 @@ export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, ch
   tv.rotation.y = -0.9273
   kid.add(seat, tv)
 
+  const release = disposal(kid, [tvSrc, chairSrc])
+  return {
+    root: kid,
+    dispose() {
+      screen.dispose()
+      release()
+    },
+    update(time: number, play: Play, sit: number, v: number, gl: THREE.WebGLRenderer) {
+      // Clear the walking lane before the first step, also when scrubbing backwards.
+      const leave = smooth(5.6, 6.21, v)
+      kid.visible = v >= PORTAL.cut && leave < 1
+      if (kid.visible) {
+        kid.position.set(0, -1.28 * leave, -0.62 * leave)
+        updateConsole(play)
+        screen.update(play, sit, play.reading, time, gl)
+      } else screen.pause()
+    },
+  }
+}
+
+export function createStations(padSrc: THREE.Object3D) {
+  const root = new THREE.Group()
+  const trail = buildTrail(root)
+  const mat = new Model()
   const builders = [relay, university, milan, work]
   const stops = Object.values(STATIONS).map((x, i) => {
     const stage = group(root, x + 1.61, 0, -2.16)
@@ -92,23 +114,11 @@ export function createStations(padSrc: THREE.Object3D, tvSrc: THREE.Object3D, ch
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
   mat.finish(desk)
   const updateStudio = studio(desk, padSrc)
-  const release = disposal(root, [padSrc, tvSrc, chairSrc])
   return {
     root,
-    dispose() {
-      screen.dispose()
-      release()
-    },
-    update(wave: number, time: number, play: Play, sit: number, x: number, v: number, gl: THREE.WebGLRenderer) {
-      // Clear the walking lane before the first step, also when scrubbing backwards.
-      const leave = smooth(5.6, 6.21, v)
+    dispose: disposal(root, [padSrc]),
+    update(wave: number, time: number, x: number, v: number) {
       trail(v, time)
-      kid.visible = v >= PORTAL.cut && leave < 1
-      if (kid.visible) {
-        kid.position.set(0, -1.28 * leave, -0.62 * leave)
-        updateConsole(play)
-        screen.update(play, sit, play.reading, time, gl)
-      } else screen.pause()
       for (const stop of stops) {
         const rise = smooth(stop.x - 3, stop.x + 0.7, wave)
         const focus = 1 - smooth(1.35, 4.4, Math.abs(x - stop.x))

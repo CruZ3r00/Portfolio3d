@@ -1,13 +1,14 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Preload, useGLTF, useTexture } from '@react-three/drei'
-import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { useGLTF } from '@react-three/drei'
+import { Bloom, ChromaticAberration, EffectComposer, FXAA, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { pixelRatio } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, X_NOW, ageAt, clamp01, climbAt, direct, frameFor, lerp, smooth, stepY, walkPhaseAt } from './direct'
 import { playAt, readingAt, seatPhase, stillAt } from './play'
-import { AVATAR_URL, CHAIR_URL, KID_MAP_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
-import { createStations } from './props'
+import { AVATAR_URL, CHAIR_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
+import { createChildhood, createStations } from './props'
 import { createRoad } from './road'
 import { FieldEffect, createDust, createTrail, field, fieldFloorMaterial, srgb } from './field'
 import { pointer, track } from '../track'
@@ -164,11 +165,25 @@ function Lights() {
   )
 }
 
+function Childhood() {
+  const [tv, chair] = useGLTF([TV_URL, CHAIR_URL])
+  const room = useMemo(() => createChildhood(tv.scene, chair.scene), [tv, chair])
+  const gl = useThree((s) => s.gl)
+  // Compile the game as the visitor starts scrolling, before the flashback.
+  useLayoutEffect(() => room.update(0, ready, 0, PORTAL.cut, gl), [room, gl])
+  useEffect(() => () => room.dispose(), [room])
+  useFrame(({ clock }) => {
+    const t = track.reduced ? stillAt(live.shot.ax) : clock.elapsedTime
+    room.update(t, live.play, live.shot.sit, live.v, gl)
+  })
+  return <primitive object={room.root} />
+}
+
 function WorldProps() {
-  const [pad, tv, chair] = useGLTF([PAD_URL, TV_URL, CHAIR_URL])
+  const pad = useGLTF(PAD_URL)
   const road = useMemo(() => createRoad(), [])
   useEffect(() => () => road.dispose(), [road])
-  const stations = useMemo(() => createStations(pad.scene, tv.scene, chair.scene), [pad, tv, chair])
+  const stations = useMemo(() => createStations(pad.scene), [pad])
   useEffect(() => () => stations.dispose(), [stations])
   const floor = useMemo(() => fieldFloorMaterial(), [])
   const dust = useMemo(() => createDust(), [])
@@ -176,15 +191,12 @@ function WorldProps() {
     dust.dispose()
     floor.dispose()
   }, [dust, floor])
-  // Draw the childhood TV's game once now, under the loader, so it never compiles in the middle of the scroll.
-  const gl = useThree((s) => s.gl)
-  useLayoutEffect(() => stations.update(0, 0, ready, 0, 0, PORTAL.cut, gl), [stations, gl])
   useFrame(({ clock, gl }) => {
     const wave = live.shot.wave
     const t = track.reduced ? stillAt(live.shot.ax) : clock.elapsedTime
     road.update(wave, live.shot.ax, t, track.flow, live.v, live.jump)
     dust.update(live.shot.ax, stepY(live.shot.ax), live.shot.dark, gl.getPixelRatio())
-    stations.update(wave, t, live.play, live.shot.sit, live.shot.ax, live.v, gl)
+    stations.update(wave, t, live.shot.ax, live.v)
   })
   return (
     <>
@@ -199,11 +211,13 @@ function WorldProps() {
   )
 }
 
-function Avatar({ onPlayer2 }: { onPlayer2: () => void }) {
+function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => void }) {
   const gltf = useGLTF(AVATAR_URL)
-  const kidMap = useTexture(KID_MAP_URL)
   const pad = useGLTF(PAD_URL)
-  const av = useMemo(() => createAvatar(gltf, kidMap, pad.scene), [gltf, kidMap, pad])
+  const av = useMemo(() => createAvatar(gltf, pad.scene), [gltf, pad])
+  useEffect(() => {
+    if (playing) return av.loadHoodie()
+  }, [av, playing])
   useEffect(() => () => av.dispose(), [av])
   const st = useRef({ lastAx: X_NOW, amt: 0 })
   useFrame(({ clock }, dt) => {
@@ -261,12 +275,13 @@ function Effects({ lite }: { lite: boolean }) {
       {/* after tone mapping, so the backdrop lands on screen with the package's exact colours */}
       <primitive object={backdrop} />
       <Vignette offset={0.3} darkness={0.5} />
-      <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={0.35} />
+      {lite ? <FXAA /> : <></>}
+      <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={lite ? 0.12 : 0.35} />
     </EffectComposer>
   )
 }
 
-/** Reports the first frame drawn with everything loaded (it sits after the avatar inside the same Suspense). */
+/** Fade the poster only once the avatar and the studio are ready to render. */
 function Ready({ onReady }: { onReady: () => void }) {
   const done = useRef(false)
   useFrame(() => {
@@ -277,12 +292,12 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null
 }
 
-export default function World({ onPlayer2, onReady, fallback }: { onPlayer2: () => void; onReady: () => void; fallback: ReactNode }) {
+export default function World({ playing, onPlayer2, onReady, fallback }: { playing: boolean; onPlayer2: () => void; onReady: () => void; fallback: ReactNode }) {
   const lite = useMemo(() => matchMedia('(pointer: coarse)').matches || innerWidth < 700, [])
   return (
     <Canvas
       shadows="percentage"
-      dpr={[1, lite ? 1.5 : 1.75]}
+      dpr={pixelRatio(innerWidth, innerHeight)}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       camera={{ fov: 36, near: 0.05, far: 160, position: HERO_CAM }}
       fallback={fallback}
@@ -292,9 +307,8 @@ export default function World({ onPlayer2, onReady, fallback }: { onPlayer2: () 
       <Effects lite={lite} />
       <Suspense fallback={null}>
         <WorldProps />
-        <Avatar onPlayer2={onPlayer2} />
-        {/* every scene of the film compiled and uploaded before the loader lifts, hidden ones included */}
-        <Preload all />
+        <Avatar playing={playing} onPlayer2={onPlayer2} />
+        {playing && <Suspense fallback={null}><Childhood /></Suspense>}
         <Ready onReady={onReady} />
       </Suspense>
     </Canvas>
@@ -302,4 +316,4 @@ export default function World({ onPlayer2, onReady, fallback }: { onPlayer2: () 
 }
 
 useGLTF.preload(AVATAR_URL)
-useGLTF.preload([PAD_URL, TV_URL, CHAIR_URL])
+useGLTF.preload(PAD_URL)

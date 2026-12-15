@@ -12,7 +12,7 @@ import { createGameGrip } from './grip'
 import { selectionAt, serviceAt, tramAt, type Play } from './play'
 
 export const AVATAR_URL = '/avatar/filippo.glb'
-export const KID_MAP_URL = '/avatar/hoodie-kid.webp'
+const KID_MAP_URL = '/avatar/hoodie-kid.webp'
 export const PAD_URL = '/props/controller.glb'
 export const TV_URL = '/props/tv.glb'
 export const CHAIR_URL = '/props/chair.glb'
@@ -40,7 +40,7 @@ const SEAT = 0.505 // top of the chair's cushion
 /** Sitting down, the hips go this far back (m) from where he stood, so the chair can stand behind him. */
 export const SIT_BACK = 0.38
 
-export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }, kidMap: THREE.Texture, padSrc: THREE.Object3D) {
+export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }, padSrc: THREE.Object3D) {
   const root = new THREE.Group()
   const model = cloneSkinned(gltf.scene) // the loader's copy is cached and shared: never re-parent or mutate it
   root.add(model)
@@ -104,9 +104,6 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
   const placeRight = legSolver(root, B.legR, B.kneeR, B.footR, -1)
 
   // Materials: the child wears the base's original green hoodie, blended in the shader
-  kidMap.flipY = false
-  kidMap.colorSpace = THREE.SRGBColorSpace
-  kidMap.needsUpdate = true
   const kid = { value: 1 }
   let body!: THREE.SkinnedMesh
   model.traverse((o) => {
@@ -120,8 +117,15 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
   const cloth = (body.material as THREE.MeshStandardMaterial).clone()
   body.material = cloth
   cloth.metalness = 0
+  const kidMap = { value: cloth.map }
+  function loadHoodie() {
+    const texture = new THREE.TextureLoader().load(KID_MAP_URL, () => { kidMap.value = texture })
+    texture.flipY = false
+    texture.colorSpace = THREE.SRGBColorSpace
+    return () => texture.dispose()
+  }
   cloth.onBeforeCompile = (sh) => {
-    sh.uniforms.uKidMap = { value: kidMap }
+    sh.uniforms.uKidMap = kidMap
     sh.uniforms.uKid = kid
     sh.fragmentShader = sh.fragmentShader
       .replace('void main() {', 'uniform sampler2D uKidMap;\nuniform float uKid;\nvoid main() {')
@@ -315,7 +319,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     padLed.dispose()
     gamePad.led.dispose()
   }
-  return { root, update, dispose }
+  return { root, update, loadHoodie, dispose }
 }
 
 /** A copy of the controller model (top +y, grips towards +z), with its own LED material so each copy can pulse. */
