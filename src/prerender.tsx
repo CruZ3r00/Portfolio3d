@@ -24,8 +24,8 @@ const copy = {
     areaServed: ['Italia', 'Europa', 'Worldwide'],
     pages: {
       '': {
-        title: 'Filippo Manzini · Sviluppo siti web ed e-commerce a Milano',
-        description: 'Sviluppatore full-stack a Milano. Realizzo siti vetrina, portfolio ed e-commerce. Scopri i servizi, i progetti software e la mia storia in un film 3D.',
+        title: 'Filippo Manzini · Sviluppatore full-stack a Milano',
+        description: 'Il mio lavoro per ATM con Tecneva e come Technical Project Lead in InvisionTech. Una storia in 3D tra trasporto pubblico, città connesse e software.',
       },
       servizi: {
         title: 'Realizzazione siti web a Milano | Filippo Manzini',
@@ -49,8 +49,8 @@ const copy = {
     areaServed: ['Italy', 'Europe', 'Worldwide'],
     pages: {
       '': {
-        title: 'Filippo Manzini · Web and e-commerce developer in Milan',
-        description: 'Full-stack developer in Milan. I build business websites, portfolios and online stores. See my services, my software projects and my story as a 3D film.',
+        title: 'Filippo Manzini · Full-stack developer in Milan',
+        description: 'My work for ATM through Tecneva and as Technical Project Lead at InvisionTech. A 3D story about public transport, connected cities and software.',
       },
       servizi: {
         title: 'Web design and development in Milan | Filippo Manzini',

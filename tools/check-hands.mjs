@@ -1,7 +1,9 @@
 // Exercise the actual GLBs in Node. Only texture decoding is stubbed.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Vector3 } from 'three'
+import { albumFrame, sheetSize } from '../src/world/album.ts'
+import { ALBUM } from '../src/world/direct.ts'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { runnerImport } from 'vite'
@@ -47,6 +49,27 @@ assert.ok(highest - lowest > .006, 'jump button never pressed')
 film.update({ ...pose, age: 24, sit: 0, hold: 0, offer: 1, time: 2, play: playAt(0) })
 const offered = pads.find(p => p.visible)
 assert.ok(offered.worldToLocal(thumbs[0].getWorldPosition(v)).y < -.015, 'thumb should support the back of the pad')
+// Project the real wrist during the catch, the entire hanging idle and the first fold.
+for (const [w, h] of [[390, 844], [1366, 768]]) {
+  const box = sheetSize(w, h)
+  const camera = new PerspectiveCamera(38, w / h, .05, 160)
+  for (let i = 0; i <= 350; i++) {
+    const time = i / 30
+    const at = i <= 310 ? ALBUM.catch : ALBUM.release + (i - 310) * .006
+    const turn = i <= 100 ? i / 100 : 0
+    const { hand, sheets, active } = albumFrame(box, at, 0, 6, turn, 1, time)
+    if (hand.grip < 1) continue
+    camera.position.set(ALBUM.x - 1 + Math.sin(time), 2, 8)
+    camera.lookAt(ALBUM.x, 1, 0)
+    film.root.position.set(ALBUM.x, 0, 0)
+    film.root.rotation.set(0, -.33, .13 * Math.sin(time * 6))
+    film.update({ ...pose, catch: hand, distance: ALBUM.x, air: 1, age: 24, sit: 0, hold: 0, time, play: playAt(0) })
+    film.pinPalm(camera, hand, ALBUM.x, .88)
+    wrists[0].localToWorld(v.set(0, .084, -.021)).project(camera)
+    assert.ok(Math.abs((v.x + 1) * w / 2 - sheets[active].cornerX) < .01, 'palm slipped horizontally')
+    assert.ok(Math.abs((1 - v.y) * h / 2 - sheets[active].cornerY) < .01, 'palm slipped vertically')
+  }
+}
 film.dispose()
 
 const portrait = portraitRig(person.scene, hand.scene, true)
@@ -57,4 +80,4 @@ for (let t = 1.5; t < 8; t += 1 / 30) {
   assert.ok(head.localToWorld(v.copy(ear)).distanceTo(portrait.prop) < .017, 'thumb lost ear contact')
 }
 portrait.dispose()
-console.log('Controller grips, button press and phone gesture: ok')
+console.log('Controller grips, button press, card catches and phone gesture: ok')

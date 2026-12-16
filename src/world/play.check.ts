@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { direct, frameFor, MONITOR_X, STATIONS } from './direct.ts'
-import { ROUND, jumps, playAt, seatPhase, selectionAt, serviceAt, readingAt, tramAt, stillAt } from './play.ts'
+import { ROUND, jumps, playAt, seatPhase, readingAt, tramAt, stillAt } from './play.ts'
 
 // A paused scroll at either side of the cue must leave him seated or
 // standing. Reversing the scroll during the hop reverses it from that pose.
@@ -61,16 +61,12 @@ for (let t = 0; t < ROUND; t += 0.01) {
   for (const key of ['gaze', 'steer', 'swing', 'gather', 'press', 'spring', 'impact', 'glint', 'cheer', 'kick'] as const) {
     assert.ok(quiet[key] === 0)
   }
-  const { order, serve } = serviceAt(t)
-  assert.ok(order >= serve, 'the order precedes service')
   const { position, door } = tramAt(t)
   if (door > 0) assert.ok(Math.abs(position) === 1, 'tram stopped before doors open')
   assert.ok(Math.abs(tramAt(t + 0.001).position - position) < 0.002, 'tram is continuous at the terminus')
 }
 assert.equal(readingAt(3.3), 0)
-assert.equal(serviceAt(stillAt(STATIONS.lavoro)).serve, 1)
-assert.equal(selectionAt(stillAt(STATIONS.uni)).score, 1)
-assert.equal(new Set([0, 1, 2, 3].map(i => selectionAt(i / 0.48).pick)).size, 4)
+assert.equal(tramAt(stillAt(STATIONS.atm)).door, 1)
 
 // Neither the hero nor the boy should pop as the camera moves on to
 // another island or wraps back to the start.

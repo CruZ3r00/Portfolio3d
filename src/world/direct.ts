@@ -17,7 +17,7 @@ export type Shot = {
   dark: number // 0 = lit world, 1 = only the childhood screen
 }
 
-export const TOTAL = 12 // scroll track in viewport-heights; the page adds one more to land on
+export const TOTAL = 14.3 // scroll track in viewport-heights; the page adds one more to land on
 export const X_NOW = 34.5 // where "today" stands on the road
 export const WAVE_MAX = 140
 export const MONITOR_X = 0.8
@@ -27,12 +27,16 @@ export const SEG = {
   portal: [1.2, 2.8],
   kid: [2.8, 4.1],
   peak: [4.1, 6.7],
-  walk: [6.7, 10.9],
-  close: [10.9, 12],
+  walk: [6.7, 13.2],
+  close: [13.2, TOTAL],
 } as const satisfies Record<string, readonly [number, number]>
 
-// a station every screen or so: the walk between two of them is a short transition, not a trip
-export const STATIONS = { diploma: 7, uni: 13, milano: 19, lavoro: 25 } as const
+// Positions along the fall. The album stays in place through the second wipe.
+export const STATIONS = { atm: 8, invision: 16.5 } as const
+export const STOP_AT = { atm: [7.5, 8.12], invision: [9, 9.62] } as const
+export const ALBUM = {
+  x: 25.5, enter: 10, catch: 10.6, release: 11.36, cover: 12, open: 12.2, end: 12.78,
+} as const
 
 // The flashback uses a hidden cut: a panel rises and fills the screen, the world cuts
 // from today to the childhood room behind it, then a hole opens in the panel onto the kid.
@@ -58,18 +62,14 @@ export function cruise(u: number) {
   return 1 - (vmax * (1 - u) ** 2) / (2 * DEC)
 }
 
-// Hold the descent at each story beat while the text is up.
-const DWELL = 0.38
-const WALK: [number, number][] = [[SEG.walk[0], 0]] // (track v, road x) keys
-{
-  const stops = Object.values(STATIONS)
-  const speed = X_NOW / (SEG.walk[1] - SEG.walk[0] - DWELL * stops.length)
-  for (const x of [...stops, X_NOW]) {
-    const [v, x0] = WALK[WALK.length - 1]
-    WALK.push([v + (x - x0) / speed, x])
-    if (x !== X_NOW) WALK.push([v + (x - x0) / speed + DWELL, x])
-  }
-}
+// Flat intervals keep the models, captions and the hand at the same depth.
+const WALK: [number, number][] = [
+  [SEG.walk[0], 0],
+  ...Object.entries(STATIONS).flatMap(([key, x]) =>
+    STOP_AT[key as keyof typeof STATIONS].map((v): [number, number] => [v, x])),
+  [ALBUM.catch, ALBUM.x], [ALBUM.open, ALBUM.x],
+  [SEG.walk[1], X_NOW],
+]
 export function walkX(v: number) {
   for (let i = 1; i < WALK.length; i++) {
     const [v1, x1] = WALK[i]
@@ -79,10 +79,6 @@ export function walkX(v: number) {
   }
   return X_NOW
 }
-/** [arrive, leave] at each station, in track vh */
-export const STOP_AT = Object.fromEntries(
-  Object.entries(STATIONS).map(([k, x]) => [k, WALK.filter((w) => w[1] === x).map((w) => w[0]) as [number, number]]),
-) as Record<keyof typeof STATIONS, [number, number]>
 /** 0..1 while he stands at a station */
 const restAt = (v: number) => Math.max(...Object.values(STOP_AT).map(([a, l]) => smooth(a, a + 0.1, v) * (1 - smooth(l - 0.1, l, v))))
 
@@ -124,9 +120,7 @@ export const airAt = (x: number) => smooth(EDGE - 0.32, EDGE + 1.13, x) * (1 - s
 // Signed distance across the frame. The tangent vanishes on each hold,
 // so a scroll reversal retraces the very same arc without a camera snap.
 export function laneAt(x: number) {
-  const { diploma, uni, lavoro } = STATIONS
-  const phase = (Math.max(diploma, Math.min(lavoro, x)) - diploma) / (uni - diploma)
-  return Math.cos(Math.PI * phase)
+  return 1 - 2 * smooth(STATIONS.atm, STATIONS.invision, x) + smooth(ALBUM.x, LAND, x)
 }
 export const captionAt = (x: number, stop: number) => 1 - smooth(0.42, 2.12, Math.abs(x - stop))
 export const bendAt = (x: number) => airAt(x) * (-1.02 * laneAt(x) + 0.21 * Math.sin(x * 1.12))
@@ -136,7 +130,7 @@ export const launchAt = (x: number) => 0.32 * Math.sin(Math.PI * smooth(EDGE - 0
 export function rollAt(x: number) {
   return -0.78 * smooth(EDGE, 5, x) + 1.2 * smooth(5, 9.5, x)
     + 2.45 * smooth(9.5, 14.15, x) + 1.1 * smooth(14.15, 20, x)
-    + 1.73 * smooth(20, 25, x) + (2 * Math.PI - 5.7) * smooth(25, LAND - 0.7, x)
+    + (2 * Math.PI - 3.97) * smooth(20, ALBUM.x, x)
 }
 
 /** The jump of joy before the close: played once, in time, when the scroll crosses this. */
@@ -146,10 +140,8 @@ export const JUMP_V = SEG.close[0] + 0.06
 const AGES: [number, number][] = [
   [0, 8.5],
   [2, 9],
-  [STATIONS.diploma, 18.6],
-  [STATIONS.uni, 22.6],
-  [STATIONS.milano, 23.1],
-  [STATIONS.lavoro, 23.8],
+  [STATIONS.atm, 23.1],
+  [STATIONS.invision, 23.8],
   [X_NOW, 24.2],
 ]
 export function ageAt(x: number) {
@@ -308,8 +300,7 @@ export function frameFor(shot: Shot, aspect: number, subjectH: number): { cam: V
     const fov = narrow ? 44 : 36
     const distance = (1 + 0.055 * crossing) * span / (2 * aspect * Math.tan(fov * Math.PI / 360))
     const pan = lane * (narrow ? span * 0.168 : Math.min(span * 0.265, 4.1))
-    const work = smooth(22, 25, x) * (1 - smooth(25, 28, x))
-    const aim = 0.9 - (narrow ? (0.134 + 0.081 * work) * span / aspect : 0.03)
+    const aim = 0.9 - (narrow ? 0.145 * span / aspect : 0.03)
     const target: V3 = [x + pan, aim, 0]
     const cam: V3 = [x + pan - 0.58 * lane + 0.34 * Math.sin(x * 0.58), aim + distance * (0.19 + 0.06 * Math.sin(x * 0.62)), distance]
     return { cam: lerp3(normal.cam, cam, air), target: lerp3(normal.target, target, air), fov: lerp(normal.fov, fov, air) }
@@ -335,18 +326,17 @@ function standardFrame(shot: Shot, aspect: number, subjectH: number) {
   const k = smooth(1.18, 0.55, aspect) // 0 in landscape, 1 at tall phone
   const near = clamp01(1 - Math.abs(shot.target[0] - shot.ax) / 4)
   const travel = smooth(0, 3, shot.ax) * (1 - smooth(X_NOW - 2, X_NOW, shot.ax))
-  const work = smooth(23, 25, shot.ax) * (1 - smooth(28, 32, shot.ax))
   const target: V3 = [
     lerp(shot.target[0], shot.ax + 0.55 * airAt(shot.ax) * shot.look, 0.9 * k * near),
-    shot.target[1] - k * (0.42 * subjectH * near + 0.59 * travel + 0.65 * work + 0.21 * shot.offer),
+    shot.target[1] - k * (0.42 * subjectH * near + 0.59 * travel + 0.21 * shot.offer),
     shot.target[2],
   ]
   const sub: V3 = [shot.ax, subjectH * 0.5, 0]
-  const s = 1 + (0.3 + 0.08 * shot.offer + 0.07 * work + 0.13 * airAt(shot.ax)) * k
+  const s = 1 + (0.3 + 0.08 * shot.offer + 0.13 * airAt(shot.ax)) * k
   const cam: V3 = [sub[0] + (shot.cam[0] - sub[0]) * s, sub[1] + (shot.cam[1] - sub[1]) * s + 0.1 * k, sub[2] + (shot.cam[2] - sub[2]) * s]
   return { cam, target, fov: shot.fov + 12 * k }
 }
 
 // Reduced motion: no travel. Each part of the track shows its nearest still frame.
-const REST = [0.5, 3.4, 4.6, 6.3, ...Object.values(STOP_AT).map(([a, l]) => (a + l) / 2), TOTAL - 0.1]
+const REST = [0.5, 3.4, 4.6, 6.3, ...Object.values(STOP_AT).map(([a, l]) => (a + l) / 2), (ALBUM.catch + ALBUM.release) / 2, TOTAL - 0.1]
 export const restV = (v: number) => REST.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a))

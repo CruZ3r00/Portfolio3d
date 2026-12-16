@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { EDGE, LAND, X_NOW, airAt, bendAt, depthAt, laneAt, landingX, smooth } from './direct'
+import { ALBUM, EDGE, LAND, X_NOW, airAt, bendAt, depthAt, laneAt, landingX, smooth } from './direct'
 import { Model, amber, group, ink, mint, slate, steel } from './model'
 
 // Only the two ends are solid. The cursor leaves a short luminous wake between them.
@@ -123,11 +123,13 @@ export function createRoad() {
       // Let the cursor lead the feet through the centre of each crossing.
       const lead = 0.43 + 0.86 * (1 - laneAt(x) ** 2)
       const tip = Math.min(LAND, x + lead * air)
-      if (tip !== lastTip || fade.value !== air) {
+      // Fold the paper plane away as the avatar reaches for the real paper.
+      const leadIn = air * (1 - smooth(ALBUM.x - 6, ALBUM.x - 1, x))
+      if (tip !== lastTip || fade.value !== leadIn) {
         lastTip = tip
-        fade.value = air
+        fade.value = leadIn
         cursor.position.set(route(tip), height(tip), -0.31)
-        cursor.scale.setScalar(air)
+        cursor.scale.setScalar(leadIn)
         // The same tangent turns the nose and the ribbon's cross-section.
         for (let i = 0; i <= segments; i++) {
           const u = i / segments

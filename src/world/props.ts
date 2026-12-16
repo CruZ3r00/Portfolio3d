@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import { MONITOR_X, PORTAL, STATIONS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
-import { Model, amber, brass, group, ice, ink, mint, slate } from './model'
+import { Model, brass, group, ice, ink, mint, slate } from './model'
 import { buildTrail, consoleBox } from './room'
-import { milan, relay, university, work } from './stations'
+import { milan, smartCity } from './stations'
 import { studio } from './studio'
 import type { Play } from './play'
 
@@ -85,12 +85,15 @@ export function createStations(padSrc: THREE.Object3D) {
   const mat = new Model()
   const tram = new THREE.Group()
   const pole = new THREE.Group()
-  const builders = [relay, university, (p: THREE.Group) => milan(p, padSrc, tram), (p: THREE.Group) => work(p, pole)]
-  function buildStop(i: number) {
+  const builders = {
+    atm: { accent: ice, build: (p: THREE.Group) => milan(p, tram) },
+    invision: { accent: mint, build: (p: THREE.Group) => smartCity(p, pole) },
+  }
+  function buildStop(key: keyof typeof STATIONS) {
+    const { accent, build } = builders[key]
     const stage = group(root)
     stage.visible = false
     const support = new Model()
-    const accent = [amber, mint, ice, mint][i]
     support.cylinder(ink, 0.67, 0.23, [0, -0.164, 0], 1.08)
     support.ring(slate, 1.054, 0.028, [0, -0.062, 0])
     support.ring(accent, 0.72, 0.013, [0, -0.25, 0], undefined, 1.6)
@@ -107,12 +110,12 @@ export function createStations(padSrc: THREE.Object3D) {
     }
     support.finish(dial)
     const miniature = group(stage)
-    const animate = builders[i](miniature)
+    const animate = build(miniature)
     return { stage, dial, miniature, animate, dispose: disposal(stage, [padSrc, tram, pole]) }
   }
-  const stops = Object.values(STATIONS).map((x, i) => {
+  const stops = Object.entries(STATIONS).map(([key, x]) => {
     let model: ReturnType<typeof buildStop> | undefined
-    return { x, get model() { return model }, prepare: () => model ??= buildStop(i) }
+    return { x, get model() { return model }, prepare: () => model ??= buildStop(key as keyof typeof STATIONS) }
   })
   const desk = group(root, X_NOW + 0.42, 0, -1.25)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)

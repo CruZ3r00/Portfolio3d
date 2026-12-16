@@ -6,13 +6,14 @@ import { onActivity, paused } from '../gl/activity'
 import { pixelRatio } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
-import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, depthAt, direct, frameFor, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt } from './direct'
+import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, depthAt, direct, frameFor, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt } from './direct'
 import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
 import { AVATAR_URL, CHAIR_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
 import { HAND_URL } from './hands'
 import { createRoad } from './road'
 import { FieldEffect, createDust, createTrail, field, fieldFloorMaterial, srgb } from './field'
+import { createFold } from './fold'
 import { pointer, track } from '../track'
 
 const ready = playAt(0)
@@ -41,6 +42,9 @@ function Director() {
   useEffect(() => () => trail.dispose(), [trail])
 
   useFrame(({ camera }, dt) => {
+    // The GSAP and R3F callbacks can run in either order. Commit the CSS
+    // transform here so the palm sees the same corner on this very frame.
+    if (!track.reduced && !paused() && track.redraw) track.album?.(track.lv, Math.min(dt, .35))
     dt = Math.min(dt, 0.12)
     if (!track.reduced && !paused()) live.time += dt
     const prev = live.v
@@ -85,7 +89,7 @@ function Director() {
     const height = lerp(1.25, 1.76, smooth(8, 18, live.age))
     const f = frameFor(shot, size.width / size.height, height)
     const flow = track.flow
-    const travel = smooth(6.6, 6.96, live.v) * (1 - smooth(10.73, 11.06, live.v))
+    const travel = smooth(6.6, 6.96, live.v) * (1 - smooth(SEG.close[0] - .17, SEG.close[0] + .16, live.v))
     const orbit = track.reduced ? 0 : Math.sin(live.time * 0.42) * (0.036 + 0.115 * shot.look * travel)
     const recoil = Math.sin(Math.PI * smooth(0.7, 0.99, live.jump))
     const lift = Math.sin(Math.PI * smooth(0.26, 0.8, live.jump))
@@ -233,7 +237,7 @@ function WorldProps({ playing }: { playing: boolean }) {
   useEffect(() => () => road.dispose(), [road])
   const stations = useMemo(() => createStations(pad.scene), [pad])
   useEffect(() => () => stations.dispose(), [stations])
-  // Spread the four miniatures over idle frames after the first scroll.
+  // Spread the two miniatures over idle frames after the first scroll.
   useEffect(() => {
     if (!playing) return
     let id: number
@@ -302,7 +306,9 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   }, [av, playing])
   useEffect(() => () => av.dispose(), [av])
   const st = useRef({ lastAx: X_NOW, amt: 0, drift: 0 })
-  useFrame((_, dt) => {
+  const hanging = useMemo(() => new THREE.Quaternion(), [])
+  const tilt = useMemo(() => new THREE.Euler(), [])
+  useFrame(({ camera }, dt) => {
     dt = Math.min(Math.max(dt, 1e-3), 0.12)
     const s = live.shot
     const speed = Math.abs(s.ax - st.current.lastAx) / dt
@@ -324,11 +330,22 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
     const pivot = lerp(0.61, 0.88, smooth(8, 18, live.age))
     // Rotate around the centre of mass, never around a shoe.
     av.root.rotation.set(pitch, s.yaw + 0.18 * drift, roll, 'ZXY')
+    const hand = track.hand
+    if (hand) {
+      // The torso swings under a fixed hand, with extra momentum at each catch.
+      const { swing, pull, look, breath } = hand.idle
+      const roll = .064 + swing + .128 * hand.jolt + .085 * hand.strain
+        - .115 * hand.slip - .075 * pull + .19 * hand.drop
+      hanging.setFromEuler(tilt.set(.04 + .067 * look - .09 * pull - .12 * hand.drop,
+        -.32 + .44 * swing - .18 * pull + .25 * hand.drop + .026 * breath, roll, 'ZXY'))
+      av.root.quaternion.slerp(hanging.premultiply(camera.quaternion), hand.weight)
+    }
     const pos = av.root.position.set(0, -pivot, 0).applyQuaternion(av.root.quaternion)
     pos.set(pos.x + s.ax + wind * 0.055 * Math.cos(time * 1.3),
       pos.y + pivot + launchAt(s.ax) + wind * 0.092 * Math.sin(time * 1.88),
       pos.z + 0.19 * bendAt(s.ax))
     av.update({
+      catch: hand,
       distance: s.ax,
       presenting,
       discovery: smooth(5.65,5.98,live.v) * (1-smooth(6.34,6.69,live.v)),
@@ -346,6 +363,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
       time,
       jump,
     })
+    if (hand?.weight) av.pinPalm(camera, hand, s.ax, pivot)
   })
   const onPad = (e: ThreeEvent<MouseEvent>) => {
     if (live.shot.offer < 0.5 || (live.jump && live.jump < 0.86)) return
@@ -359,6 +377,15 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
     <primitive object={av.root} onClick={onPad} onPointerOver={hover(true)} onPointerOut={hover(false)} />
     {playing && <Suspense fallback={null}><Hands avatar={av} /></Suspense>}
   </>
+}
+
+function Paper() {
+  const fold = useMemo(() => createFold(), [])
+  useEffect(() => () => fold.dispose(), [fold])
+  useFrame(({ gl, size }) => {
+    if (track.fold) fold.draw(gl, track.fold, size.width, size.height)
+  }, 2)
+  return null
 }
 
 function Effects({ lite }: { lite: boolean }) {
@@ -419,6 +446,7 @@ export default function World({ stage, onPlayer2, onReady, fallback }: { stage: 
       <Director />
       <Lights />
       <Effects lite={lite} />
+      <Paper />
       <Suspense fallback={null}>
         <WorldProps playing={stage === 'journey'} />
         <Avatar playing={playing} onPlayer2={onPlayer2} />

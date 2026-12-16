@@ -3,15 +3,17 @@ import assert from 'node:assert/strict'
 import { footAt } from './stride.ts'
 import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta } from './motion.ts'
 import { TREAD, walkPhaseAt, captionAt, laneAt } from './direct.ts'
-import { TOTAL, X_NOW, SEG, PORTAL, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, airAt, depthAt, bendAt, rollAt, landingX, EDGE, LAND, frameFor, restV, strideAt } from './direct.ts'
+import { TOTAL, X_NOW, SEG, PORTAL, ALBUM, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, airAt, depthAt, bendAt, rollAt, landingX, EDGE, LAND, frameFor, restV, strideAt } from './direct.ts'
 
 assert.equal(cruise(0), 0)
 assert.ok(Math.abs(cruise(1) - 1) < 1e-9)
 for (let u = 0; u < 1; u += 0.001) assert.ok(cruise(u + 0.001) >= cruise(u), 'cruise is monotonic')
 
 assert.ok(Math.abs(walkV(X_NOW) - SEG.walk[1]) < 1e-3)
-const { diploma, uni, milano, lavoro } = STATIONS
-assert.ok(walkV(diploma) < walkV(uni) && walkV(uni) < walkV(milano) && walkV(milano) < walkV(lavoro) && walkV(lavoro) < walkV(X_NOW))
+const { atm, invision } = STATIONS
+assert.ok(walkV(atm) < walkV(invision) && walkV(invision) < walkV(ALBUM.x) && walkV(ALBUM.x) < walkV(X_NOW))
+assert.equal(walkX(ALBUM.release), ALBUM.x)
+assert.equal(walkX(ALBUM.open), ALBUM.x)
 
 // The playhead chases the scroll but never walks him faster than the cap, both ways, and still gets there.
 for (const [from, to] of [[SEG.peak[0], SEG.close[1]], [SEG.close[1], SEG.peak[0]]]) {
@@ -26,7 +28,7 @@ for (const [from, to] of [[SEG.peak[0], SEG.close[1]], [SEG.close[1], SEG.peak[0
 }
 assert.equal(chase(7, 10, 1 / 60, Infinity), 7 + 3 * (1 - Math.exp(-5 / 60)), 'map jumps are not capped')
 // Where the text is up the playhead crawls at the reading pace, even where he stands still (no strides to cap).
-const [arrive] = STOP_AT.uni
+const [arrive] = STOP_AT.atm
 assert.ok(Math.abs(chase(arrive + 0.05, TOTAL, 1 / 60, 1.7, 0.2) - (arrive + 0.05 + 0.2 / 60)) < 1e-9, 'the pace caps a stop')
 assert.ok(chase(3, 2, 1 / 60, 1.7, 0.2) < 3, 'the pace caps backwards too')
 
@@ -77,7 +79,7 @@ assert.ok(Math.abs(rollAt(LAND) - 2 * Math.PI) < 1e-8)
 assert.equal(airAt(0), 0)
 assert.equal(airAt(LAND), 0)
 assert.equal(landingX(LAND), landingX(X_NOW))
-assert.ok(Math.cos(rollAt(STATIONS.uni)) < -0.6)
+assert.ok(Math.cos(rollAt(STATIONS.invision)) < -0.6)
 // Keep the avatar and the text on opposite sides in both orientations.
 // Project its pivot onto the camera's right axis, in fractions of a viewport.
 for (const [i, x] of Object.values(STATIONS).entries()) {

@@ -356,13 +356,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   .page .map {
     animation: enter-frame 740ms var(--ease-out) backwards;
   }
-  .projects li,
-  .ledger li {
-    transition: translate 260ms var(--ease-out);
-  }
-  .projects li:has(a:is(:hover, :focus-visible)) {
-    translate: 0 -3px;
-  }
 }
 
 @keyframes mark-arrival {
@@ -470,12 +463,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   width: min(31rem, 39vw);
 }
 
-.copy--wide {
-  width: min(40rem, 40vw);
-  max-width: none;
-  top: 14vh;
-}
-
 .copy--top {
   left: var(--gutter);
   top: 17vh;
@@ -537,12 +524,12 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   pointer-events: none;
 }
 
-.copy > :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects) {
+.copy > :is(.heading--quiet, .lede, p:not([class]), .ledger) {
   position: relative;
   clip-path: inset(-0.25em -1rem calc((1 - var(--scan, 1)) * 100%) -1rem);
 }
 
-.copy > :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects)::after {
+.copy > :is(.heading--quiet, .lede, p:not([class]), .ledger)::after {
   content: '';
   position: absolute;
   left: -0.5rem;
@@ -644,32 +631,10 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   font-size: 1rem;
 }
 
-.projects {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem 2rem;
-}
-
-.projects h3 {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-stretch: 104%;
-  font-size: 1.15rem;
-  line-height: 1.2;
-}
-
-.projects h3 a {
-  text-decoration-color: var(--accent);
-}
-
-.projects p {
-  margin-top: 0.25rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
-}
+.copy--trail .heading a { text-decoration: none; }
+.copy--trail .heading a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+.copy--trail .heading svg { width: .56em; margin-left: .35em; color: var(--accent); }
+.copy--trail .meta { font-size: clamp(.72rem, 1.05vw, .85rem); }
 
 .copy--finale .btn {
   margin-top: 1.75rem;
@@ -697,7 +662,7 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   transform: scaleX(min(1, calc(2 * var(--show, 1))));
 }
 @media (prefers-reduced-motion: no-preference) {
-  .copy--trail :is(.meta, .heading, p:not([class]), li) {
+  .copy--trail :is(.meta, .heading, p:not([class])) {
     --delay: 0;
     --enter: clamp(0, calc((var(--show, 1) - var(--delay)) / (1 - var(--delay))), 1);
     opacity: min(1, calc(1.7 * var(--enter)));
@@ -708,10 +673,7 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
     transform-origin: calc(50% - var(--side) * 50%) center;
     transform: perspective(35rem) rotateY(calc(var(--side) * (1 - var(--enter)) * -22deg));
   }
-  .copy--trail :is(p:not([class]), li) { --delay: .22; }
-  .copy--trail li:nth-child(2) { --delay: .28; }
-  .copy--trail li:nth-child(3) { --delay: .34; }
-  .copy--trail li:nth-child(4) { --delay: .4; }
+  .copy--trail p:not([class]) { --delay: .22; }
 }
 @media (aspect-ratio > 1) {
   .copy--trail[data-side="left"] {
@@ -728,12 +690,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   .copy--trail {
     top: max(4.5rem, 17vh);
   }
-  .projects {
-    gap: 1rem 1.5rem;
-  }
-  .projects p {
-    line-height: 1.4;
-  }
 }
 
 /* ---------------------------------------------------------------- phones */
@@ -748,8 +704,7 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   .copy,
   .copy--lead,
   .copy--trail,
-  .copy--top,
-  .copy--wide {
+  .copy--top {
     left: var(--gutter);
     right: var(--gutter);
     top: auto;
@@ -784,13 +739,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   .heading {
     font-size: 1.55rem;
   }
-  .projects {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-  .projects p {
-    font-size: 0.85rem;
-  }
   .ledger li {
     padding: 0.25rem 0;
   }
@@ -806,10 +754,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
 }
 
 @media (min-width: 600px) and (max-aspect-ratio: 1) {
-  .projects {
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-  }
   .display {
     max-width: 16ch;
   }
@@ -833,9 +777,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   .copy p:not([class]) {
     font-size: 0.92rem;
   }
-  .projects p {
-    display: none;
-  }
 }
 
 @media (max-width: 760px) and (aspect-ratio > 1) {
@@ -846,7 +787,6 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
     width: 42vw;
   }
   .copy--trail .heading { font-size: 1.25rem; }
-  .copy--trail .projects { gap: .3rem; }
 }
 
 /* ---------------------------------------------------------------- portal */
@@ -965,6 +905,8 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
 }
 
 /* Chrome that sits over the lime panel turns to dark ink. */
+[data-landing-map] .map,
+[data-landing] .bar,
 [data-lime] .bar,
 [data-lime] .map {
   --ink: var(--accent-ink);
@@ -1007,6 +949,7 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   opacity: 0;
 }
 
+[data-landing] .cursor,
 [data-lime] .cursor {
   background: var(--accent-ink);
 }

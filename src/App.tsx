@@ -1,13 +1,15 @@
-import { lazy, useCallback, useEffect, useRef, useState, type FocusEvent } from 'react'
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
-import { PORTAL, SEG, STATIONS, STOP_AT, TOTAL, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
+import { ALBUM, PORTAL, SEG, STATIONS, STOP_AT, TOTAL, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
 import { track } from './track'
 import { MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
+import Album from './Album'
+import { portfolio } from './work'
 import FilmLoader from './FilmLoader'
 import Scene from './gl/Scene'
 import { paused } from './gl/activity'
@@ -23,7 +25,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 const REVEAL = 1.2 // s
 // title wiped in under a lime bar, the rest printed by a scan line (see the entrances in index.css)
 const WIPE = ':is(.display, .heading, .kicker):not(.display--xl, .heading--quiet)'
-const SCAN = ':scope > :is(.heading--quiet, .lede, p:not([class]), .ledger, .projects)'
+const SCAN = ':scope > :is(.heading--quiet, .lede, p:not([class]), .ledger)'
 
 // he stands at each station for a while: the map lands mid-stop, the copy shows for the whole stop
 const at = (k: keyof typeof STOP_AT) => +((STOP_AT[k][0] + STOP_AT[k][1]) / 2).toFixed(2)
@@ -34,41 +36,24 @@ const STOPS = [
   { v: 0, it: ['Oggi', '2026'], en: ['Today', '2026'] },
   { v: 3.3, it: ['Il primo gioco', 'da bambino'], en: ['The first game', 'as a kid'] },
   { v: 4.7, it: ['Il codice', 'la scoperta'], en: ['Code', 'the discovery'] },
-  { v: at('diploma'), it: ['Diploma', '2021'], en: ['Diploma', '2021'] },
-  { v: at('uni'), it: ['Università', '2021–2025'], en: ['University', '2021–2025'] },
-  { v: at('milano'), it: ['Milano', '2025'], en: ['Milan', '2025'] },
-  { v: at('lavoro'), it: ['Lavoro', '2026'], en: ['Work', '2026'] },
+  { v: at('atm'), it: ['ATM', 'Tecneva'], en: ['ATM', 'Tecneva'] },
+  { v: at('invision'), it: ['InvisionTech', '2026'], en: ['InvisionTech', '2026'] },
+  { v: (ALBUM.catch + ALBUM.release) / 2, start: ALBUM.enter + .36, it: ['Altri progetti', 'Archivio'], en: ['More projects', 'Archive'] },
   { v: TOTAL - 0.3, it: ['Player 2', 'tocca a te'], en: ['Player 2', 'your turn'] },
 ]
 
 const it = {
   poster: 'L’avatar 3D di Filippo Manzini davanti alla sua postazione di sviluppo',
   road: 'La strada',
-  lede: 'Sviluppatore full-stack e Technical Project Lead a Milano. Realizzo siti vetrina, portfolio ed e-commerce.',
+  lede: 'Sviluppatore full-stack e Technical Project Lead a Milano. Lavoro sui sistemi di trasporto e sulle infrastrutture delle città.',
   services: 'Scopri i servizi',
   work: 'I miei lavori',
   today: 'Oggi',
-  tecneva: 'Tecneva, per ATM',
-  and: 'Comfortables e ComfortLogistics',
-  master: 'Magistrale in Informatica in corso',
-  milanUni: 'Università Statale di Milano',
   portal: ['Ma dove è', 'iniziato', 'tutto?'],
   gift: 'Tutto è iniziato con un regalo',
   minecraft: 'Da bambino ho ricevuto il mio primo videogioco: Minecraft. Da quel giorno non mi sono più staccato dal computer.',
   code: 'Poi ho scoperto che con un paio di righe di codice potevo far fare al computer qualsiasi cosa',
   peak: ['Mi', 'sono', 'sentito', 'onnipotente'],
-  diplomaTitle: 'Dal gioco alla tecnica',
-  diploma: 'Diploma tecnico in Informatica e telecomunicazioni: reti, sistemi e programmazione.',
-  uniTitle: 'Ho insegnato a una macchina a giocare',
-  uni: 'Laurea in Informatica all’Università di Ferrara. Nel tirocinio con il CNR ISOF e nella tesi ho costruito un’IA per Trionfo e Tressette: una rete neurale addestrata con una variante di Monte Carlo Tree Search, con API e un’interfaccia web per sfidarla.',
-  milan: 'Milano',
-  milanTitle: 'Il gioco si fa serio',
-  milanText: 'Frequento la magistrale in Informatica alla Statale, indirizzo videogiochi. Ho iniziato a lavorare come analista sviluppatore in Tecneva, in consulenza per ATM, tra SQL Server, Oracle, SSIS e .NET.',
-  realTitle: 'Prodotti veri, dall’idea al server',
-  comfortables: 'SaaS multi-tenant per ristoranti: tavoli, comande e cucina in tempo reale. Vue 3, Strapi, Supabase, Stripe.',
-  logistics: 'Magazzino e scorte per l’Ho.Re.Ca., con un login OIDC condiviso con Comfortables. Node.js e Fastify.',
-  dental: 'Gestionale per studi dentistici: agenda, cartelle cliniche, preventivi. React, Kotlin, Keycloak, OpenBao.',
-  invision: 'Technical Project Lead per EGIS Net, EGIS Web e VisionEcosystem: sviluppo, sicurezza e infrastruttura.',
   finale: 'Per me è ancora un gioco',
   next: 'Il prossimo livello lo giochiamo in due? Raccontami il tuo progetto: un sito portfolio, un sito vetrina o un e-commerce.',
   write: 'Scrivimi',
@@ -78,31 +63,15 @@ const it = {
 const en: typeof it = {
   poster: 'Filippo Manzini’s 3D avatar at his development desk',
   road: 'The road',
-  lede: 'Full-stack developer and Technical Project Lead in Milan. I build business websites, portfolios and online stores.',
+  lede: 'Full-stack developer and Technical Project Lead in Milan. I work on public transport systems and urban infrastructure.',
   services: 'See my services',
   work: 'My work',
   today: 'Today',
-  tecneva: 'Tecneva, for ATM',
-  and: 'Comfortables and ComfortLogistics',
-  master: 'MSc in Computer Science, in progress',
-  milanUni: 'University of Milan',
   portal: ['So where', 'did it all', 'begin?'],
   gift: 'It all started with a gift',
   minecraft: 'As a kid I got my first video game: Minecraft. From that day on I never left the computer.',
   code: 'Then I found out that a few lines of code could make the computer do anything',
   peak: ['I', 'felt', 'all-powerful'],
-  diplomaTitle: 'From playing to engineering',
-  diploma: 'Technical diploma in computer science and telecommunications: networks, systems and programming.',
-  uniTitle: 'I taught a machine to play',
-  uni: 'BSc in Computer Science at the University of Ferrara. In my internship with CNR ISOF and in my thesis I built an AI for Trionfo and Tressette, two Italian card games: a neural network trained with a variant of Monte Carlo Tree Search, with an API and a web interface to challenge it.',
-  milan: 'Milan',
-  milanTitle: 'The game gets serious',
-  milanText: 'I am studying for my master’s in Computer Science at the University of Milan, in the video games track. I started working as an analyst developer at Tecneva, consulting for ATM, Milan’s public transport company, with SQL Server, Oracle, SSIS and .NET.',
-  realTitle: 'Real products, from idea to server',
-  comfortables: 'Multi-tenant SaaS for restaurants: tables, orders and kitchen in real time. Vue 3, Strapi, Supabase, Stripe.',
-  logistics: 'Warehouse and stock for hospitality, with an OIDC login shared with Comfortables. Node.js and Fastify.',
-  dental: 'Management software for dental practices: calendar, patient records, quotes. React, Kotlin, Keycloak, OpenBao.',
-  invision: 'Technical Project Lead for EGIS Net, EGIS Web and VisionEcosystem: development, security and infrastructure.',
   finale: 'To me it’s still a game',
   next: 'Shall we play the next level together? Tell me about your project: a portfolio, a business website or an online store.',
   write: 'Write to me',
@@ -116,10 +85,8 @@ const W = {
   gioco: [2.95, 4.05],
   codice: [4.38, 5.4],
   onnipotente: [5.55, 6.95],
-  diploma: stop('diploma'),
-  uni: stop('uni'),
-  milano: stop('milano'),
-  lavoro: stop('lavoro'),
+  atm: stop('atm'),
+  invision: stop('invision'),
   finale: [TOTAL - 0.85, TOTAL],
 } as const
 
@@ -130,6 +97,7 @@ const memory = (key: keyof typeof STATIONS) => ({
 })
 
 export default function App({ lang }: { lang: Lang }) {
+  const { main, archive } = useMemo(() => portfolio(lang), [lang])
   const t = lang === 'en' ? en : it
   const root = useRef<HTMLDivElement>(null)
   const spacer = useRef<HTMLDivElement>(null)
@@ -277,6 +245,10 @@ export default function App({ lang }: { lang: Lang }) {
       }
       const head = reduced ? track.v : track.lv
       drawPortal(head)
+      // In the live film the Director draws the album in the avatar's frame.
+      // Keep the controls available for stills and the non-WebGL fallback.
+      if (reduced || !track.redraw) track.album?.(track.lv, elapsed)
+
       // The copy stays close to the camera even when a large wheel gesture is queued.
       const ahead = mapJump ? 0.12 : Math.min(0.12, pace * 0.26)
       const text = reduced ? track.v : touchV ?? (track.lv + Math.max(-ahead, Math.min(ahead, track.v - track.lv)) * 0.54)
@@ -334,7 +306,7 @@ export default function App({ lang }: { lang: Lang }) {
           b.style.setProperty('--rise', String(Math.sign(stop - x) * (1 - progress)))
         }
         let i = 0
-        STOPS.forEach((s, k) => scene >= s.v - 0.35 && (i = k))
+        STOPS.forEach((s, k) => scene >= (s.start ?? s.v - 0.35) && (i = k))
         setStop(i)
         root.current?.style.setProperty('--p', String(v / TOTAL))
         markLive()
@@ -353,7 +325,11 @@ export default function App({ lang }: { lang: Lang }) {
       const y = reduced ? 0 : 2
       const css = getComputedStyle(document.documentElement)
       const [lime, ink] = ['--accent', '--ink'].map((k) => css.getPropertyValue(k).trim())
-      holds.current = []
+      holds.current = [
+        { a: ALBUM.catch - 0.14, b: ALBUM.release, pace: 0.45 },
+        { a: ALBUM.release, b: ALBUM.cover, pace: 0.41 },
+        { a: ALBUM.cover, b: ALBUM.end, pace: 0.8 },
+      ]
       for (const b of blocks) {
         const from = Number(b.dataset.from)
         const to = Number(b.dataset.to)
@@ -376,7 +352,7 @@ export default function App({ lang }: { lang: Lang }) {
           const title = all(WIPE)
           const words = all('.word')
           const content = all(SCAN)
-          const rows = all('.ledger li, .projects li')
+          const rows = all('.ledger li')
           const buttons = all('.btn, .fine')
           const meta = all('.meta')
           if (meta.length) e.fromTo(meta, { y: 6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.23 }, 0)
@@ -466,6 +442,12 @@ export default function App({ lang }: { lang: Lang }) {
     const t = st.current
     if (!t) return
     gesture.cancel()
+    // A map tap can beat ScrollTrigger's debounced refresh after rotation.
+    const height = spacer.current?.offsetHeight
+    if (height && Math.abs(height - document.documentElement.clientHeight - (t.end - t.start)) > 1) {
+      lenis.current?.resize()
+      t.refresh()
+    }
     const y = t.start + (v / TOTAL) * (t.end - t.start)
     const duration = tripDuration(track.lv, v)
     freeUntil.current = performance.now() + duration * 1000 + 850
@@ -533,11 +515,7 @@ export default function App({ lang }: { lang: Lang }) {
           <div className="scrim" />
           <h2 id="h-oggi" className="kicker">{t.today}</h2>
           <ul className="ledger">
-            <li><strong>Technical Project Lead</strong> InvisionTech Group</li>
-            <li><strong>Full-stack developer</strong> Dental Comfortables</li>
-            <li><strong>Full-stack developer</strong> {t.and}</li>
-            <li><strong>Software analyst developer</strong> {t.tecneva}</li>
-            <li><strong>{t.master}</strong> {t.milanUni}</li>
+            {main.map(job => <li key={job.id}><strong>{job.role}</strong>{job.name}</li>)}
           </ul>
         </section>
 
@@ -568,50 +546,18 @@ export default function App({ lang }: { lang: Lang }) {
           </p>
         </section>
 
-        <section className="copy copy--trail" {...memory('diploma')}>
-          <div className="scrim" />
-          <p className="meta">2021</p>
-          <h2 className="heading">{t.diplomaTitle}</h2>
-          <p>{t.diploma}</p>
-        </section>
+        {main.map(job => (
+          <section key={job.id} className="copy copy--trail" {...memory(job.id)}>
+            <div className="scrim" />
+            <p className="meta">{job.date} · {job.role}</p>
+            <h2 className="heading">
+              {job.url ? <a href={job.url} target="_blank" rel="noreferrer">{job.name}<Arrow /></a> : job.name}
+            </h2>
+            <p>{job.text}</p>
+          </section>
+        ))}
 
-        <section className="copy copy--trail" {...memory('uni')}>
-          <div className="scrim" />
-          <p className="meta">2021–2025 · Ferrara</p>
-          <h2 className="heading">{t.uniTitle}</h2>
-          <p>{t.uni}</p>
-        </section>
-
-        <section className="copy copy--trail" {...memory('milano')}>
-          <div className="scrim" />
-          <p className="meta">2025 · {t.milan}</p>
-          <h2 className="heading">{t.milanTitle}</h2>
-          <p>{t.milanText}</p>
-        </section>
-
-        <section className="copy copy--trail copy--wide" {...memory('lavoro')}>
-          <div className="scrim" />
-          <p className="meta">2026</p>
-          <h2 className="heading">{t.realTitle}</h2>
-          <ul className="projects">
-            <li>
-              <h3><a href="https://comfortables.eu" target="_blank" rel="noreferrer">Comfortables</a></h3>
-              <p>{t.comfortables}</p>
-            </li>
-            <li>
-              <h3>ComfortLogistics</h3>
-              <p>{t.logistics}</p>
-            </li>
-            <li>
-              <h3>Dental Comfortables</h3>
-              <p>{t.dental}</p>
-            </li>
-            <li>
-              <h3><a href="https://visionecosystem.eu" target="_blank" rel="noreferrer">InvisionTech Group</a></h3>
-              <p>{t.invision}</p>
-            </li>
-          </ul>
-        </section>
+        <Album lang={lang} cards={archive} />
 
         <section className="copy copy--lead copy--finale" {...win('finale')}>
           <div className="scrim" />

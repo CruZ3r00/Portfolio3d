@@ -10,7 +10,8 @@ import { EDGE, LAND, clamp01, lerp, smooth, STATIONS } from './direct'
 import { footAt, legSolver } from './stride'
 import { fitHands, type Hands } from './hands'
 import { createGameGrip } from './grip'
-import { selectionAt, serviceAt, tramAt, type Play } from './play'
+import type { Catch } from './album'
+import { tramAt, type Play } from './play'
 
 export const AVATAR_URL = '/avatar/filippo.glb'
 const KID_MAP_URL = '/avatar/hoodie-kid.webp'
@@ -19,6 +20,7 @@ export const TV_URL = '/props/tv.glb'
 export const CHAIR_URL = '/props/chair.glb'
 
 export type Pose = {
+  catch?: Catch
   distance: number
   presenting: number
   discovery: number
@@ -203,15 +205,22 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     // The upper body follows the support side. At a stop, turn to the
     // miniature and lead the presentation with the eyes, then the open hand.
     const show = p.presenting
-    const diploma = p.distance === STATIONS.diploma
-    const cards = p.distance === STATIONS.uni
-    const milan = p.distance === STATIONS.milano
-    const selection = cards ? selectionAt(t) : null
-    const flick = selection ? Math.sin(Math.PI * selection.deal) : 0
-    const serve = p.distance === STATIONS.lavoro ? serviceAt(t).serve : 0
+    const milan = p.distance === STATIONS.atm
     const tram = milan ? tramAt(t).position : 0
-    const beat = selection ? 2 * selection.score - 1
-      : milan ? Math.sin(t * 1.6) : diploma ? Math.cos(t * Math.PI) : 2 * serve - 1
+    const beat = milan ? Math.sin(t * 1.6) : Math.cos(t * Math.PI)
+    const hang = p.catch?.weight ?? 0
+    const slip = p.catch?.slip ?? 0
+    const jolt = p.catch?.jolt ?? 0
+    const strain = p.catch?.strain ?? 0
+    const clutch = p.catch?.grip ?? 0
+    const drop = p.catch?.drop ?? 0
+    const suspended = p.catch?.idle
+    const heave = suspended?.pull ?? 0
+    const check = suspended?.look ?? 0
+    const swingBack = suspended?.swing ?? 0
+    const breath = suspended?.breath ?? 0
+    const shake = suspended?.shake ?? 0
+    const squeeze = suspended?.squeeze ?? 0
     const present = show * (0.78 + 0.19 * beat)
     const greet = pk * (0.5 + 0.5 * Math.sin(t * 1.26)) ** 6
     const sway = Math.sin(p.walkPhase) * A
@@ -220,7 +229,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const impactBend = smooth(LAND - 0.21, LAND + 0.1, p.distance) * (1 - smooth(LAND + 0.1, LAND + 0.61, p.distance))
     const push = smooth(0.22, 0.58, p.distance) * (1 - smooth(0.58, EDGE - 0.03, p.distance))
     const bend = 0.82 * impactBend + 0.38 * push
-    const free = fall - brace
+    const free = (fall - brace) * (1 - hang)
     const twist = free * (0.18 * drift + 0.09 * Math.sin(p.distance * 1.27)) + wind * 0.075 * Math.sin(t * 2.17)
     turn(B.hips, 0, -0.55 * twist, 0.08 * free * drift)
     turn(B.spine, -0.09 * p.discovery + 0.067 * offer + 0.35 * bend - 0.12 * fall, show * 0.23 * facing + twist + 0.05 * sway, -0.046 * sway)
@@ -233,6 +242,20 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       const shin = free * (0.91 + 0.51 * Math.sin(cycle - 0.53) + 0.24 * wind * Math.sin(flutter - 0.57))
       const ankle = free * (0.34 + 0.19 * Math.sin(cycle - 0.98) + 0.11 * wind * Math.sin(flutter - 1.13))
       turn(leg, -thigh - bend * 0.69 - 0.23 * brace, side * 0.14 * fall, side * free * (0.29 + 0.11 * Math.cos(cycle)))
+      // The heavy thigh follows the hips. Let shin and ankle trail in
+      // sequence instead of cycling both legs as though he were walking.
+      if (hang) {
+        const right = side < 0
+        const reach = right ? .49 * slip + .32 * heave : .37 * jolt + .22 * check
+        const pendulum = 2.43 * t + side * 1.23 + .28 * Math.sin(t * 1.71)
+        const scissor = .15 * Math.sin(pendulum) + .47 * side * swingBack
+        turn(leg, -hang * ((right ? .78 : .29) + reach + scissor + .26 * drop),
+          side * hang * (.065 + .12 * heave), side * hang * (.18 + .19 * slip + .13 * drop + .55 * scissor))
+        turn(knee, hang * ((right ? 1.21 : .54) + .18 * Math.sin(pendulum - .77) + .82 * reach
+          + (right ? .21 : -.12) * drop + .12 * jolt), 0)
+        turn(foot, hang * (.24 + .13 * Math.sin(pendulum - 1.37) - .16 * reach),
+          side * hang * .08, hang * .09 * Math.cos(pendulum - 1.7))
+      }
       turn(knee, shin + bend * 1.38 + 0.34 * brace, 0)
       turn(foot, ankle + 0.06 * brace, side * 0.11 * free, side * 0.09 * free * Math.cos(cycle - 1.2))
     }
@@ -252,6 +275,17 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     turn(B.kneeR, 1.2 * crouch + 0.93 * tuck, 0)
     turn(B.footL, 0.18 * tuck, 0)
     turn(B.footR, 0.3 * tuck, 0)
+
+    if (hang) {
+      // Wind up the pelvis in opposition to the loaded shoulder. Compress
+      // the ribs on the effort and extend again as his fingers peel away.
+      turn(B.hips, hang * (.06 * check - .11 * heave), hang * (.14 * heave - .7 * swingBack), -.42 * swingBack)
+      turn(B.spine, hang * (.13 + .15 * slip + .13 * check + .17 * heave),
+        hang * (-.1 + .5 * swingBack - .14 * drop), hang * (.11 + .045 * breath + .09 * heave))
+      turn(B.chest, hang * (-.13 - .046 * breath - .11 * drop + .065 * jolt),
+        hang * (-.15 - .23 * heave + .12 * check), hang * (.08 + .08 * strain - .12 * heave + shake))
+
+    }
 
     // Arms, as directions (x is his left): down from the bind A-pose, into the hoodie pocket,
     // then the right one held out to the visitor. The two-handed grip is solved last.
@@ -273,10 +307,10 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       aim(fore, hand, s * -0.2, -0.45, 0.87, pk * (1 - out))
       hand.scale.setScalar(Math.max(0.001, 1 - smooth(0.6, 0.95, pk * (1 - out)))) // inside the pocket
       if (s === facing && show > 0) {
-        const height = diploma ? 0.94 : milan ? 0.56 + 0.32 * tram : cards ? 0.47 - 1.2 * flick : 0.1 + 0.36 * serve
-        aim(arm, fore, s * (0.69 + 0.25 * serve), -0.76, 0.24 + 0.23 * flick, present)
+        const height = milan ? 0.56 + 0.32 * tram : 0.92
+        aim(arm, fore, s * 0.69, -0.76, 0.24, present)
         aim(fore, hand, s * 0.87, height + 0.22 * beat, 0.25 + 0.38 * tram, present)
-        turn(hand, (0.16 + 0.7 * flick) * present, s * (-0.3 - 0.44 * serve) * present, s * 0.24 * beat * present)
+        turn(hand, 0.16 * present, -s * 0.3 * present, s * 0.24 * beat * present)
       } else if (milan && show > 0) {
         aim(arm, fore, s * 0.32, -0.86, 0.25, show)
         aim(fore, hand, -s * 0.53, 0.3 + 0.11 * tram, 0.82, 0.86 * show)
@@ -290,6 +324,29 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       aim(arm, fore, s * 0.15, -0.8, -0.55, crouch * (1 - air))
       aim(arm, fore, s * 0.45, s > 0 ? 0.88 : 0.64, 0.15, tuck)
       aim(fore, hand, s * 0.3, 0.95, 0.1, tuck)
+      if (hang && s < 0) {
+        // Extend above the head. Bend the elbow under tension, straighten
+        // on the catch, then close the fingertips over the edge in sequence.
+        const flex = .075 + .064 * breath + .54 * heave + .14 * strain - .17 * jolt + shake
+        aim(arm, fore, -.19 + flex - .59 * slip - .42 * drop, 1 - .83 * slip - .48 * heave,
+          .045 - .23 * heave, hang)
+        aim(fore, hand, -.4 - flex + .57 * slip + .19 * drop, 1 - .49 * heave, .38 + .17 * heave, hang)
+        hand.scale.setScalar(1 + .14 * hang)
+        fore.getWorldQuaternion(pq)
+        tq.setFromEuler(te.set(.19 - .18 * strain + .075 * squeeze + shake,
+          -.19 + .18 * heave + .32 * drop, .74 + .12 * slip + .14 * strain - .3 * drop, 'YXZ'))
+          .premultiply(root.getWorldQuaternion(rq))
+        hand.quaternion.slerp(tq.premultiply(pq.invert()), hang)
+      } else if (hang) {
+        // The free hand searches for another hold and falls away late.
+        const trail = Math.sin(t * 2.42 - .83)
+        aim(arm, fore, .61 + .16 * trail - .39 * heave + .22 * drop,
+          -.8 + 1.37 * slip + .31 * jolt + 1.17 * heave + 1.21 * drop, .17 + .53 * heave, hang)
+        aim(fore, hand, .18 + .32 * trail - .42 * slip - .82 * heave + .24 * drop,
+          -.65 + 1.55 * slip + 1.55 * heave + 1.45 * drop, .6 - .32 * heave, hang)
+        turn(hand, hang * (-.14 - .19 * heave + .08 * breath), hang * (.26 + .26 * heave),
+          hang * (.22 * trail - .28 * slip))
+      }
     }
 
     // Compensate for the lean so his eyes stay on the glass. He follows the
@@ -299,12 +356,13 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       + sit * (-0.075 * steer - 0.15 * glance + 0.055 * reading * Math.sin(t * 2.4))
     const pitch = p.headPitch + p.hold * 0.72 - lean * 0.83
       + sit * (-0.12 + p.play.gaze + 0.18 * glance - 0.18 * cheer + 0.055 * impact)
-    const followCard = selection ? (selection.pick - 1.5) * 0.1 * selection.score : 0
-    const focus = yaw + 0.2 * free * drift + facing * show * (0.19 + 0.34 * beat + followCard + 0.13 * tram) + 0.13 * offer
-    const nod = pitch + 0.08 * greet - 0.24 * p.discovery - 0.16 * lift + 0.22 * bend + 0.075 * wind * Math.sin(3 * t) + 0.12 * flick * show
-      + show * ((diploma ? -0.19 : milan ? -0.13 : 0.04) + 0.055 * beat)
+    const focus = lerp(yaw + 0.2 * free * drift + facing * show * (0.19 + 0.34 * beat + 0.13 * tram) + 0.13 * offer,
+      -.38 + .22 * slip + .43 * check + .13 * heave + .095 * breath - .16 * strain, hang)
+    const nod = lerp(pitch + 0.08 * greet - 0.24 * p.discovery - 0.16 * lift + 0.22 * bend + 0.075 * wind * Math.sin(3 * t)
+      + show * ((milan ? -0.13 : -0.19) + 0.055 * beat), -.54 + .47 * slip + .2 * jolt + .88 * check - .21 * heave + .065 * breath - .17 * drop, hang)
     turn(B.neck, nod * 0.4, focus * 0.4)
-    turn(B.head, nod * 0.6, focus * 0.6, (0.095 * steer - 0.06 * cheer) * sit + 0.07 * greet - 0.047 * offer)
+    turn(B.head, nod * 0.6, focus * 0.6, (0.095 * steer - 0.06 * cheer) * sit + 0.07 * greet - 0.047 * offer
+      + hang * (.11 * check - .08 * strain - .55 * swingBack))
 
     // Age: smaller, bigger head, shorter legs; the green hoodie
     const legK = lerp(0.9, 1, g)
@@ -347,8 +405,8 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const curl = .19 * (1 - fall) + .08 * wind * Math.cos(t * 2.3) - .07 * p.discovery
     const fan = .62 * fall + .46 * p.discovery
     const tap = sit * (press + .31 * gather + .19 * impact)
-    hands?.right.pose(t, curl, fan, { grip: p.hold, trigger: tap + .79 * offer, offer })
-    hands?.left.pose(t + .35, curl, fan, { grip: p.hold, trigger: sit * (.44 * spring + .24 * steer) })
+    hands?.right.pose(t, curl, fan * (1 - clutch), { edge: clutch, squeeze: squeeze + .65 * strain, grip: p.hold, trigger: tap + .79 * offer, offer })
+    hands?.left.pose(t + .35, curl + .21 * clutch + .15 * check - .23 * heave, fan * (1 - .46 * clutch + .58 * heave), { grip: p.hold, trigger: sit * (.44 * spring + .24 * steer) })
     grip(p.play, sit, p.hold, hands)
     if (pad.visible) hands?.right.touch(pad.localToWorld(pa.set(-.033, -.035, -.023)), offer)
   }
@@ -361,7 +419,21 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     padLed.dispose()
     gamePad.led.dispose()
   }
-  return { root, mountHands, update, loadHoodie, dispose }
+  // Inside the curled knuckles, measured in the rig's wrist coordinates.
+  const palm = (out: THREE.Vector3) => B.handR.localToWorld(out.set(0, .084, -.021))
+
+  // Pin the posed palm, not the avatar origin. Unproject at its own depth
+  // so orbit, pointer parallax and changes in FOV can't break the contact.
+  function pinPalm(camera: THREE.Camera, hand: Catch, x: number, pivot: number) {
+    camera.updateMatrixWorld()
+    const depth = camera.position.distanceTo(pa.set(x, pivot, 0))
+    const scale = hand.height * depth * 2 / (camera.projectionMatrix.elements[5] * 2.04)
+    root.scale.setScalar(lerp(1, scale, hand.weight))
+    const z = palm(pa).project(camera).z
+    pb.set(2 * hand.x - 1, 1 - 2 * hand.y, z).unproject(camera)
+    root.position.addScaledVector(pb.sub(palm(pa)), hand.weight)
+  }
+  return { root, pinPalm, mountHands, update, loadHoodie, dispose }
 }
 
 /** A copy of the controller model (top +y, grips towards +z), with its own LED material so each copy can pulse. */

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { lerp, smooth } from './direct'
 
-type Gesture = { grip?: number; trigger?: number; call?: number; offer?: number }
+type Gesture = { edge?: number; squeeze?: number; grip?: number; trigger?: number; call?: number; offer?: number }
 
 export const HAND_URL = '/avatar/hand.glb'
 
@@ -67,7 +67,7 @@ function attachHand(source: THREE.Group, wrist: THREE.Object3D, mirror: boolean)
   const identity = new THREE.Quaternion()
 
   return {
-    pose(t: number, curl: number, spread: number, { grip = 0, trigger = 0, call = 0, offer = 0 }: Gesture = {}) {
+    pose(t: number, curl: number, spread: number, { edge = 0, squeeze = 0, grip = 0, trigger = 0, call = 0, offer = 0 }: Gesture = {}) {
       model.visible = wrist.scale.x > .001
       if (!model.visible) return
       const sign = smooth(.23, .95, call)
@@ -76,13 +76,17 @@ function attachHand(source: THREE.Group, wrist: THREE.Object3D, mirror: boolean)
         const flex = curl * (1 + .065 * i) + .032 * Math.sin(t * 2.2 - lag)
         const close = lerp(flex, i ? .68 + .033 * i : -.04 + .058 * trigger, grip)
         const fold = smooth(.08, .73, call + i * .026)
-        const bend = lerp(lerp(close, i ? .69 : .54, offer), i === 3 ? -.15 : 1.042, fold)
+        const foldIn = smooth(.05 + i * .1, .68 + i * .1, edge)
+        const baseBend = lerp(lerp(close, i ? .69 : .54, offer), i === 3 ? -.15 : 1.042, fold)
+        // Re-seat the outer fingers while the index and thumb stay hooked.
+        const tighten = .12 * squeeze - (i > 1 ? .29 : .04) * Math.sin(squeeze * Math.PI)
+        const bend = lerp(baseBend, .84 + i * .038 + tighten, foldIn)
         const fan = lerp((1.45 - i) * .092 * spread, i === 3 ? -.245 : (i - 1) * .088, sign)
         const reach = i === 0 ? grip : 0
         const wrap = Math.max(0, i - 1) * .156 * grip
         fingers[i](1.15 * bend, 1.31 * bend + .45 * reach, .82 * bend + .28 * reach, fan - .094 * reach + wrap)
       }
-      thumb(lerp(.19 + .15 * (grip + offer), .30, sign), lerp(.19, -.04, sign),
+      thumb(lerp(.19 + .15 * (grip + offer) + (.32 + .09 * squeeze) * edge, .30, sign), lerp(.19, -.04, sign),
         lerp(.12 + .22 * trigger, -.12 + .035 * Math.sin(t * 2.4), sign), lerp(-.18 + .12 * spread, .46, sign))
     },
     // The target comes from a button on the moving pad. Solve in the

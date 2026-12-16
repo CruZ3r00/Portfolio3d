@@ -1,11 +1,8 @@
 import { STATIONS, clamp01, smooth } from './direct.ts'
 
-// For reduced motion, choose readable poses rather than freezing a turn
-// edge-on or hiding the plate under the lid.
+// Freeze the tram with its doors open for the reduced motion still.
 export function stillAt(x: number) {
-  if (x === STATIONS.uni) return 0.6
-  if (x === STATIONS.lavoro) return 1.35
-  return 0
+  return x === STATIONS.atm ? 2.2 : 0
 }
 
 // One clock for the child, the controller, the CRT and its spill light.
@@ -63,23 +60,6 @@ export function playAt(seconds: number, reading = 0) {
 }
 
 export type Play = ReturnType<typeof playAt>
-
-// Presentation cues shared by the miniature mechanisms and the avatar.
-export function selectionAt(t: number) {
-  const step = t * 0.48 + 0.34
-  const phase = step % 1
-  const pick = [1, 3, 0, 2][Math.floor(step) % 4]
-  const score = smooth(0.32, 0.5, phase) * (1 - smooth(0.7, 0.94, phase))
-  const deal = smooth(0.49, 0.82, phase)
-  return { phase, pick, score, deal }
-}
-
-export function serviceAt(t: number) {
-  const cycle = (t + 1.3) % 5.4
-  const order = smooth(0, 1.34, cycle) * (1 - smooth(4.5, 5.25, cycle))
-  const serve = smooth(1.15, 2.26, cycle) * (1 - smooth(3.6, 4.52, cycle))
-  return { order, serve }
-}
 
 // Brake at each end of the little track. The doors only move after the
 // wheels have come to rest, and close before the return journey.
