@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { lerp, smooth, type V3 } from './direct'
+import { smooth } from './direct'
 import { Model, amber, brass, group, ice, ink, lamp, mint, porcelain, slate, steel } from './model'
 import type { Play } from './play'
 
@@ -83,45 +83,26 @@ export function buildTrail(parent: THREE.Group) {
 }
 
 // A perforated tower with two independent multi-blade impellers.
-export function workstation(parent: THREE.Group) {
-  const tower = group(parent, -0.736, 0, 0.025)
-  const m = new Model()
-  tower.rotation.y = -0.22
-  m.box(ink, [0.267, 0.55, 0.46], [0, 0.294, 0], 0.017)
-  m.box(slate, [0.254, 0.533, 0.017], [0, 0.291, 0.228], 0.008)
-  m.box(ink, [0.235, 0.459, 0.009], [0, 0.266, 0.238], 0.004)
-  for (const s of [-1, 1]) {
-    m.box(ink, [0.041, 0.024, 0.42], [0.094 * s, 0.012, 0])
-    m.box(steel, [0.024, 0.009, 0.012], [s * 0.025, 0.529, 0.239])
-    for (let i = 0; i < 17; i++) m.box(slate, [0.004, 0.008, 0.245], [s * 0.134, 0.12 + i * 0.019, 0])
-  }
-  m.box(mint, [0.027, 0.009, 0.012], [-0.085, 0.529, 0.239], 0, undefined, 1.5)
-  const fans = [0.153, 0.377].map((y, i) => {
-    const center: V3 = [0, y, 0.244]
-    const fan = group(tower, ...center)
-    const rotor = new Model()
-    for (let j = 0; j < 8; j++) {
-      const a = j * Math.PI / 4
-      rotor.oval('#486173', [0.049, 0.019, 0.007], [0.055 * Math.cos(a), 0.055 * Math.sin(a), 0], [0, 0, a + 0.53])
+// The desk computer, built by tools/pc/build_pc.py: glass side to the room, front to the chair.
+// The fans have their own nodes, turned about glTF z (front, rear) and y (radiator).
+export function computer(parent: THREE.Group, src: THREE.Object3D) {
+  const pc = src.clone(true)
+  pc.position.set(-0.75, 0, 0.03)
+  pc.rotation.y = 1.05
+  pc.scale.setScalar(1.1)
+  // The RGB spill inside the case, the only light the board gets under the desk.
+  const spill = new THREE.PointLight('#a9b8ff', 0.05, 0.75, 1)
+  spill.position.set(-0.04, 0.33, 0)
+  pc.add(spill)
+  pc.traverse(o => {
+    const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>
+    if (mesh.isMesh) {
+      mesh.receiveShadow = true
+      mesh.castShadow = !mesh.material.transparent
     }
-    rotor.oval(ink, [0.031, 0.031, 0.015], [0, 0, 0.002])
-    rotor.finish(fan)
-    m.ring(i ? ice : mint, 0.096, 0.006, center, [0, 0, 0], 1.24)
-    m.ring(steel, 0.036, 0.003, [0, y, 0.254], [0, 0, 0])
-    for (const side of [-1, 1]) m.bar(ink, [-0.076, y - side * 0.076, 0.26], [0.076, y + side * 0.076, 0.26], 0.004)
-    return fan
   })
-  m.finish(tower)
-  // Tension springs on both arms of the lamp.
-  const coils: V3[] = []
-  for (let i = 0; i <= 56; i++) {
-    const f = i / 56
-    coils.push([lerp(1.032, 1.165, f) + 0.012 * Math.sin(i * 1.571), lerp(0.855, 1.16, f), -0.04 + 0.012 * Math.cos(i * 1.571)])
-  }
-  m.cord(steel, coils, 0.003)
-  m.finish(parent)
-  return (time: number) => {
-    fans[0].rotation.z = -time * 3.2
-    fans[1].rotation.z = -time * 3.7
-  }
+  const fans = ['Front_Fan_1', 'Front_Fan_2', 'Front_Fan_3', 'Rear_Fan', 'Rad_Fan_1', 'Rad_Fan_2'].map(name => pc.getObjectByName(name)!)
+  for (const fan of fans) fan.traverse(o => { o.castShadow = false })
+  parent.add(pc)
+  return (time: number) => fans.forEach((fan, i) => { fan.rotation[i < 4 ? 'z' : 'y'] = time * (i < 4 ? -3.4 : 2.9) - i })
 }

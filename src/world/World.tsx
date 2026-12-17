@@ -8,7 +8,7 @@ import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, depthAt, direct, frameFor, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt } from './direct'
 import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
-import { AVATAR_URL, CHAIR_URL, PAD_URL, TV_URL, createAvatar } from './avatar'
+import { AVATAR_URL, CHAIR_URL, PAD_URL, PC_URL, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
 import { HAND_URL } from './hands'
 import { createRoad } from './road'
@@ -232,10 +232,12 @@ function CityModels({ stations }: { stations: ReturnType<typeof createStations> 
 }
 
 function WorldProps({ playing }: { playing: boolean }) {
+  // One URL per call: a list is cached under its own key, apart from the preloads, and would load twice.
   const pad = useGLTF(PAD_URL)
+  const pc = useGLTF(PC_URL)
   const road = useMemo(() => createRoad(), [])
   useEffect(() => () => road.dispose(), [road])
-  const stations = useMemo(() => createStations(pad.scene), [pad])
+  const stations = useMemo(() => createStations(pad.scene, pc.scene), [pad, pc])
   useEffect(() => () => stations.dispose(), [stations])
   // Spread the two miniatures over idle frames after the first scroll.
   useEffect(() => {
@@ -459,3 +461,4 @@ export default function World({ stage, onPlayer2, onReady, fallback }: { stage: 
 
 useGLTF.preload(AVATAR_URL)
 useGLTF.preload(PAD_URL)
+useGLTF.preload(PC_URL)

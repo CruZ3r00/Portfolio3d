@@ -9,3 +9,10 @@ Modello ottimizzato e compresso per il web.
 https://willitblender.dev/assets/1fda09d0-bcdd-4696-a555-aff3022443ea
 CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 Mesh ottimizzata per il web, rig adattato ai due polsi e animazioni personalizzate.
+
+PC Parts (PC Case, AIO Liquid Cooler, RAM Kit, NVMe SSD, SATA SSD) — vinish.dev
+https://vinish.dev/free-3d-models/pc-parts
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Assemblati in un unico PC (pc.glb) da tools/pc/build_pc.py: radiatore sotto il top,
+pompa sulla CPU e tubi rifatti, scheda madre, scheda video e cavi aggiunti,
+materiali riuniti in una palette, mesh semplificata e compressa per il web.

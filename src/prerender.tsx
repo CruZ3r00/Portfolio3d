@@ -1,7 +1,7 @@
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import App from './App'
 import { introScript } from './FilmLoader'
-import { AVATAR_URL, PAD_URL } from './world/avatar'
+import { AVATAR_URL, PAD_URL, PC_URL } from './world/avatar'
 import Info from './Info'
 import { PATHS, other, pickScript, type Lang, type Page } from './i18n'
 import { EMAIL, GITHUB, LINKEDIN } from './Navigation'
@@ -107,7 +107,7 @@ export function render(page: Page, lang: Lang) {
     <title>{title}</title>
     <script dangerouslySetInnerHTML={{ __html: pickScript(lang, PATHS[other(lang)][page]) }} />
     {!page && <script dangerouslySetInnerHTML={{ __html: introScript }} />}
-    {!page && [AVATAR_URL, PAD_URL].map(url =>
+    {!page && [AVATAR_URL, PAD_URL, PC_URL].map(url =>
       <link key={url} rel="preload" as="fetch" href={url} crossOrigin="anonymous" fetchPriority="low" />
     )}
     <meta name="description" content={description} />

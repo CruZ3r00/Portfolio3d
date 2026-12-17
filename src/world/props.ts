@@ -79,7 +79,7 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
   }
 }
 
-export function createStations(padSrc: THREE.Object3D) {
+export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
   const root = new THREE.Group()
   const trail = buildTrail(root)
   const mat = new Model()
@@ -120,8 +120,8 @@ export function createStations(padSrc: THREE.Object3D) {
   const desk = group(root, X_NOW + 0.42, 0, -1.25)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
   mat.finish(desk)
-  const updateStudio = studio(desk, padSrc)
-  const release = disposal(root, [padSrc])
+  const updateStudio = studio(desk, padSrc, pcSrc)
+  const release = disposal(root, [padSrc, pcSrc])
   return {
     root, tram, pole,
     prepareNext() {

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { padModel } from './avatar'
-import { workstation } from './room'
+import { lerp, type V3 } from './direct'
+import { computer } from './room'
 import { amber, brass, group, ice, ink, mint, Model, paint, panel, porcelain, slate, steel } from './model'
 
 // A code pane and its live preview, painted at monitor resolution.
@@ -107,10 +108,10 @@ function swivel(parent: THREE.Group) {
   return seat
 }
 
-export function studio(parent: THREE.Group, padSrc: THREE.Object3D) {
+export function studio(parent: THREE.Group, padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
   const m = new Model()
   const chair = swivel(parent)
-  const fans = workstation(parent)
+  const fans = computer(parent, pcSrc)
   m.box('#9b5938', [2.38, 0.072, 0.9], [0, 0.735, 0], 0.021)
   m.box('#cc8f59', [2.36, 0.018, 0.88], [0, 0.773, 0], 0.009)
   m.box(ink, [2.32, 0.04, 0.81], [0, 0.68, 0], 0.01)
@@ -165,6 +166,13 @@ export function studio(parent: THREE.Group, padSrc: THREE.Object3D) {
     m.bar(steel, [1.196, 1.248, -0.1 + s * 0.028], [0.96, 1.54, 0.075 + s * 0.028], 0.012)
   }
   m.oval(ink, [0.041, 0.041, 0.061], [1.196, 1.248, -0.1])
+  // Tension springs on both arms of the lamp.
+  const coils: V3[] = []
+  for (let i = 0; i <= 56; i++) {
+    const f = i / 56
+    coils.push([lerp(1.032, 1.165, f) + 0.012 * Math.sin(i * 1.571), lerp(0.855, 1.16, f), -0.04 + 0.012 * Math.cos(i * 1.571)])
+  }
+  m.cord(steel, coils, 0.003)
   m.finish(parent)
   const shade = group(parent, 0.96, 1.54, 0.075)
   m.cylinder(slate, 0.14, 0.166, [0, -0.066, 0], 0.056)

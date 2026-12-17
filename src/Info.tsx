@@ -153,7 +153,10 @@ function Services({ lang, t }: { lang: Lang; t: Copy }) {
           <a className="btn btn--primary" href={PATHS[lang].contatti}>{s.cta}</a>
         </div>
         <a className="sample" href={PATHS[lang]['']}>
-          <img src="/poster.jpg" width="1280" height="800" alt={s.alt} />
+          <picture>
+            <source srcSet="/poster.webp" type="image/webp" />
+            <img src="/poster.jpg" width="1280" height="800" alt={s.alt} />
+          </picture>
           <span>{s.sample} <Arrow /></span>
         </a>
       </div>

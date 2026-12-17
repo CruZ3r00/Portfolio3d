@@ -34,6 +34,8 @@ export default defineConfig({
         'index.html', 'servizi/index.html', 'lavori/index.html', 'contatti/index.html',
         'en/index.html', 'en/services/index.html', 'en/work/index.html', 'en/contact/index.html',
       ],
+      // n8ao declares no "sideEffects", so @react-three/postprocessing would ship its unused AO pass.
+      treeshake: { moduleSideEffects: [{ test: /[\\/]node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
       output: {
         // Keep Three.js cacheable separately from the lazy film and portraits.
         codeSplitting: {

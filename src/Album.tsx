@@ -11,9 +11,9 @@ const copy = {
   en: { title: 'More projects', next: 'Next', prev: 'Previous', stop: 'Pause', play: 'Resume', all: 'All work', end: 'Touchdown!' },
 }
 const number = (i: number) => String(i).padStart(2, '0')
-type Props = { lang: Lang; cards: ReturnType<typeof portfolio>['archive'] }
+type Props = { lang: Lang; cards: ReturnType<typeof portfolio>['archive']; load: boolean }
 
-export default function Album({ lang, cards }: Props) {
+export default function Album({ lang, cards, load }: Props) {
   const t = copy[lang]
   const root = useRef<HTMLElement>(null)
   const paper = useRef<(HTMLElement | null)[]>([])
@@ -162,7 +162,7 @@ export default function Album({ lang, cards }: Props) {
               <header><span>{'FM / ' + number(i + 1)}</span><span>{category}</span><span>{date}</span></header>
               <h3>{url ? <a href={url} target="_blank" rel="noreferrer" onFocus={() => setPaused(true)}>{title}<Arrow /></a> : title}</h3>
               <div className="sheet__art">
-                <img src={`/covers/${id}.webp`} width="760" height="760" alt="" fetchPriority="low" draggable="false" />
+                <img src={load ? `/covers/${id}.webp` : undefined} width="760" height="760" alt="" fetchPriority="low" draggable="false" />
               </div>
               <p>{text}</p>
             </div>

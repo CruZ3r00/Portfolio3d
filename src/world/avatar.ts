@@ -18,6 +18,7 @@ const KID_MAP_URL = '/avatar/hoodie-kid.webp'
 export const PAD_URL = '/props/controller.glb'
 export const TV_URL = '/props/tv.glb'
 export const CHAIR_URL = '/props/chair.glb'
+export const PC_URL = '/props/pc.glb'
 
 export type Pose = {
   catch?: Catch

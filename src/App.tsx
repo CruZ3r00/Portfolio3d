@@ -467,7 +467,9 @@ export default function App({ lang }: { lang: Lang }) {
       <FilmLoader lang={lang} done={ready || failed} />
       <div className="stage">
         <picture className="stage__poster">
+          <source media="(orientation: portrait)" srcSet="/poster-mobile.webp" type="image/webp" width="780" height="1688" />
           <source media="(orientation: portrait)" srcSet="/poster-mobile.jpg" width="780" height="1688" />
+          <source srcSet="/poster.webp" type="image/webp" />
           <img src="/poster.jpg" width="1280" height="800" fetchPriority="high" alt={t.poster} />
         </picture>
         {stage !== 'poster' && <Scene onError={() => { setReady(false); setFailed(true) }}>
@@ -557,7 +559,8 @@ export default function App({ lang }: { lang: Lang }) {
           </section>
         ))}
 
-        <Album lang={lang} cards={archive} />
+        {/* the covers wait for the first scroll: the album is far into the film */}
+        <Album lang={lang} cards={archive} load={stage === 'film' || stage === 'journey'} />
 
         <section className="copy copy--lead copy--finale" {...win('finale')}>
           <div className="scrim" />
