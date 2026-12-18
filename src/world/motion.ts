@@ -1,9 +1,45 @@
-import { TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
+import { ALBUM, PORTAL, STOP_AT, TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
 
 export type Hold = { a: number; b: number; pace: number }
 export const MAX_STRIDES = 2.45 // walk cycles per second
 export const MAX_SPEED = 1.5 // viewport heights per second
 const BUFFER = 0.75 // seconds of wheel input at the local speed limit
+
+const stop = (k: keyof typeof STOP_AT) => [STOP_AT[k][0] - 0.12, STOP_AT[k][1] + 0.14] as const
+export const W = {
+  hero: [0, 0.85],
+  oggi: [0.62, 1.5],
+  gioco: [2.95, 4.05],
+  codice: [4.38, 5.4],
+  onnipotente: [5.55, 6.95],
+  atm: stop('atm'),
+  invision: stop('invision'),
+  finale: [TOTAL - 0.85, TOTAL],
+} as const
+
+// Only bridge gaps between legible frames. Leave room to scroll freely
+// within each title and to operate the carousel while it is suspended.
+const readings = [
+  [0, W.hero[1] - .3],
+  [W.oggi[0] + .3, PORTAL.fill[0]],
+  [PORTAL.fill[1] + .14, PORTAL.open[0] - .14],
+  [W.gioco[0] + .4, W.gioco[1] - .3],
+  [W.codice[0] + .4, W.codice[1] - .3],
+  [W.onnipotente[0] + .45, W.onnipotente[1] - .3],
+  STOP_AT.atm, STOP_AT.invision,
+  [ALBUM.catch, ALBUM.release],
+  [W.finale[0] + .44, TOTAL],
+] as const
+
+export function readingTarget(v: number, direction: number) {
+  if (!direction) return
+  for (let i = 1; i < readings.length; i++) {
+    if (v <= readings[i - 1][1]) return
+    if (v >= readings[i][0]) continue
+    const [a, b] = readings[direction > 0 ? i : i - 1]
+    return a === 0 ? 0 : (a + b) / 2
+  }
+}
 
 // Feather the speed limits on the way into and out of each reading window.
 export function pacing(v: number, holds: Hold[], direction = 0) {

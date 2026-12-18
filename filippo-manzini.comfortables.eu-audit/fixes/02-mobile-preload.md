@@ -1,8 +1,8 @@
-# 03 · Preload dei modelli 3D solo su schermi grandi (esperimento)
+# 02 · Preload dei modelli 3D solo su schermi grandi (esperimento)
 
 ## Cosa succede oggi
 
-`src/prerender.tsx` (riga 110) mette nell'HTML della home tre preload: `filippo.glb`, `controller.glb` e `pc.glb`, circa 750 KB compressi. Hanno `fetchpriority="low"`, ma nella misura qui sotto partono insieme al poster e al JavaScript e si dividono la banda con loro.
+`src/prerender.tsx` (riga 118) mette nell'HTML della home tre preload: `filippo.glb`, `controller.glb` e `pc.glb`, circa 750 KB compressi. Hanno `fetchpriority="low"`, ma nella misura qui sotto partono insieme al poster e al JavaScript e si dividono la banda con loro.
 
 Misura sul sito live, telefono 412×823 con rete Slow 4G (1,6 Mbps, 150 ms) e CPU 4× più lenta:
 
@@ -19,7 +19,7 @@ Con la banda tutta per sé, il poster scaricherebbe in circa mezzo secondo.
 ## La modifica
 
 ```tsx
-// src/prerender.tsx, riga 110-111
+// src/prerender.tsx, riga 118-119
 {!page && [AVATAR_URL, PAD_URL, PC_URL].map(url =>
   <link key={url} rel="preload" as="fetch" href={url} crossOrigin="anonymous" fetchPriority="low"
     media="(min-width: 768px)" />

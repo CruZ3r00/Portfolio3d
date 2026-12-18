@@ -1,4 +1,4 @@
-# 02 · Profili esterni e testi
+# 01 · Profili esterni e testi
 
 Le voci con **DA CONFERMARE** contengono fatti che non posso verificare da qui: vanno decise da te prima di pubblicarle.
 
@@ -33,34 +33,39 @@ Il link a LinkedIn non si perde: GitHub ha i campi "Social accounts" sotto il We
 
 Su LinkedIn: metti il sito nelle Informazioni di contatto e nella sezione In primo piano.
 
-## 4. Pagina Servizi: rispondere sul sito, non nel post
+## 4. Pagina Servizi
 
-Oggi `/servizi/` chiude con: "Su LinkedIn racconterò come nasce ogni progetto, dalle prime scelte al prodotto finito. Il prezzo lo svelerò alla fine del post."
+Le nove FAQ sono online in italiano e in inglese e rispondono a quasi tutto. Restano due cose.
 
-Chi arriva da Google per "quanto costa un sito vetrina" cerca la risposta in quella pagina. La frase lo manda altrove senza dargliela. Il post su LinkedIn va benissimo come racconto, ma il prezzo (anche solo "a partire da") e i tempi devono stare anche qui.
+### 4a. La frase che rimanda il prezzo (pronta)
 
-Struttura da aggiungere sotto ciascun servizio in `src/services.ts`, in italiano e in inglese. I valori tra parentesi quadre sono tutti **DA CONFERMARE**:
+`/servizi/` dice due cose diverse: in "Metodo" il prezzo si scopre alla fine di un post su LinkedIn, nelle FAQ si concorda prima di iniziare. Basta togliere l'ultima frase. Il racconto su LinkedIn resta.
 
-```
-Sito vetrina
-Incluso: [numero di pagine, testi, modulo contatti, …].
-Tempi: [x] settimane dal materiale pronto.
-Prezzo: da [€ …].
-Dopo la pubblicazione: [hosting e dominio a nome tuo? manutenzione?]
+`src/Info.tsx`, riga 32:
 
-Portfolio
-Incluso: [ … ]. Tempi: [ … ]. Prezzo: da [€ … ]. Esempio: questo sito (link "Esplora il mio portfolio 3D", già presente).
-
-E-commerce
-Incluso: [catalogo, carrello, Stripe, collegamento al gestionale]. Tempi: [ … ]. Prezzo: da [€ … ].
+```tsx
+diary: (link: ReactNode) => <>Su {link} racconterò come nasce ogni progetto, dalle prime scelte al prodotto finito.</>,
 ```
 
-## 5. Etichetta del menu "Il film"
+`src/Info.tsx`, riga 63:
 
-`src/Navigation.tsx`, riga 10 e 15: la voce che porta alla home si chiama "Il film" / "The film". Per Google e per chi usa uno screen reader non dice che è la home.
+```tsx
+diary: link => <>On {link} I will share how each project comes together, from the first choices to the finished product.</>,
+```
 
-Proposta: `''`: **'Il mio percorso'** / **'My story'** (oppure "Home"). Il racconto a scroll resta lo stesso.
+### 4b. Le risposte che mancano (DA CONFERMARE)
 
-## 6. comfortables.eu
+In `src/services.ts`, array `questions`, in italiano e in inglese. I valori tra parentesi quadre li decidi tu:
 
-**DA CONFERMARE**: se puoi, un credito nel footer di comfortables.eu ("Sviluppato da Filippo Manzini" con link al sito). È il link in entrata più rilevante che hai a disposizione.
+```
+Quanto costa un sito?            → aggiungere: "Un sito vetrina parte da [€ …], un portfolio da [€ …], un e-commerce da [€ …]."
+Quanto tempo ci vuole?           → aggiungere: "Di solito servono [x] settimane da quando ho i materiali."
+Dominio e hosting sono inclusi?  → [sì/no, a nome di chi, costo all'anno]
+Cosa succede dopo la pubblicazione? → [correzioni incluse per quanto, manutenzione, chi aggiorna i testi]
+```
+
+Un riferimento per il prezzo: [GOonNET a Milano](https://www.reteimprese.it/224160) pubblica "sito vetrina da 1.500 euro, sito aziendale o per ristoranti da 2.500 euro, e-commerce da 4.500 euro". È un solo concorrente, non una media di mercato.
+
+### 4c. Zona di Mantova (DA CONFERMARE)
+
+L'ultima FAQ ("Lavori solo con clienti di Milano?") è il posto giusto per nominarla, se è vero che puoi incontrare clienti lì: "Lavoro da Milano e da San Benedetto Po, in provincia di Mantova, per clienti in tutta Italia…".

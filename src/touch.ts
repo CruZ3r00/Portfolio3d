@@ -16,6 +16,7 @@ export function touchMotion() {
 
   return {
     cancel,
+    get dragging() { return down },
     start(time: number) {
       cancel()
       down = true

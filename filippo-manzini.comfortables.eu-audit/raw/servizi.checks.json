@@ -1,8 +1,8 @@
 {
   "url": "https://filippo-manzini.comfortables.eu/servizi/",
-  "source": "file",
-  "status_code": null,
-  "headers_available": false,
+  "source": "url",
+  "status_code": 200,
+  "headers_available": true,
   "facts": {
     "title": "Realizzazione siti web a Milano | Filippo Manzini",
     "title_length": 49,
@@ -25,7 +25,7 @@
     "lang": "it",
     "has_doctype": true,
     "meta_charset": "utf-8",
-    "header_charset": null,
+    "header_charset": "utf-8",
     "has_viewport": true,
     "images": {
       "total": 1,
@@ -50,9 +50,9 @@
       "length": 48,
       "query_params": []
     },
-    "html_bytes": 10925,
+    "html_bytes": 13482,
     "dom": {
-      "nodes": 114,
+      "nodes": 144,
       "max_depth": 10,
       "max_children": 37,
       "widest_element": "head"
@@ -73,22 +73,13 @@
     },
     "jsonld_blocks": 1,
     "jsonld_invalid": 0,
-    "word_count": 236,
+    "word_count": 581,
     "words_measured": true,
     "title_relevance": 0.83,
-    "description_relevance": 0.81
+    "description_relevance": 0.88
   },
   "findings": [],
-  "not_checked": [
-    {
-      "id": "noindex-header",
-      "reason": "no response headers were supplied"
-    },
-    {
-      "id": "charset-mismatch",
-      "reason": "no response headers were supplied"
-    }
-  ],
+  "not_checked": [],
   "thresholds": {
     "title_min_chars": 30,
     "title_max_chars": 60,
@@ -110,6 +101,6 @@
     "Medium": 0,
     "Low": 0,
     "total": 0,
-    "checks_run": 47
+    "checks_run": 49
   }
 }

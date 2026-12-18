@@ -1,8 +1,8 @@
 // Self-check for the director. Run: node src/world/direct.check.ts
 import assert from 'node:assert/strict'
 import { footAt } from './stride.ts'
-import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta } from './motion.ts'
-import { TREAD, walkPhaseAt, captionAt, laneAt } from './direct.ts'
+import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, readingTarget, tripDuration, wheelDelta } from './motion.ts'
+import { TREAD, TOUCHDOWN, compressionAt, landingPhase, walkWeight, walkPhaseAt, captionAt, laneAt } from './direct.ts'
 import { TOTAL, X_NOW, SEG, PORTAL, ALBUM, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, airAt, depthAt, bendAt, rollAt, landingX, EDGE, LAND, frameFor, restV, strideAt } from './direct.ts'
 
 assert.equal(cruise(0), 0)
@@ -14,6 +14,33 @@ const { atm, invision } = STATIONS
 assert.ok(walkV(atm) < walkV(invision) && walkV(invision) < walkV(ALBUM.x) && walkV(ALBUM.x) < walkV(X_NOW))
 assert.equal(walkX(ALBUM.release), ALBUM.x)
 assert.equal(walkX(ALBUM.open), ALBUM.x)
+
+// Each gap has a single readable destination in either direction. The
+// reverse of the card is part of the fall, never a reading stop.
+for (const v of [.7, 1.6, 2.7, 4.2, 5.5, 7, 8.5, 10, ALBUM.cover, ALBUM.end, TOUCHDOWN[0], 13.4]) {
+  const forward = readingTarget(v, 1)!
+  const backward = readingTarget(v, -1)!
+  assert.ok(backward < v && forward > v)
+  assert.equal(readingTarget(forward, 1), undefined)
+  assert.equal(readingTarget(backward, -1), undefined)
+  if (v > ALBUM.release) {
+    assert.ok(forward > SEG.close[0] + .6)
+    assert.equal(backward, (ALBUM.catch + ALBUM.release) / 2)
+  }
+}
+for (const v of [0, 1, PORTAL.cut, 3.5, 4.9, 6.3, 7.81, 9.31, ALBUM.catch, ALBUM.release, TOTAL]) {
+  for (const dir of [-1, 1]) assert.equal(readingTarget(v, dir), undefined)
+}
+assert.equal(readingTarget(8.5, 0), undefined)
+assert.equal(walkX(TOUCHDOWN[0]), LAND)
+assert.equal(walkX(TOUCHDOWN[1]), LAND)
+assert.equal(compressionAt(.28), 1)
+for (let v = ALBUM.open; v < SEG.close[0]; v += .001) {
+  const x = walkX(v)
+  if (v <= TOUCHDOWN[1]) assert.equal(walkWeight(x), 0)
+  if (compressionAt(landingPhase(v)) > 0) assert.equal(x, LAND)
+  if (v > TOUCHDOWN[1]) assert.ok(walkWeight(x) > 0)
+}
 
 // The playhead chases the scroll but never walks him faster than the cap, both ways, and still gets there.
 for (const [from, to] of [[SEG.peak[0], SEG.close[1]], [SEG.close[1], SEG.peak[0]]]) {

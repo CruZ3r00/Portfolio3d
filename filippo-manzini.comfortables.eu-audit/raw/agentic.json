@@ -1,7 +1,7 @@
 {
   "url": "https://filippo-manzini.comfortables.eu/",
   "site_root": "https://filippo-manzini.comfortables.eu",
-  "checked_at": "2026-12-18T08:13:45+00:00",
+  "checked_at": "2026-12-18T14:20:38+00:00",
   "facts_checked_on": "2026-09-23",
   "checks": [
     {
@@ -133,7 +133,7 @@
       "status": "pass",
       "standard": "HTTP semantics (RFC 9110); Google soft-404 guidance",
       "evidence": {
-        "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-b4bef6ae",
+        "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-3a7906c9",
         "status": 404,
         "content_type": "text/html; charset=utf-8",
         "catch_all_200": false
@@ -510,7 +510,7 @@
       }
     },
     "not_found": {
-      "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-b4bef6ae",
+      "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-3a7906c9",
       "status": 404,
       "content_type": "text/html; charset=utf-8",
       "catch_all_200": false

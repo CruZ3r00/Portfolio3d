@@ -14,9 +14,9 @@
       "content_quality",
       "transport_check",
       "agentic_check",
+      "agent_ux_check",
       "keyword_discover",
       "preload_check",
-      "capture_screenshot",
       "Playwright + Chrome (lab, throttled)",
       "curl",
       "GitHub public API",
@@ -32,62 +32,44 @@
       "Common Crawl web graph"
     ],
     "previous_audit": {
-      "date": "2026-12-15",
-      "health_score": 77
-    }
+      "date": "2026-12-18 (mattina)",
+      "health_score": 82
+    },
+    "deployed_commit": "911d976"
   },
   "summary": {
-    "health_score": 82,
+    "health_score": 85,
     "business_type": "Portfolio di sviluppatore freelance (brand personale, servizi a Milano)",
     "top_findings": [
-      "Il sito non compare in nessuna delle 6 ricerche di verifica, nemmeno per il proprio dominio; indicizzazione non verificabile senza Search Console",
-      "GitHub punta ancora a un URL LinkedIn diverso da quello dello schema e contraddice il sito su titolo di studio e datore di lavoro",
-      "La config nginx corretta è nel repo ma non sul server: /index.html risponde 200, 404 di default, versione di nginx nell'header",
-      "Servizi non dice prezzo, tempi né cosa è incluso; la frase \"Il prezzo lo svelerò alla fine del post\" rimanda la risposta a LinkedIn"
+      "Il sito non compare in nessuna delle 6 ricerche di verifica (né in 4 nuove di categoria); indicizzazione non verificabile senza Search Console",
+      "GitHub non linka il sito, punta a un URL LinkedIn diverso da quello dello schema e dice \"MSc\" invece di magistrale in corso",
+      "Servizi ora risponde a nove domande ma non dà nessuna cifra, e la frase \"Il prezzo lo svelerò alla fine del post\" contraddice la FAQ sul preventivo",
+      "Nessun sito vetrina o e-commerce consegnato a un cliente come prova"
     ],
     "quick_wins": [
       "Verificare il sito in Search Console, inviare la sitemap e chiedere l'indicizzazione delle 8 URL",
       "GitHub: Website verso il sito, bio e Company allineate; un solo URL LinkedIn ovunque",
-      "Copiare sul server la config nginx del repo e ricaricare nginx",
-      "Rinominare la voce di menu \"Il film\" in \"Il mio percorso\" / \"My story\""
+      "Togliere la frase sul prezzo svelato nel post (src/Info.tsx, righe 32 e 63)"
     ]
   },
   "categories": [
     {
       "name": "Technical SEO",
-      "score": 90,
+      "score": 96,
       "weight": 22,
       "what_works": [
+        "301 da ogni index.html e dalle URL senza slash",
+        "404 vera con pagina propria, noindex, in due lingue",
+        "Header Server senza versione",
         "HTTP→HTTPS in un salto",
-        "HTTP/2 e TLS 1.3",
         "HSTS e header di sicurezza",
         "Prerender di tutte le 8 pagine",
-        "Canonical self ovunque",
-        "Hreflang reciproci con x-default",
-        "Sitemap con 24 alternative hreflang",
-        "favicon.ico ora 200",
-        "gzip anche sui GLB",
-        "Cache corretta per HTML, asset e modelli"
+        "Canonical self e hreflang reciproci ovunque",
+        "Googlebot resta su 8 pagine su 8, anche senza WebGL",
+        "Sitemap identica al crawl",
+        "gzip anche sui GLB"
       ],
       "findings": [
-        {
-          "title": "Config nginx del repo non applicata sul server",
-          "severity": "Medium",
-          "description": "/index.html e /en/services/index.html rispondono 200 (copie); 404 di default di nginx (162 B); header Server: nginx/1.24.0 (Ubuntu). La config in deploy/nginx/ ha già le correzioni.",
-          "recommendation": "Copiare la config in /etc/nginx/sites-available/, nginx -t, reload (fixes/01-nginx-deploy.md)",
-          "effort": "Low",
-          "surface": "Hosting/DNS",
-          "verify_check": "/index.html risponde 301; URL inesistente 404 da 1656 B; header Server senza versione"
-        },
-        {
-          "title": "/404.html raggiungibile direttamente con 200",
-          "severity": "Low",
-          "description": "La pagina ha noindex, quindi nessun danno all'indice",
-          "recommendation": "Si risolve con la stessa config (location internal)",
-          "effort": "Low",
-          "surface": "Hosting/DNS",
-          "verify_check": "/404.html risponde 404"
-        },
         {
           "title": "Nessuna CSP; HSTS senza includeSubDomains",
           "severity": "Low",
@@ -110,21 +92,21 @@
     },
     {
       "name": "Content Quality",
-      "score": 66,
+      "score": 72,
       "weight": 23,
       "what_works": [
-        "Testi in prima persona con nomi, date e tecnologie reali (qualità 76-92/100)",
+        "Nove FAQ su /servizi/ e /en/services/ con risposte dirette (581 e 684 parole, erano 236 e 277)",
+        "Testi in prima persona con nomi, date e tecnologie reali",
         "Nessun riempitivo né schema tipico dell'AI",
-        "Versione inglese completa",
-        "Link al portfolio 3D come prova del servizio Portfolio"
+        "Versione inglese completa"
       ],
       "findings": [
         {
-          "title": "Servizi non risponde su prezzo, tempi e inclusioni",
+          "title": "Nessuna cifra su prezzo e tempi",
           "severity": "High",
-          "description": "/servizi/ (236 parole) e /en/services/ non dicono prezzo, tempi, cosa è incluso né cosa succede dopo. \"Il prezzo lo svelerò alla fine del post\" rimanda a LinkedIn.",
-          "recommendation": "Per ogni servizio: incluso, tempi, prezzo da, dopo la pubblicazione (valori DA CONFERMARE, fixes/02-copy-and-offsite.md §4)",
-          "effort": "Medium",
+          "description": "Le FAQ \"Quanto costa un sito?\" e \"Quanto tempo ci vuole?\" spiegano da cosa dipende ma non danno un ordine di grandezza. GOonNET a Milano pubblica prezzi di partenza per vetrina, ristorante ed e-commerce.",
+          "recommendation": "Aggiungere \"a partire da\" e una durata tipica (DA CONFERMARE, fixes/01-copy-and-offsite.md §4b)",
+          "effort": "Low",
           "surface": "Codebase/CMS",
           "verify_check": "Impressioni per query con costo/prezzo entro 60 giorni"
         },
@@ -138,6 +120,24 @@
           "verify_check": "Ogni servizio linka un esempio"
         },
         {
+          "title": "Il testo si contraddice sul prezzo",
+          "severity": "Medium",
+          "description": "Metodo: \"Il prezzo lo svelerò alla fine del post\". FAQ: \"concordiamo il preventivo prima di iniziare\".",
+          "recommendation": "Togliere la frase in src/Info.tsx, righe 32 e 63",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "La frase non compare più in /servizi/ e /en/services/"
+        },
+        {
+          "title": "Mancano dominio, hosting e dopo la pubblicazione",
+          "severity": "Medium",
+          "description": "Domande tipiche di chi compra, senza risposta sul sito",
+          "recommendation": "Due FAQ in più (DA CONFERMARE)",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Le FAQ diventano undici in entrambe le lingue"
+        },
+        {
           "title": "Nessuna pagina per progetto",
           "severity": "Medium",
           "description": "I 6 progetti stanno in un'unica pagina",
@@ -147,13 +147,13 @@
           "verify_check": "Nuove URL indicizzate con impressioni proprie"
         },
         {
-          "title": "Contatti sottile",
-          "severity": "Low",
-          "description": "42 parole (EN 47)",
-          "recommendation": "Una riga su tempi di risposta e cosa scrivere",
+          "title": "Contatti breve",
+          "severity": "Info",
+          "description": "42 parole (EN 47): per una pagina di contatti va bene",
+          "recommendation": "Facoltativo: una riga sui tempi di risposta",
           "effort": "Low",
           "surface": "Codebase/CMS",
-          "verify_check": "page_checks senza thin-content"
+          "verify_check": "Nessuna"
         }
       ]
     },
@@ -171,31 +171,32 @@
         {
           "title": "Voce di menu \"Il film\"",
           "severity": "Low",
-          "description": "Il link alla home si chiama \"Il film\" / \"The film\" in src/Navigation.tsx",
-          "recommendation": "\"Il mio percorso\" / \"My story\" oppure \"Home\"",
+          "description": "Il link alla home si chiama \"Il film\" / \"The film\"",
+          "recommendation": "Facoltativo: un'etichetta che dica che è la home",
           "effort": "Low",
           "surface": "Codebase/CMS",
-          "verify_check": "Il menu legge la nuova etichetta in entrambe le lingue"
+          "verify_check": "Il menu legge la nuova etichetta"
         },
         {
-          "title": "Coppie IT/EN con le stesse parole nel title",
+          "title": "Domande delle FAQ senza titolo",
           "severity": "Info",
-          "description": "\"filippo manzini\" e \"san benedetto po\" in due title ciascuna",
-          "recommendation": "Nessuna azione: sono alternative hreflang",
+          "description": "Le domande sono in <summary>, non in <h3>: leggibili comunque",
+          "recommendation": "Nessuna azione necessaria",
           "effort": "Low",
           "surface": "Codebase/CMS",
-          "verify_check": "Search Console non segnala duplicati"
+          "verify_check": "Nessuna"
         }
       ]
     },
     {
       "name": "Schema / Structured Data",
-      "score": 90,
+      "score": 92,
       "weight": 10,
       "what_works": [
-        "Grafo collegato con @id in IT e EN",
-        "ProfilePage, Service, CollectionPage con ItemList dei 6 progetti, ContactPage",
-        "Person con telefono, email, indirizzo, università, datore di lavoro"
+        "Grafo collegato con @id in IT e EN, valido su 8 pagine",
+        "worksFor con entrambe le aziende: InvisionTech Group e Tecneva S.r.l.",
+        "ProfilePage, 3 Service, CollectionPage con ItemList dei 6 progetti, ContactPage",
+        "FAQ senza FAQPage: corretto, Google ha ritirato quei risultati il 7 maggio 2026"
       ],
       "findings": [
         {
@@ -223,51 +224,61 @@
       "score": 84,
       "weight": 10,
       "what_works": [
-        "Poster LCP in WebP (53 KB desktop, 61 KB mobile) con fetchpriority high",
-        "LCP desktop 0,54 s in laboratorio",
-        "Copertine caricate solo al primo scroll",
-        "Nessun doppio download dei GLB",
-        "Three.js caricato dopo il poster"
+        "LCP sotto 1,4 s su tutte le pagine anche su telefono lento",
+        "CLS massimo 0,016",
+        "Risposta a un tocco 24-40 ms a pagina ferma",
+        "Servizi pesa 0,27 MB",
+        "Poster in WebP con priorità alta"
       ],
       "findings": [
         {
           "title": "Preload GLB in concorrenza con poster e JavaScript su rete lenta",
           "severity": "Medium",
-          "description": "Telefono su Slow 4G: poster-mobile.webp (61 KB) arriva a 2,7 s e preload-helper.js a 3,5 s mentre scaricano 750 KB di GLB",
-          "recommendation": "Esperimento: media=\"(min-width: 768px)\" sui preload (fixes/03-mobile-preload.md)",
+          "description": "Home su telefono lento: poster-mobile.webp (61 KB) arriva a 2,6 s e React a 3,5 s mentre scaricano 750 KB di GLB",
+          "recommendation": "Esperimento: media=\"(min-width: 768px)\" sui preload (fixes/02-mobile-preload.md)",
           "effort": "Low",
           "surface": "Codebase/CMS",
-          "verify_check": "LCP mobile PageSpeed sotto 2,5 s; scena su 4G veloce non più di 0,5 s dopo"
+          "verify_check": "Poster sotto 1,5 s nello stesso scenario; scena su 4G veloce non più di 0,5 s dopo"
+        },
+        {
+          "title": "Thread bloccato 783 ms sulla home",
+          "severity": "Low",
+          "description": "Solo con CPU 4 volte più lenta, mentre si prepara la scena 3D. Causa esatta non analizzata.",
+          "recommendation": "Da guardare solo se PageSpeed mobile segnala TBT o INP alti",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "TBT mobile PageSpeed sotto 200 ms"
+        },
+        {
+          "title": "Lavori e Contatti pesano 1,18 MB",
+          "severity": "Low",
+          "description": "Quasi tutto per il personaggio 3D, caricato dopo il testo",
+          "recommendation": "Nessuna azione urgente",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Nessuna"
         },
         {
           "title": "Nessun dato reale né Lighthouse",
           "severity": "Info",
-          "description": "PageSpeed senza chiave ha la quota esaurita; CrUX non ha dati per un sito con poco traffico",
+          "description": "PageSpeed senza chiave ha la quota esaurita; nessun dato CrUX",
           "recommendation": "Chiave API Google e test mobile",
           "effort": "Low",
           "surface": "Off-Site Accounts",
           "verify_check": "Report PageSpeed mobile disponibile"
-        },
-        {
-          "title": "Nessuna speculation rule",
-          "severity": "Low",
-          "description": "preload_check: punteggio 75",
-          "recommendation": "Facoltativo: prefetch delle pagine secondarie",
-          "effort": "Low",
-          "surface": "Codebase/CMS",
-          "verify_check": "preload_check con speculation rules"
         }
       ]
     },
     {
       "name": "AI Search Readiness",
-      "score": 72,
+      "score": 74,
       "weight": 10,
       "what_works": [
         "robots.txt permette tutti i crawler AI",
         "llms.txt in italiano e inglese",
-        "352 parole leggibili senza JavaScript",
-        "404 vere, nessun catch-all"
+        "Testi leggibili senza JavaScript, FAQ comprese",
+        "Accessibilità per agenti 100/100 su home, Servizi e Contatti",
+        "404 vere"
       ],
       "findings": [
         {
@@ -282,8 +293,8 @@
         {
           "title": "Fatti contraddittori tra GitHub e sito",
           "severity": "Medium",
-          "description": "GitHub: \"MSc Informatica\", Company TECNEVA S.r.l.; sito: magistrale in corso, worksFor InvisionTech Group",
-          "recommendation": "Allineare bio e Company (DA CONFERMARE)",
+          "description": "GitHub: \"MSc Informatica\" e solo TECNEVA; sito: magistrale in corso, InvisionTech e Tecneva",
+          "recommendation": "Bio e Company come in fixes/01-copy-and-offsite.md §2",
           "effort": "Low",
           "surface": "Off-Site Accounts",
           "verify_check": "API GitHub coerente con lo schema"
@@ -381,7 +392,7 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
         "recommended_action": "Ottimizzare URL esistente",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
@@ -395,7 +406,7 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
         "recommended_action": "Cosa è incluso, tempi, un esempio",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
@@ -409,9 +420,9 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
-        "recommended_action": "Prezzo a partire da sulla pagina",
+        "recommended_action": "Aggiungere una cifra alla FAQ esistente",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
       },
       {
@@ -439,7 +450,7 @@
         "current_position": null,
         "current_ranking": "Not checked",
         "serp_features": [],
-        "recommended_action": "Aggiungere un esempio",
+        "recommended_action": "FAQ già online: aggiungere un esempio",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
       },
       {
@@ -451,7 +462,7 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
         "recommended_action": "Sezione dedicata (Comfortables)",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
@@ -465,7 +476,7 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
         "recommended_action": "Sezione dedicata (Dental Comfortables)",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
@@ -507,9 +518,9 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
-        "recommended_action": "Nominare la zona di Mantova",
+        "recommended_action": "Nominare la zona nell'ultima FAQ (DA CONFERMARE)",
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/"
       },
       {
@@ -521,7 +532,7 @@
         "search_volume": null,
         "difficulty_score": null,
         "current_position": null,
-        "current_ranking": "Not checked",
+        "current_ranking": "Not in top 10 (WebSearch)",
         "serp_features": [],
         "recommended_action": "Indirizzo già nel title di Contatti",
         "target_url": "https://filippo-manzini.comfortables.eu/contatti/"
@@ -606,7 +617,7 @@
         "serp_format": "Direct answer block"
       },
       {
-        "question": "Dominio e codice restano miei?",
+        "question": "Dominio e hosting sono inclusi?",
         "source_type": "inferred_question",
         "intent": "Commercial",
         "funnel_stage": "BOFU",
@@ -630,16 +641,34 @@
         "funnel_stage": "MOFU",
         "answered_on_site": false,
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/",
-        "serp_format": "Comparison table"
+        "serp_format": "Direct answer block"
       },
       {
-        "question": "Come si svolge il lavoro?",
+        "question": "Che tipo di sito mi serve?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": true,
+        "target_url": "https://filippo-manzini.comfortables.eu/servizi/",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Cosa serve per cominciare?",
         "source_type": "inferred_question",
         "intent": "Commercial",
         "funnel_stage": "MOFU",
         "answered_on_site": true,
         "target_url": "https://filippo-manzini.comfortables.eu/servizi/",
-        "serp_format": "How-to steps"
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Posso vedere il sito prima che vada online?",
+        "source_type": "inferred_question",
+        "intent": "Commercial",
+        "funnel_stage": "BOFU",
+        "answered_on_site": true,
+        "target_url": "https://filippo-manzini.comfortables.eu/servizi/",
+        "serp_format": "Direct answer block"
       },
       {
         "question": "Si può collegare l'e-commerce al gestionale?",
@@ -651,7 +680,16 @@
         "serp_format": "Direct answer block"
       },
       {
-        "question": "Hai un esempio di portfolio 3D?",
+        "question": "Il sito può essere in più lingue?",
+        "source_type": "inferred_question",
+        "intent": "Commercial",
+        "funnel_stage": "MOFU",
+        "answered_on_site": true,
+        "target_url": "https://filippo-manzini.comfortables.eu/servizi/",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Posso avere scene 3D?",
         "source_type": "inferred_question",
         "intent": "Commercial",
         "funnel_stage": "BOFU",
@@ -662,11 +700,11 @@
     ]
   },
   "competitor_comparison": {
-    "selection_method": "Risultati WebSearch per 2 ricerche di categoria e 1 di caso d'uso",
+    "selection_method": "Risultati WebSearch per 6 ricerche di categoria; GOonNET verificato aprendo la pagina",
     "competitors": [
+      "reteimprese.it/224160 (GOonNET, Milano)",
       "agencies.semrush.com (directory)",
-      "it.fiverr.com (gig Three.js e WordPress)",
-      "malt.com / twine.net (profili freelance)"
+      "it.fiverr.com (gig Three.js e WordPress)"
     ],
     "dimensions": [
       {
@@ -677,8 +715,8 @@
       },
       {
         "dimension": "Prezzi e tempi",
-        "your_site": "Non indicati",
-        "competitors": "Indicati sui marketplace",
+        "your_site": "Spiega da cosa dipendono, nessuna cifra",
+        "competitors": "GOonNET: vetrina da 1.500 €, ristorante da 2.500 €, e-commerce da 4.500 €",
         "winner": "Competitors"
       },
       {
@@ -703,13 +741,13 @@
   },
   "content_gaps": [
     {
-      "topic": "Prezzo, tempi e inclusioni per servizio",
+      "topic": "Cifra di partenza e durata tipica",
       "gap_type": "Thin coverage",
       "funnel_stage": "BOFU",
       "why_it_matters": "È la prima domanda di chi compra un sito; i marketplace la mostrano",
-      "recommended_format": "Blocco per servizio in /servizi/",
+      "recommended_format": "Una frase in due FAQ già online",
       "priority": "High",
-      "effort": "Medium"
+      "effort": "Low"
     },
     {
       "topic": "Sito consegnato a un cliente",
@@ -750,7 +788,7 @@
   ],
   "ai_readiness": {
     "summary": "Sito pronto per crawler e agenti; manca qualunque fonte esterna che lo citi.",
-    "score": 72,
+    "score": 74,
     "citability_score": null,
     "agentic_fraction": "P0 e P1 superati o informativi (agentic_check)",
     "llms_txt": "Present",
@@ -798,9 +836,9 @@
         "appeared": false,
         "domain_cited": false,
         "sources_cited": [
-          "malt.com",
-          "twine.net",
-          "fiverr.com"
+          "malt.be",
+          "toptal.com",
+          "twine.net"
         ],
         "factual_errors": "None"
       },
@@ -832,10 +870,7 @@
         "query_type": "Brand",
         "appeared": false,
         "domain_cited": false,
-        "sources_cited": [
-          "natuzzi.com",
-          "flexform.it"
-        ],
+        "sources_cited": [],
         "factual_errors": "None"
       }
     ]
@@ -860,7 +895,7 @@
         "links_to_site": null,
         "name_match": "Exact",
         "facts_status": "Stale",
-        "notes": "Non verificabile senza login; un secondo URL /in/filippo-manzini circola su GitHub"
+        "notes": "Entrambi gli URL rispondono 999 senza login: non verificabile da qui"
       },
       {
         "platform": "Directory",
@@ -873,7 +908,7 @@
     ],
     "fact_contradictions": [
       "GitHub: \"MSc Informatica\"; sito: magistrale in corso",
-      "GitHub: Company TECNEVA S.r.l.; schema: worksFor InvisionTech Group",
+      "GitHub: solo TECNEVA S.r.l.; schema: InvisionTech Group e Tecneva S.r.l.",
       "GitHub e schema usano due URL LinkedIn diversi"
     ]
   },
@@ -882,32 +917,22 @@
     "unconfirmed_facts": [
       "TO CONFIRM: Se Search Console è già verificata via DNS",
       "TO CONFIRM: Quale URL LinkedIn è quello giusto",
-      "TO CONFIRM: Datore di lavoro da mostrare (TECNEVA, InvisionTech o entrambi)",
-      "TO CONFIRM: Prezzo a partire da, tempi e inclusioni per ogni servizio",
-      "TO CONFIRM: Cosa succede dopo la pubblicazione",
-      "TO CONFIRM: Se comfortables.eu può citarti con un link"
+      "TO CONFIRM: Prezzo a partire da e durata tipica per ogni servizio",
+      "TO CONFIRM: Dominio, hosting, manutenzione e pagamenti",
+      "TO CONFIRM: Se puoi incontrare clienti nella zona di Mantova"
     ],
     "files": [
       {
-        "filename": "01-nginx-deploy.md",
+        "filename": "01-copy-and-offsite.md",
         "type": "md",
-        "title": "Config nginx del repo sul server",
-        "target": "/etc/nginx/sites-available/",
-        "impact": "Medium",
-        "effort": "Low",
-        "ready_to_paste": true
-      },
-      {
-        "filename": "02-copy-and-offsite.md",
-        "type": "md",
-        "title": "Search Console, GitHub, LinkedIn, testi Servizi, menu",
-        "target": "Account esterni, src/services.ts, src/Navigation.tsx",
+        "title": "Search Console, GitHub, LinkedIn, prezzo e condizioni in Servizi",
+        "target": "Account esterni, src/Info.tsx, src/services.ts",
         "impact": "High",
-        "effort": "Medium",
+        "effort": "Low",
         "ready_to_paste": false
       },
       {
-        "filename": "03-mobile-preload.md",
+        "filename": "02-mobile-preload.md",
         "type": "md",
         "title": "Preload GLB solo da 768 px (esperimento)",
         "target": "src/prerender.tsx",
@@ -926,11 +951,13 @@
       "note": "/servizi/ compete con directory e marketplace che mostrano prezzi, recensioni e portfolio clienti"
     },
     "visual_mobile": {
-      "note": "Hero, CTA e menu sopra la piega a 375 px",
+      "note": "9 indirizzi a 320, 390, 768 e 1280 px senza scorrimento orizzontale",
       "screenshots": [
         "screenshots/home-desktop.png",
         "screenshots/home-mobile.png",
-        "screenshots/servizi-mobile-full.png"
+        "screenshots/servizi-mobile-full.png",
+        "screenshots/404-desktop.png",
+        "screenshots/home-googlebot-senza-webgl.png"
       ]
     }
   },
@@ -946,7 +973,6 @@
       "Search Console: 8 pagine su 8 indicizzate",
       "Ripetere le 6 ricerche di verifica",
       "Schema Markup Validator sulle 8 pagine: 0 errori",
-      "/index.html 301, 404 personalizzata, header Server senza versione",
       "API GitHub: blog uguale all'URL del sito",
       "PageSpeed mobile con chiave: LCP sotto 2,5 s, INP sotto 200 ms"
     ]
@@ -959,18 +985,17 @@
         "items": [
           "Search Console e Bing",
           "GitHub e LinkedIn verso il sito, un solo URL LinkedIn",
-          "Config nginx sul server",
-          "Etichetta del menu \"Il film\""
+          "Togliere la frase sul prezzo svelato nel post"
         ]
       },
       {
         "name": "Investimenti strategici",
         "timeframe": "Settimane 2-8",
         "items": [
-          "Servizi: incluso, tempi, prezzo da, dopo la pubblicazione",
-          "Esperimento preload GLB su mobile",
+          "Cifra di partenza, durata, dominio e manutenzione nelle FAQ",
           "Sezioni per ristoranti e studi dentistici",
           "Case study e un sito consegnato a un cliente",
+          "Esperimento preload GLB su mobile",
           "Valutare un dominio proprio"
         ]
       }

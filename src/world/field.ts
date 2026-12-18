@@ -208,7 +208,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   f = max(f, farFloor * uFloorFade);
   // The additive wake doesn't write depth. Beyond the horizon the floor
   // has already faded to black, so preserve the glow just as over empty sky.
-  vec3 sky = map + inputColor.rgb * (farFloor * uFlight.x);
+  // During touchdown the lit floor comes back. Adding its colour a
+  // second time would draw a hard line across the sky at the far clip.
+  vec3 sky = map + inputColor.rgb * (farFloor * smoothstep(.95, 1., uFlight.x));
   outputColor = vec4(mix(inputColor.rgb, sky, f), 1.0);
 }`,
       {

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { ALBUM, EDGE, LAND, X_NOW, airAt, bendAt, depthAt, laneAt, landingX, smooth } from './direct'
+import { ALBUM, EDGE, LAND, airAt, bendAt, depthAt, laneAt, landingX, smooth } from './direct'
 import { Model, amber, group, ink, mint, slate, steel } from './model'
 
 // Only the two ends are solid. The cursor leaves a short luminous wake between them.
@@ -104,7 +104,7 @@ export function createRoad() {
   end.add(echo)
   return {
     mesh,
-    update(x: number, time: number, flow: number, jump: number) {
+    update(x: number, time: number, flow: number, jump: number, landing = 0) {
       const depth = depthAt(x)
       const air = airAt(x)
       const bend = bendAt(x)
@@ -112,11 +112,10 @@ export function createRoad() {
       start.position.set(-2.7 * smooth(EDGE - 0.18, EDGE + 1.12, x), depth, 0)
       end.visible = x > LAND - 6
       end.position.set(landingX(x), depth - depthAt(LAND), 0)
-      const hit = smooth(LAND, X_NOW, x)
-      const pulse = jump ? smooth(0.7, 1, jump) : hit
+      const pulse = jump ? smooth(0.7, 1, jump) : landing
       echo.position.set(x - end.position.x, 0.014, 0)
       echo.scale.setScalar(0.1 + 1.18 * pulse)
-      echo.material.opacity = Math.sin(Math.PI * pulse)
+      echo.material.opacity = jump ? Math.sin(Math.PI * pulse) : smooth(0, .13, pulse) * (1 - smooth(.13, 1, pulse))
       flight.visible = air > 0
       if (!flight.visible) return
       flight.position.set(x - bend, depth, 0)

@@ -1,16 +1,18 @@
 HTTP/1.1 200 OK
-Server: nginx/1.24.0 (Ubuntu)
-Date: Fri, 18 Dec 2026 08:13:44 GMT
+Server: nginx
+Date: Fri, 18 Dec 2026 14:20:36 GMT
 Content-Type: text/html; charset=utf-8
-Content-Length: 11782
-Last-Modified: Thu, 17 Dec 2026 15:50:06 GMT
+Last-Modified: Fri, 18 Dec 2026 13:17:13 GMT
+Transfer-Encoding: chunked
 Connection: keep-alive
 Vary: Accept-Encoding
-ETag: "6b2404ae-2e06"
+ETag: W/"6b253259-2e39"
+Expires: Fri, 18 Dec 2026 14:20:35 GMT
+Cache-Control: no-cache
 Strict-Transport-Security: max-age=31536000
 X-Content-Type-Options: nosniff
 X-Frame-Options: SAMEORIGIN
 Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
-Accept-Ranges: bytes
+Content-Encoding: gzip
 

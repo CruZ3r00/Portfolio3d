@@ -3,10 +3,10 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
-import { ALBUM, PORTAL, SEG, STATIONS, STOP_AT, TOTAL, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
+import { ALBUM, PORTAL, SEG, STATIONS, STOP_AT, TOTAL, TOUCHDOWN, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
 import { track } from './track'
-import { MAX_STRIDES, flowAt, glide, pacing, tripDuration, wheelDelta, type Hold } from './world/motion'
+import { MAX_STRIDES, W, flowAt, glide, pacing, readingTarget, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
 import Album from './Album'
 import { portfolio } from './work'
@@ -29,7 +29,6 @@ const SCAN = ':scope > :is(.heading--quiet, .lede, p:not([class]), .ledger)'
 
 // he stands at each station for a while: the map lands mid-stop, the copy shows for the whole stop
 const at = (k: keyof typeof STOP_AT) => +((STOP_AT[k][0] + STOP_AT[k][1]) / 2).toFixed(2)
-const stop = (k: keyof typeof STOP_AT) => [STOP_AT[k][0] - 0.12, STOP_AT[k][1] + 0.14] as const
 
 // The map: every stop is a place on the road you can jump to.
 const STOPS = [
@@ -77,18 +76,6 @@ const en: typeof it = {
   write: 'Write to me',
   or: 'or',
 }
-
-// Copy windows, in viewport-heights along the track.
-const W = {
-  hero: [0, 0.85],
-  oggi: [0.62, 1.5],
-  gioco: [2.95, 4.05],
-  codice: [4.38, 5.4],
-  onnipotente: [5.55, 6.95],
-  atm: stop('atm'),
-  invision: stop('invision'),
-  finale: [TOTAL - 0.85, TOTAL],
-} as const
 
 const win = (k: keyof typeof W) => ({ 'data-from': W[k][0], 'data-to': W[k][1] })
 
@@ -145,6 +132,10 @@ export default function App({ lang }: { lang: Lang }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     track.reduced = reduced
     let vertical: boolean | undefined
+    let settlingDirection = 0
+    let lastTarget = NaN
+    let direction = 0
+    let idle = 0
     const cancelTouch = () => {
       vertical = false
       gesture.cancel()
@@ -172,9 +163,14 @@ export default function App({ lang }: { lang: Lang }) {
               vertical = undefined
               gesture.start(event.timeStamp)
               l.reset()
-              if (performance.now() <= freeUntil.current) {
+              if (settlingDirection || performance.now() <= freeUntil.current) {
                 l.scrollTo(t.start + track.lv * (t.end - t.start) / TOTAL, { immediate: true })
               }
+              // A tap can pause the descent, but lifting without dragging
+              // should still finish it. A new drag replaces the direction.
+              direction = settlingDirection || direction
+              settlingDirection = 0
+              lastTarget = l.targetScroll
               freeUntil.current = 0
             } else if (event.type === 'touchmove') {
               if (!e.deltaX && !e.deltaY) return false
@@ -193,10 +189,12 @@ export default function App({ lang }: { lang: Lang }) {
           cancelTouch()
           if (!t || t.end <= t.start || event.ctrlKey || !e.deltaY) return true
           const unit = (t.end - t.start) / TOTAL
-          if (performance.now() <= freeUntil.current) {
+          if (settlingDirection || performance.now() <= freeUntil.current) {
+            settlingDirection = 0
             freeUntil.current = 0
             l.reset()
             l.scrollTo(t.start + track.lv * unit, { immediate: true })
+            lastTarget = l.targetScroll
           }
           e.deltaY = wheelDelta(track.lv, (l.targetScroll - t.start) / unit, e.deltaY / unit, holds.current) * unit
           if (e.deltaY) return true
@@ -229,6 +227,32 @@ export default function App({ lang }: { lang: Lang }) {
       const { pace } = pacing(prev, holds.current)
       const t = st.current
       const touchV = gesture.step(prev, dt, MAX_STRIDES, pace)
+      const l = lenis.current
+      if (l && t && t.end > t.start) {
+        const unit = (t.end - t.start) / TOTAL
+        // Lenis' target stops moving as soon as the wheel stops, even
+        // while the camera is catching up. Do not wait for both easings.
+        const delta = touchV === undefined ? l.targetScroll - lastTarget : (touchV - prev) * unit
+        if (mapJump || l.isStopped) {
+          direction = 0
+          settlingDirection = 0
+        } else if (delta) {
+          direction = Math.sign(delta)
+          idle = 0
+        } else idle += elapsed
+        const destination = (l.targetScroll - t.start) / unit
+        if (settlingDirection && Math.abs(prev - destination) < .003) settlingDirection = 0
+        if (direction && !gesture.dragging && (touchV !== undefined || idle >= .15)) {
+          const target = readingTarget(touchV ?? destination, direction)
+          if (target !== undefined) {
+            gesture.cancel()
+            settlingDirection = direction
+            l.scrollTo(t.start + target * unit, { programmatic: false, lerp: .1 })
+          }
+          direction = 0
+        }
+        lastTarget = l.targetScroll
+      }
       if (touchV !== undefined && t) {
         track.lv = touchV
         // The finger already supplies easing. Keep the native position in sync
@@ -329,6 +353,7 @@ export default function App({ lang }: { lang: Lang }) {
         { a: ALBUM.catch - 0.14, b: ALBUM.release, pace: 0.45 },
         { a: ALBUM.release, b: ALBUM.cover, pace: 0.41 },
         { a: ALBUM.cover, b: ALBUM.end, pace: 0.8 },
+        { a: TOUCHDOWN[0], b: TOUCHDOWN[1], pace: 0.26 },
       ]
       for (const b of blocks) {
         const from = Number(b.dataset.from)

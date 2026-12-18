@@ -6,7 +6,7 @@
 // controller and looking around.
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
-import { EDGE, LAND, clamp01, lerp, smooth, STATIONS } from './direct'
+import { EDGE, LAND, clamp01, compressionAt, lerp, smooth, STATIONS } from './direct'
 import { footAt, legSolver } from './stride'
 import { fitHands, type Hands } from './hands'
 import { createGameGrip } from './grip'
@@ -28,6 +28,7 @@ export type Pose = {
   age: number
   walkPhase: number
   walkAmt: number
+  landing: number
   sit: number
   hold: number
   play: Play
@@ -227,13 +228,14 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const sway = Math.sin(p.walkPhase) * A
     const { air: fall, wind, drift, facing } = p
     const brace = smooth(LAND - 3.4, LAND - 1, p.distance) * fall
-    const impactBend = smooth(LAND - 0.21, LAND + 0.1, p.distance) * (1 - smooth(LAND + 0.1, LAND + 0.61, p.distance))
+    const balance = p.distance > LAND ? 0 : smooth(LAND - 2.65, LAND - .55, p.distance) * (1 - smooth(0, .45, p.landing))
+    const absorb = compressionAt(p.landing)
     const push = smooth(0.22, 0.58, p.distance) * (1 - smooth(0.58, EDGE - 0.03, p.distance))
-    const bend = 0.82 * impactBend + 0.38 * push
+    const bend = absorb + 0.38 * push
     const free = (fall - brace) * (1 - hang)
     const twist = free * (0.18 * drift + 0.09 * Math.sin(p.distance * 1.27)) + wind * 0.075 * Math.sin(t * 2.17)
     turn(B.hips, 0, -0.55 * twist, 0.08 * free * drift)
-    turn(B.spine, -0.09 * p.discovery + 0.067 * offer + 0.35 * bend - 0.12 * fall, show * 0.23 * facing + twist + 0.05 * sway, -0.046 * sway)
+    turn(B.spine, -0.09 * p.discovery + 0.067 * offer + 0.35 * bend - 0.12 * fall + .12 * balance, show * 0.23 * facing + twist + 0.05 * sway, -0.046 * sway)
     for (const [leg, knee, foot, side] of [[B.legL, B.kneeL, B.footL, 1], [B.legR, B.kneeR, B.footR, -1]] as const) {
       // Legs scissor as the body turns. The shin lags the thigh and the
       // foot follows last, then both legs extend to absorb the landing.
@@ -302,7 +304,11 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       const angle = lerp(shoulder, -0.58, brace)
       aim(arm, fore, s * Math.cos(angle), Math.sin(angle), 0.09 + 0.19 * Math.cos(sweep), fall)
       aim(fore, hand, s * Math.cos(angle + elbow), Math.sin(angle + elbow), 0.46 + 0.18 * Math.sin(sweep - 0.54), fall)
-      aim(arm, fore, s * 0.8, -0.72, -0.65, bend)
+      // Spread the arms for balance, then swing them forward over the knees.
+      aim(arm, fore, s * .85, -.64 + .14 * s, -.52, balance)
+      aim(fore, hand, s * .61, -.8, -.1, balance)
+      aim(arm, fore, s * 0.8, -0.72, absorb ? .47 : -.65, bend)
+      aim(fore, hand, s * .38, -.46, .92, absorb)
       turn(hand, wrist * free, s * (0.24 - wrist) * free, s * wrist * free)
       aim(arm, fore, s * 0.23, -0.95, -0.22, pk * (1 - out))
       aim(fore, hand, s * -0.2, -0.45, 0.87, pk * (1 - out))
@@ -355,7 +361,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const glance = smooth(8.65, 8.98, p.play.t) * (1 - smooth(9.03, 9.5, p.play.t)) * (1 - reading)
     const yaw = p.headYaw + Math.sin(t * 0.45) * 0.1 * still + p.hold * 0.13
       + sit * (-0.075 * steer - 0.15 * glance + 0.055 * reading * Math.sin(t * 2.4))
-    const pitch = p.headPitch + p.hold * 0.72 - lean * 0.83
+    const pitch = p.headPitch + p.hold * 0.72 - lean * 0.83 + .18 * balance
       + sit * (-0.12 + p.play.gaze + 0.18 * glance - 0.18 * cheer + 0.055 * impact)
     const focus = lerp(yaw + 0.2 * free * drift + facing * show * (0.19 + 0.34 * beat + 0.13 * tram) + 0.13 * offer,
       -.38 + .22 * slip + .43 * check + .13 * heave + .095 * breath - .16 * strain, hang)
@@ -374,10 +380,13 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     B.armR.scale.setScalar(lerp(0.93, 1, g))
     model.position.y = lerp(-HIP * (1 - legK), SEAT / S + 0.075 - HIP, sit) + 0.4 * lift - 0.11 * crouch - 0.18 * bend
       + rise * (0.14 * sit - 0.02) - 0.027 * dip + 0.013 * sit * kick
-    model.position.z = (-SIT_BACK / S) * sit
+    model.position.z = (-SIT_BACK / S) * sit - .08 * absorb - .024 * balance
     kid.value = 1 - smooth(12.5, 14.5, p.age)
 
-    const contact = A * (1 - fall) * (1 - bend)
+    // Both feet reach a flat, staggered stance before impact. Keep the
+    // ankle targets fixed as the hips sink back and the knees fold.
+    const planted = smooth(LAND - .48, LAND, p.distance) * (1 - smooth(LAND + .2, LAND + .45, p.distance))
+    const contact = Math.max(planted, A * (1 - fall) * (1 - bend))
     if (contact > 0.001) {
       const left = footAt(p.distance, true, A)
       const right = footAt(p.distance, false, A)

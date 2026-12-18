@@ -1,8 +1,8 @@
 {
   "url": "https://filippo-manzini.comfortables.eu/en/",
-  "source": "file",
-  "status_code": null,
-  "headers_available": false,
+  "source": "url",
+  "status_code": 200,
+  "headers_available": true,
   "facts": {
     "title": "Filippo Manzini \u00b7 Full-stack developer in Milan",
     "title_length": 47,
@@ -25,7 +25,7 @@
     "lang": "en",
     "has_doctype": true,
     "meta_charset": "utf-8",
-    "header_charset": null,
+    "header_charset": "utf-8",
     "has_viewport": true,
     "images": {
       "total": 1,
@@ -50,7 +50,7 @@
       "length": 43,
       "query_params": []
     },
-    "html_bytes": 18575,
+    "html_bytes": 18626,
     "dom": {
       "nodes": 304,
       "max_depth": 13,
@@ -79,16 +79,7 @@
     "description_relevance": 0.77
   },
   "findings": [],
-  "not_checked": [
-    {
-      "id": "noindex-header",
-      "reason": "no response headers were supplied"
-    },
-    {
-      "id": "charset-mismatch",
-      "reason": "no response headers were supplied"
-    }
-  ],
+  "not_checked": [],
   "thresholds": {
     "title_min_chars": 30,
     "title_max_chars": 60,
@@ -110,6 +101,6 @@
     "Medium": 0,
     "Low": 0,
     "total": 0,
-    "checks_run": 47
+    "checks_run": 49
   }
 }

@@ -1,8 +1,8 @@
 {
   "url": "https://filippo-manzini.comfortables.eu/lavori/",
-  "source": "file",
-  "status_code": null,
-  "headers_available": false,
+  "source": "url",
+  "status_code": 200,
+  "headers_available": true,
   "facts": {
     "title": "Progetti software ed esperienze | Filippo Manzini",
     "title_length": 49,
@@ -25,7 +25,7 @@
     "lang": "it",
     "has_doctype": true,
     "meta_charset": "utf-8",
-    "header_charset": null,
+    "header_charset": "utf-8",
     "has_viewport": true,
     "images": {
       "total": 0,
@@ -50,7 +50,7 @@
       "length": 47,
       "query_params": []
     },
-    "html_bytes": 11782,
+    "html_bytes": 11833,
     "dom": {
       "nodes": 144,
       "max_depth": 13,
@@ -79,16 +79,7 @@
     "description_relevance": 0.65
   },
   "findings": [],
-  "not_checked": [
-    {
-      "id": "noindex-header",
-      "reason": "no response headers were supplied"
-    },
-    {
-      "id": "charset-mismatch",
-      "reason": "no response headers were supplied"
-    }
-  ],
+  "not_checked": [],
   "thresholds": {
     "title_min_chars": 30,
     "title_max_chars": 60,
@@ -110,6 +101,6 @@
     "Medium": 0,
     "Low": 0,
     "total": 0,
-    "checks_run": 47
+    "checks_run": 49
   }
 }

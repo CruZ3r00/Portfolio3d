@@ -57,5 +57,62 @@
     }
   ],
   "warnings": [],
-  "error": null
+  "error": null,
+  "expanded": {
+    "files": [
+      {
+        "url": "https://filippo-manzini.comfortables.eu/sitemap.xml",
+        "query_redacted": false,
+        "source": "robots.txt",
+        "status_code": 200,
+        "kind": "urlset",
+        "valid": true,
+        "error": null,
+        "gzip": false,
+        "bytes": 3339,
+        "decompressed_bytes": null,
+        "url_count": 8,
+        "child_count": 0,
+        "invalid_loc_count": 0,
+        "duplicate_count": 0,
+        "lastmod_count": 0,
+        "lastmod_invalid_count": 0,
+        "lastmod_oldest": null,
+        "lastmod_newest": null,
+        "lastmod_most_common": null,
+        "lastmod_identical_share": null,
+        "cross_host_url_count": 0,
+        "cross_host_url_examples": [],
+        "redacted_url_count": 0,
+        "redacted_url_examples": [],
+        "findings": [],
+        "sample_urls": [
+          "https://filippo-manzini.comfortables.eu/",
+          "https://filippo-manzini.comfortables.eu/en/",
+          "https://filippo-manzini.comfortables.eu/servizi/",
+          "https://filippo-manzini.comfortables.eu/en/services/",
+          "https://filippo-manzini.comfortables.eu/lavori/",
+          "https://filippo-manzini.comfortables.eu/en/work/",
+          "https://filippo-manzini.comfortables.eu/contatti/",
+          "https://filippo-manzini.comfortables.eu/en/contact/"
+        ]
+      }
+    ],
+    "totals": {
+      "sitemap_files": 1,
+      "total_urls": 8,
+      "unique_urls": 8,
+      "duplicates_within_files": 0,
+      "duplicates_across_files": 0,
+      "invalid_locs": 0
+    },
+    "children": {
+      "limit": 50,
+      "listed": 0,
+      "fetched": 0,
+      "skipped": 0
+    },
+    "truncated": false,
+    "sample_size": 20
+  }
 }

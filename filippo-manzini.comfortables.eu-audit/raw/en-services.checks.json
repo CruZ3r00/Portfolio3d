@@ -1,8 +1,8 @@
 {
   "url": "https://filippo-manzini.comfortables.eu/en/services/",
-  "source": "file",
-  "status_code": null,
-  "headers_available": false,
+  "source": "url",
+  "status_code": 200,
+  "headers_available": true,
   "facts": {
     "title": "Web design and development in Milan | Filippo Manzini",
     "title_length": 53,
@@ -25,7 +25,7 @@
     "lang": "en",
     "has_doctype": true,
     "meta_charset": "utf-8",
-    "header_charset": null,
+    "header_charset": "utf-8",
     "has_viewport": true,
     "images": {
       "total": 1,
@@ -50,9 +50,9 @@
       "length": 52,
       "query_params": []
     },
-    "html_bytes": 10983,
+    "html_bytes": 13631,
     "dom": {
-      "nodes": 114,
+      "nodes": 144,
       "max_depth": 10,
       "max_children": 37,
       "widest_element": "head"
@@ -73,22 +73,13 @@
     },
     "jsonld_blocks": 1,
     "jsonld_invalid": 0,
-    "word_count": 277,
+    "word_count": 684,
     "words_measured": true,
     "title_relevance": 0.67,
-    "description_relevance": 0.79
+    "description_relevance": 0.93
   },
   "findings": [],
-  "not_checked": [
-    {
-      "id": "noindex-header",
-      "reason": "no response headers were supplied"
-    },
-    {
-      "id": "charset-mismatch",
-      "reason": "no response headers were supplied"
-    }
-  ],
+  "not_checked": [],
   "thresholds": {
     "title_min_chars": 30,
     "title_max_chars": 60,
@@ -110,6 +101,6 @@
     "Medium": 0,
     "Low": 0,
     "total": 0,
-    "checks_run": 47
+    "checks_run": 49
   }
 }

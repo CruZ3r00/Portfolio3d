@@ -38,10 +38,8 @@
       "https://filippo-manzini.comfortables.eu/contatti",
       "https://filippo-manzini.comfortables.eu/en",
       "https://filippo-manzini.comfortables.eu/en/contact",
-      "https://filippo-manzini.comfortables.eu/en/services",
       "https://filippo-manzini.comfortables.eu/en/work",
-      "https://filippo-manzini.comfortables.eu/lavori",
-      "https://filippo-manzini.comfortables.eu/servizi"
+      "https://filippo-manzini.comfortables.eu/lavori"
     ],
     "redirect_chains": [],
     "broken_internal_links": [],
@@ -250,7 +248,7 @@
         "Custom websites"
       ],
       "h1_count": 1,
-      "word_count": 286,
+      "word_count": 693,
       "canonical": "https://filippo-manzini.comfortables.eu/en/services/",
       "inlinks": 4,
       "outlinks": 4,
@@ -337,7 +335,7 @@
         "Siti web su misura"
       ],
       "h1_count": 1,
-      "word_count": 245,
+      "word_count": 593,
       "canonical": "https://filippo-manzini.comfortables.eu/servizi/",
       "inlinks": 4,
       "outlinks": 4,

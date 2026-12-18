@@ -1,0 +1,27 @@
+{
+  "url": "https://filippo-manzini.comfortables.eu/contatti/",
+  "status_code": 200,
+  "render_error": null,
+  "html_findings": {
+    "real_buttons": 2,
+    "real_anchors": 13,
+    "div_onclick_widgets": 0,
+    "semantic_landmarks": 3,
+    "inputs_without_aria": 0,
+    "inputs_without_label": 0
+  },
+  "a11y_findings": {
+    "tree_present": true,
+    "total_nodes": 104,
+    "interactive_nodes": 11,
+    "role_button": 2,
+    "role_link": 9,
+    "role_generic": 3,
+    "unnamed_interactive": 0
+  },
+  "score": 100,
+  "score_status": "complete",
+  "partial": false,
+  "partial_reasons": [],
+  "issues": []
+}

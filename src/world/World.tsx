@@ -6,7 +6,7 @@ import { onActivity, paused } from '../gl/activity'
 import { pixelRatio } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
-import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, depthAt, direct, frameFor, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt } from './direct'
+import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, compressionAt, depthAt, direct, frameFor, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
 import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
 import { AVATAR_URL, CHAIR_URL, PAD_URL, PC_URL, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
@@ -19,7 +19,7 @@ import { pointer, track } from '../track'
 const ready = playAt(0)
 const still = playAt(1.18)
 const reading = playAt(1.18, 1)
-const live = { v: 0, time: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, gaze: new THREE.Vector2() }
+const live = { v: 0, time: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, landing: 0, gaze: new THREE.Vector2() }
 
 const DEBUG_CAM = import.meta.env.DEV ? new URLSearchParams(location.search).get('cam') : null
 
@@ -49,6 +49,7 @@ function Director() {
     if (!track.reduced && !paused()) live.time += dt
     const prev = live.v
     live.v = track.lv
+    live.landing = landingPhase(live.v)
     if (prev < JUMP_V && live.v >= JUMP_V && !track.reduced) game.current.jumpAt = live.time
     if (live.v < JUMP_V - 0.06) game.current.jumpAt = -9
     const jump = clamp01((live.time - game.current.jumpAt) / 1.1)
@@ -92,14 +93,15 @@ function Director() {
     const travel = smooth(6.6, 6.96, live.v) * (1 - smooth(SEG.close[0] - .17, SEG.close[0] + .16, live.v))
     const orbit = track.reduced ? 0 : Math.sin(live.time * 0.42) * (0.036 + 0.115 * shot.look * travel)
     const recoil = Math.sin(Math.PI * smooth(0.7, 0.99, live.jump))
+    const impact = compressionAt(live.landing)
     const lift = Math.sin(Math.PI * smooth(0.26, 0.8, live.jump))
     const x = f.cam[0] + live.gaze.x * 0.11 + orbit - 0.19 * travel * flow
-    const y = f.cam[1] + live.gaze.y * 0.046 + 0.08 * lift - 0.045 * recoil
+    const y = f.cam[1] + live.gaze.y * 0.046 + 0.08 * lift - 0.045 * recoil - .065 * impact
     const z = f.cam[2] + 0.16 * travel * Math.abs(flow) + 0.18 * lift
     camera.position.set(x, y, z)
     u.uShift.value.set(x * 0.035, live.v * 0.045 - depthAt(shot.ax) * 0.104)
     u.uFlight.value.set(airAt(shot.ax), shot.ax / X_NOW)
-    camera.lookAt(f.target[0] + 0.08 * travel * flow, f.target[1] + 0.11 * lift, f.target[2])
+    camera.lookAt(f.target[0] + 0.08 * travel * flow, f.target[1] + 0.11 * lift - .04 * impact, f.target[2])
     camera.rotateZ(-0.011 * travel * flow + 0.048 * airAt(shot.ax) * Math.sin(shot.ax * 0.59))
     const fov = f.fov + Math.abs(flow) * (0.65 + 1.35 * travel) + 1.4 * lift
     if (DEBUG_CAM) {
@@ -264,7 +266,7 @@ function WorldProps({ playing }: { playing: boolean }) {
   useFrame(({ gl }) => {
     const wave = live.shot.wave
     const t = track.reduced ? stillAt(live.shot.ax) : live.time
-    road.update(live.shot.ax, t, track.flow, live.jump)
+    road.update(live.shot.ax, t, track.flow, live.jump, live.landing)
     const x = live.shot.ax
     const down = smooth(5.85, 6.65, live.v) * Math.min(20, LAND - EDGE - depthAt(x))
     ground.current.position.y = -0.18 - down
@@ -353,7 +355,8 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
       discovery: smooth(5.65,5.98,live.v) * (1-smooth(6.34,6.69,live.v)),
       age: live.age,
       walkPhase: walkPhaseAt(s.ax),
-      walkAmt: track.reduced ? 0 : st.current.amt * (1 - air),
+      walkAmt: track.reduced ? 0 : st.current.amt * walkWeight(s.ax),
+      landing: live.landing,
       air, wind, drift, facing: lane * Math.cos(roll) < 0 ? -1 : 1,
       sit: s.sit,
       pockets: s.pockets,

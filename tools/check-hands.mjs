@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { albumFrame, sheetSize } from '../src/world/album.ts'
-import { ALBUM } from '../src/world/direct.ts'
+import { ALBUM, LAND } from '../src/world/direct.ts'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -19,7 +19,7 @@ const { module: { portraitRig } } = await runnerImport('./src/world/portraitRig.
 const [person, controller, hand] = await Promise.all([AVATAR_URL, PAD_URL, HAND_URL].map(load))
 const film = createAvatar(person, controller.scene)
 const pose = {
-  age: 8.5, sit: 1, hold: 1, distance: 0, presenting: 0, discovery: 0, walkPhase: 0, walkAmt: 0,
+  age: 8.5, sit: 1, hold: 1, distance: 0, presenting: 0, discovery: 0, walkPhase: 0, walkAmt: 0, landing: 0,
   pockets: 0, offer: 0, headYaw: 0, headPitch: 0, air: 0, wind: 0, drift: 0, facing: 1, jump: 0,
 }
 film.update({ ...pose, age: 24, sit: 0, hold: 0, pockets: 1, time: 0, play: playAt(0) })
@@ -70,6 +70,18 @@ for (const [w, h] of [[390, 844], [1366, 768]]) {
     assert.ok(Math.abs((1 - v.y) * h / 2 - sheets[active].cornerY) < .01, 'palm slipped vertically')
   }
 }
+// Check the actual rig, including breathing and hip sway, through touchdown.
+film.root.position.set(LAND, 0, 0)
+film.root.rotation.set(0, Math.PI / 2, 0)
+const ankles = ['LeftFoot', 'RightFoot'].map(name => film.root.getObjectByName(name))
+for (let frame = 0; frame <= 50; frame++) {
+  film.update({ ...pose, age: 24, sit: 0, hold: 0, distance: LAND, time: 3 + frame / 100, play: playAt(0), landing: frame / 50 })
+  for (const [i, ankle] of ankles.entries()) {
+    const p = film.root.worldToLocal(ankle.getWorldPosition(v))
+    const side = i ? -1 : 1
+    assert.ok(p.distanceTo(new Vector3(side * .095, .15, side * .095 - .045)) < .001, ankle.name + ' slipped on landing')
+  }
+}
 film.dispose()
 
 const portrait = portraitRig(person.scene, hand.scene, 'call')
@@ -94,4 +106,4 @@ for (let t = 1.5; t < 10; t += 1 / 30) {
 }
 assert.ok(Math.min(...lean) < -.025 && Math.max(...lean) > .025, 'the finger does not wag')
 no.dispose()
-console.log('Controller grips, button press, card catches, phone gesture and finger wag: ok')
+console.log('Controller grips, button press, card catches, landing, phone gesture and finger wag: ok')

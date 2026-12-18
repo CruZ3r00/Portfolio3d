@@ -37,6 +37,10 @@ export const STOP_AT = { atm: [7.5, 8.12], invision: [9, 9.62] } as const
 export const ALBUM = {
   x: 25.5, enter: 10, catch: 10.6, release: 11.36, cover: 12, open: 12.2, end: 12.78,
 } as const
+export const TOUCHDOWN = [12.94, 13.07] as const
+export const TREAD = 0.56
+export const EDGE = 2 * TREAD
+export const LAND = X_NOW - EDGE
 
 // The flashback uses a hidden cut: a panel rises and fills the screen, the world cuts
 // from today to the childhood room behind it, then a hole opens in the panel onto the kid.
@@ -51,15 +55,20 @@ export const smooth = (a: number, b: number, x: number) => {
 const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 const local = (v: number, [a, b]: readonly [number, number]) => clamp01((v - a) / (b - a))
 
+// Hold both soles on the deck. The knees take the load quickly and
+// straighten more slowly, before the root travels another centimetre.
+export const landingPhase = (v: number) => local(v, TOUCHDOWN)
+export const compressionAt = (phase: number) => smooth(0, .28, phase) * (1 - smooth(.28, 1, phase))
+
 // Each stretch of the walk: accelerate, cruise, settle (trapezoid velocity profile).
 const ACC = 0.25
 const DEC = 0.25
-export function cruise(u: number) {
-  const vmax = 1 / (1 - (ACC + DEC) / 2)
+export function cruise(u: number, dec = DEC) {
+  const vmax = 1 / (1 - (ACC + dec) / 2)
   u = clamp01(u)
   if (u < ACC) return (vmax * u * u) / (2 * ACC)
-  if (u < 1 - DEC) return vmax * (ACC / 2 + u - ACC)
-  return 1 - (vmax * (1 - u) ** 2) / (2 * DEC)
+  if (u <= 1 - dec) return vmax * (u - ACC / 2)
+  return 1 - (vmax * (1 - u) ** 2) / (2 * dec)
 }
 
 // Flat intervals keep the models, captions and the hand at the same depth.
@@ -68,6 +77,7 @@ const WALK: [number, number][] = [
   ...Object.entries(STATIONS).flatMap(([key, x]) =>
     STOP_AT[key as keyof typeof STATIONS].map((v): [number, number] => [v, x])),
   [ALBUM.catch, ALBUM.x], [ALBUM.open, ALBUM.x],
+  [TOUCHDOWN[0], LAND], [TOUCHDOWN[1], LAND],
   [SEG.walk[1], X_NOW],
 ]
 export function walkX(v: number) {
@@ -75,7 +85,8 @@ export function walkX(v: number) {
     const [v1, x1] = WALK[i]
     if (v > v1) continue
     const [v0, x0] = WALK[i - 1]
-    return x0 === x1 ? x0 : lerp(x0, x1, cruise((v - v0) / (v1 - v0)))
+    // Keep falling at speed all the way to contact.
+    return x0 === x1 ? x0 : lerp(x0, x1, cruise((v - v0) / (v1 - v0), x1 === LAND ? 0 : DEC))
   }
   return X_NOW
 }
@@ -102,21 +113,25 @@ export function chase(lv: number, v: number, dt: number, maxStrides: number, pac
 // Dragging and coasting have their own velocity, but share the same reading and walking limits.
 export function advance(lv: number, delta: number, dt: number, maxStrides: number, pace = Infinity) {
   if (dt <= 0) return lv
-  const next = lv + Math.sign(delta) * Math.min(Math.abs(delta), pace * dt)
+  let next = lv + Math.sign(delta) * Math.min(Math.abs(delta), pace * dt)
+  // Even a long frame must show the contact pose before the compression.
+  if (Number.isFinite(maxStrides)) {
+    if (lv < TOUCHDOWN[0]) next = Math.min(next, TOUCHDOWN[0])
+    if (lv > TOUCHDOWN[1]) next = Math.max(next, TOUCHDOWN[1])
+  }
   const ax = walkX(lv)
   const max = maxStrides * strideAt(ax) * dt
   const step = walkX(next) - ax
   return Math.abs(step) > max ? walkV(ax + Math.sign(step) * max) : next
 }
 
-// Short approach and final stride on the two decks.
-export const TREAD = 0.56
-export const EDGE = 2 * TREAD
-export const LAND = X_NOW - EDGE
 export const depthAt = (x: number) => Math.max(0, Math.min(LAND, x) - EDGE)
 // Keep the desk fixed as the avatar takes its last step onto the platform.
 export const landingX = (x: number) => X_NOW + Math.min(0, x - LAND) - bendAt(x)
 export const airAt = (x: number) => smooth(EDGE - 0.32, EDGE + 1.13, x) * (1 - smooth(LAND - 1.52, LAND, x))
+// The arms and legs can prepare for contact while the feet are still in
+// the air. Only the two decks can drive the walk cycle.
+export const walkWeight = (x: number) => x < ALBUM.x ? 1 - airAt(x) : smooth(LAND, LAND + .2, x)
 // Signed distance across the frame. The tangent vanishes on each hold,
 // so a scroll reversal retraces the very same arc without a camera snap.
 export function laneAt(x: number) {
