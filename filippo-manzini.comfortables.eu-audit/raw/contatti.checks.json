@@ -21,7 +21,7 @@
     "meta_robots": "robots: index, follow, max-image-preview:large",
     "x_robots_tag": null,
     "x_robots_other_agents": [],
-    "hreflang_count": 0,
+    "hreflang_count": 3,
     "lang": "it",
     "has_doctype": true,
     "meta_charset": "utf-8",
@@ -50,17 +50,18 @@
       "length": 49,
       "query_params": []
     },
-    "html_bytes": 8714,
+    "html_bytes": 9960,
     "dom": {
-      "nodes": 122,
+      "nodes": 129,
       "max_depth": 11,
-      "max_children": 31,
+      "max_children": 37,
       "widest_element": "head"
     },
     "open_graph": {
       "og:type": "website",
       "og:site_name": "Filippo Manzini",
       "og:locale": "it_IT",
+      "og:locale:alternate": "en_US",
       "og:url": "https://filippo-manzini.comfortables.eu/contatti/",
       "og:title": "Contatti a Milano e San Benedetto Po | Filippo Manzini",
       "og:description": "Parliamo del tuo sito o progetto software. Contattami via email, telefono, WhatsApp o LinkedIn. Trovi qui anche il mio GitHub e gli indirizzi.",
@@ -72,7 +73,7 @@
     },
     "jsonld_blocks": 1,
     "jsonld_invalid": 0,
-    "word_count": 29,
+    "word_count": 42,
     "words_measured": true,
     "title_relevance": 1.0,
     "description_relevance": 0.33
@@ -82,7 +83,7 @@
       "id": "thin-content",
       "severity": "Medium",
       "message": "The page has fewer than 200 words of visible body text. Google has no minimum word count, so this is not a ranking rule. Check that the page fully answers what a visitor came for.",
-      "evidence": "29 words of visible body text"
+      "evidence": "42 words of visible body text"
     }
   ],
   "not_checked": [

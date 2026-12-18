@@ -34,7 +34,7 @@ function Message() {
   </svg>
 }
 
-function Cursor() {
+export function Cursor() {
   const cursor = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return

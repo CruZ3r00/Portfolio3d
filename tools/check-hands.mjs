@@ -72,7 +72,7 @@ for (const [w, h] of [[390, 844], [1366, 768]]) {
 }
 film.dispose()
 
-const portrait = portraitRig(person.scene, hand.scene, true)
+const portrait = portraitRig(person.scene, hand.scene, 'call')
 const head = portrait.root.getObjectByName('Head')
 const ear = head.worldToLocal(new Vector3(-.103, 1.534, -.033))
 for (let t = 1.5; t < 8; t += 1 / 30) {
@@ -80,4 +80,18 @@ for (let t = 1.5; t < 8; t += 1 / 30) {
   assert.ok(head.localToWorld(v.copy(ear)).distanceTo(portrait.prop) < .017, 'thumb lost ear contact')
 }
 portrait.dispose()
-console.log('Controller grips, button press, card catches and phone gesture: ok')
+
+// The 404 page: one finger up above the closed ones, wagging to both sides.
+const no = portraitRig(person.scene, hand.scene, 'no')
+const right = no.root.getObjectByName('RightHand')
+const tipOf = name => right.getObjectByName('mixamorigRightHand' + name + 'Tip').getWorldPosition(new Vector3())
+const lean = []
+for (let t = 1.5; t < 10; t += 1 / 30) {
+  no.update(t, 0, 0)
+  const index = tipOf('Index')
+  for (const name of ['Middle', 'Ring', 'Pinky', 'Thumb']) assert.ok(index.y - tipOf(name).y > .04, name + ' is up at ' + t)
+  lean.push(index.x - right.getObjectByName('mixamorigRightHandIndex1').getWorldPosition(v).x)
+}
+assert.ok(Math.min(...lean) < -.025 && Math.max(...lean) > .025, 'the finger does not wag')
+no.dispose()
+console.log('Controller grips, button press, card catches, phone gesture and finger wag: ok')

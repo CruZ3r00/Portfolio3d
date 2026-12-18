@@ -35,4 +35,9 @@ for (const path of ['', 'servizi/', 'lavori/', 'contatti/']) {
     for (const profile of person.sameAs) assert.ok(body.includes(`href="${profile}"`))
   }
 }
+const missing = read('404.html')
+assert.ok(missing.includes('name="robots" content="noindex"') && !missing.includes('rel="canonical"'), '404 must stay out of search')
+assert.ok(missing.includes('href="/contatti/"') && missing.includes('href="/en/contact/"'), '404 links')
+// it answers at any depth, so a relative address would break
+assert.ok(!/(?:src|href)="(?!\/|https:)/.test(missing), '404 has a relative address')
 console.log('SEO HTML, sitemap and JSON-LD: ok')

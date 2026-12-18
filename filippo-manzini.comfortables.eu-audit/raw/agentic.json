@@ -1,7 +1,7 @@
 {
   "url": "https://filippo-manzini.comfortables.eu/",
   "site_root": "https://filippo-manzini.comfortables.eu",
-  "checked_at": "2026-12-15T12:40:22+00:00",
+  "checked_at": "2026-12-18T08:13:45+00:00",
   "facts_checked_on": "2026-09-23",
   "checks": [
     {
@@ -24,7 +24,7 @@
       "status": "pass",
       "standard": "practice (all fetchers)",
       "evidence": {
-        "words_without_js": 356,
+        "words_without_js": 352,
         "js_shell_marker": false
       },
       "fix": null
@@ -105,7 +105,7 @@
       "evidence": {
         "status": 200,
         "content_type": "text/plain; charset=utf-8",
-        "bytes": 820,
+        "bytes": 986,
         "llms_full_status": 404,
         "lighthouse": "pass",
         "errors": [],
@@ -116,7 +116,7 @@
             "level": "info",
             "line": null,
             "message": "Most links have no notes. The proposal's guidance: 'When linking to resources, include brief, informative descriptions.'",
-            "detail": "6 of 6 links"
+            "detail": "8 of 8 links"
           }
         ],
         "format_note_counts": {
@@ -133,7 +133,7 @@
       "status": "pass",
       "standard": "HTTP semantics (RFC 9110); Google soft-404 guidance",
       "evidence": {
-        "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-57994d81",
+        "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-b4bef6ae",
         "status": 404,
         "content_type": "text/html; charset=utf-8",
         "catch_all_200": false
@@ -269,7 +269,7 @@
     "page": {
       "status": 200,
       "error": null,
-      "words_without_js": 356,
+      "words_without_js": 352,
       "js_shell_marker": false,
       "final_url": "https://filippo-manzini.comfortables.eu/",
       "headers": {
@@ -282,7 +282,7 @@
         "registerTool_call_sites": 0,
         "document_modelContext": false,
         "navigator_modelContext": false,
-        "same_origin_scripts_scanned": 1
+        "same_origin_scripts_scanned": 2
       }
     },
     "robots": {
@@ -434,7 +434,7 @@
     "llms": {
       "status": 200,
       "content_type": "text/plain; charset=utf-8",
-      "bytes": 820,
+      "bytes": 986,
       "llms_full_status": 404,
       "lighthouse": "pass",
       "errors": [],
@@ -445,7 +445,7 @@
           "level": "info",
           "line": null,
           "message": "Most links have no notes. The proposal's guidance: 'When linking to resources, include brief, informative descriptions.'",
-          "detail": "6 of 6 links"
+          "detail": "8 of 8 links"
         }
       ],
       "format_note_counts": {
@@ -510,7 +510,7 @@
       }
     },
     "not_found": {
-      "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-57994d81",
+      "probe_url": "https://filippo-manzini.comfortables.eu/claude-seo-404-probe-b4bef6ae",
       "status": 404,
       "content_type": "text/html; charset=utf-8",
       "catch_all_200": false

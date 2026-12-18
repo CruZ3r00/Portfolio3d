@@ -1,9 +1,9 @@
 {
   "filler_score": 0,
   "ai_pattern_score": 0,
-  "information_density": 1.0,
-  "repetition_score": 6,
-  "overall_quality": 91,
+  "information_density": 0.749,
+  "repetition_score": 7,
+  "overall_quality": 85,
   "flags": [
     "thin-content"
   ],
@@ -11,6 +11,6 @@
     "filler": [],
     "ai_patterns": []
   },
-  "tokens": 225,
-  "unique_tokens": 152
+  "tokens": 227,
+  "unique_tokens": 151
 }

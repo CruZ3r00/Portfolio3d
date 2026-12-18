@@ -2,13 +2,13 @@
   "filler_score": 0,
   "ai_pattern_score": 0,
   "information_density": 1.0,
-  "repetition_score": 4,
-  "overall_quality": 93,
+  "repetition_score": 6,
+  "overall_quality": 92,
   "flags": [],
   "matches": {
     "filler": [],
     "ai_patterns": []
   },
-  "tokens": 329,
-  "unique_tokens": 202
+  "tokens": 320,
+  "unique_tokens": 192
 }

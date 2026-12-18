@@ -4,8 +4,8 @@
   "status_code": null,
   "headers_available": false,
   "facts": {
-    "title": "Siti web a Milano, siti vetrina ed e-commerce | Filippo Manzini",
-    "title_length": 63,
+    "title": "Realizzazione siti web a Milano | Filippo Manzini",
+    "title_length": 49,
     "title_count": 1,
     "meta_description": "Cerchi un sito vetrina, un portfolio o un e-commerce? Scopri come progetto e sviluppo il tuo sito da Milano, per clienti in Italia, in Europa e nel mondo.",
     "meta_description_length": 154,
@@ -21,7 +21,7 @@
     "meta_robots": "robots: index, follow, max-image-preview:large",
     "x_robots_tag": null,
     "x_robots_other_agents": [],
-    "hreflang_count": 0,
+    "hreflang_count": 3,
     "lang": "it",
     "has_doctype": true,
     "meta_charset": "utf-8",
@@ -40,7 +40,7 @@
       "first_image_lazy": false
     },
     "links": {
-      "total": 10,
+      "total": 11,
       "without_text": 0,
       "generic_anchor": 0,
       "http_on_https": 0
@@ -50,19 +50,20 @@
       "length": 48,
       "query_params": []
     },
-    "html_bytes": 9868,
+    "html_bytes": 10925,
     "dom": {
-      "nodes": 107,
+      "nodes": 114,
       "max_depth": 10,
-      "max_children": 31,
+      "max_children": 37,
       "widest_element": "head"
     },
     "open_graph": {
       "og:type": "website",
       "og:site_name": "Filippo Manzini",
       "og:locale": "it_IT",
+      "og:locale:alternate": "en_US",
       "og:url": "https://filippo-manzini.comfortables.eu/servizi/",
-      "og:title": "Siti web a Milano, siti vetrina ed e-commerce | Filippo Manzini",
+      "og:title": "Realizzazione siti web a Milano | Filippo Manzini",
       "og:description": "Cerchi un sito vetrina, un portfolio o un e-commerce? Scopri come progetto e sviluppo il tuo sito da Milano, per clienti in Italia, in Europa e nel mondo.",
       "og:image": "https://filippo-manzini.comfortables.eu/og.jpg",
       "og:image:type": "image/jpeg",
@@ -74,17 +75,10 @@
     "jsonld_invalid": 0,
     "word_count": 236,
     "words_measured": true,
-    "title_relevance": 1.0,
+    "title_relevance": 0.83,
     "description_relevance": 0.81
   },
-  "findings": [
-    {
-      "id": "title-too-long",
-      "severity": "Medium",
-      "message": "The title is longer than 60 characters and may be truncated in results. This is a display heuristic, not a published search engine limit.",
-      "evidence": "63 characters: Siti web a Milano, siti vetrina ed e-commerce | Filippo Manzini"
-    }
-  ],
+  "findings": [],
   "not_checked": [
     {
       "id": "noindex-header",
@@ -113,9 +107,9 @@
   "summary": {
     "Critical": 0,
     "High": 0,
-    "Medium": 1,
+    "Medium": 0,
     "Low": 0,
-    "total": 1,
+    "total": 0,
     "checks_run": 47
   }
 }

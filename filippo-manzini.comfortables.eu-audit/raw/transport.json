@@ -19,7 +19,7 @@
     },
     "not_before": "2026-12-14T23:08:05Z",
     "not_after": "2027-03-14T23:08:04Z",
-    "days_until_expiry": 89,
+    "days_until_expiry": 86,
     "expired": false,
     "not_yet_valid": false,
     "san": [

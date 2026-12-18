@@ -1,11 +1,12 @@
 import { lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import Lenis from 'lenis'
-import Navigation, { Arrow, EMAIL, GITHUB, LINKEDIN } from './Navigation'
+import Navigation, { Arrow, Cursor, EMAIL, GITHUB, LINKEDIN } from './Navigation'
 import Topography from './gl/Loader'
 import Scene from './gl/Scene'
 import { PATHS, type Lang, type Page } from './i18n'
-import { services } from './services'
+import { faq, services } from './services'
 import { work } from './work'
+import type { Pose } from './world/portraitRig'
 
 const Portrait = lazy(() => import('./world/Portrait'))
 const reduced = typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,6 +30,7 @@ const it = {
     start: 'Da dove partiamo?',
     steps: 'Dimmi a chi ti rivolgi, cosa vorresti che facesse chi visita il sito e quali materiali hai già. Ti propongo una struttura e concordiamo tempi e preventivo. Poi rivediamo insieme una prima versione, la proviamo su telefono e computer e la mettiamo online.',
     diary: (link: ReactNode) => <>Su {link} racconterò come nasce ogni progetto, dalle prime scelte al prodotto finito. Il prezzo lo svelerò alla fine del post.</>,
+    faq: 'Domande frequenti',
     mine: 'I miei lavori',
   },
   contact: {
@@ -59,6 +61,7 @@ const en: typeof it = {
     start: 'Where do we start?',
     steps: 'Tell me who you want to reach, what you would like visitors to do on the site and what material you already have. I propose a structure and we agree on timing and a quote. Then we review a first version together, test it on phone and computer and put it online.',
     diary: link => <>On {link} I will share how each project comes together, from the first choices to the finished product. I will reveal the price at the end of the post.</>,
+    faq: 'Frequently asked questions',
     mine: 'My work',
   },
   contact: {
@@ -72,7 +75,7 @@ const en: typeof it = {
 
 type Copy = typeof it
 
-function Figure({ call = false }: { call?: boolean }) {
+function Figure({ pose = 'hold' }: { pose?: Pose }) {
   const box = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState<boolean | null>(null)
   useEffect(() => {
@@ -86,7 +89,7 @@ function Figure({ call = false }: { call?: boolean }) {
   return (
     <div className="portrait" aria-hidden="true" ref={box}>
       <div className="portrait__orbit"><i /><i /></div>
-      {visible !== null && <Scene><Portrait call={call} still={reduced} visible={visible} /></Scene>}
+      {visible !== null && <Scene><Portrait pose={pose} still={reduced} visible={visible} /></Scene>}
     </div>
   )
 }
@@ -177,6 +180,17 @@ function Services({ lang, t }: { lang: Lang; t: Copy }) {
           </div>
         </li>
       </ol>
+      <section className="faq" aria-labelledby="faq">
+        <h2 id="faq">{s.faq}</h2>
+        <div>
+          {faq(lang).map(({ question, answer }) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
       <footer className="work__footer">
         <a href={PATHS[lang].lavori}>{s.mine}</a>
         <a href={PATHS[lang].contatti}>{t.talk} <Arrow /></a>
@@ -236,7 +250,7 @@ function Contacts({ t }: { t: Copy }) {
         <h1>{c.title}</h1>
         <p className="intro__copy">{c.lead}</p>
       </div>
-      <Figure call />
+      <Figure pose="call" />
       <address className="channels">
         <Channel label="Email" href={'mailto:' + EMAIL} extra={<CopyEmail t={c} />}>{EMAIL}</Channel>
         <div className="pair">
@@ -249,6 +263,33 @@ function Contacts({ t }: { t: Copy }) {
         </div>
       </address>
     </main>
+  )
+}
+
+const links = (lang: Lang, names: string[]) =>
+  Object.values(PATHS[lang]).map((href, i) => <a key={href} href={href}>{names[i]}</a>)
+
+// nginx answers every wrong address with this one page, so it speaks both languages.
+export function Missing() {
+  return (
+    <div className="info">
+      <Topography />
+      <main className="contact missing sheet">
+        <div className="intro">
+          <p className="eyebrow">Filippo Manzini · 404</p>
+          <h1>Pagina non trovata</h1>
+          <p className="intro__copy">Questo indirizzo non esiste o è stato spostato.</p>
+          <nav aria-label="Pagine del sito">{links('it', ['Home', 'Servizi', 'Lavori', 'Contatti'])}</nav>
+        </div>
+        <Figure pose="no" />
+        <section lang="en">
+          <h2>Page not found</h2>
+          <p>This address does not exist or has moved.</p>
+          <nav aria-label="Site pages">{links('en', ['Home', 'Services', 'Work', 'Contact'])}</nav>
+        </section>
+      </main>
+      <Cursor />
+    </div>
   )
 }
 

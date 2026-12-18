@@ -4,16 +4,17 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { paused, onActivity } from '../gl/activity'
 import { pointer } from '../track'
-import { portraitRig } from './portraitRig'
+import { portraitRig, type Pose } from './portraitRig'
 import { HAND_URL } from './hands'
 import { AVATAR_URL } from './avatar'
 import { smooth } from './direct'
 
-type Props = { call: boolean; still: boolean; visible: boolean }
+type Props = { pose: Pose; still: boolean; visible: boolean }
 
-function PortraitScene({ call, still, visible }: Props) {
+function PortraitScene({ pose, still, visible }: Props) {
+  const call = pose === 'call'
   const [avatarModel, hand] = useGLTF([AVATAR_URL, HAND_URL])
-  const avatar = useMemo(() => portraitRig(avatarModel.scene, hand.scene, call), [avatarModel, hand, call])
+  const avatar = useMemo(() => portraitRig(avatarModel.scene, hand.scene, pose), [avatarModel, hand, pose])
   const look = useRef(new THREE.Vector2())
   const prop = useRef<THREE.Group>(null!)
   const light = useRef<THREE.PointLight>(null!)
@@ -41,6 +42,7 @@ function PortraitScene({ call, still, visible }: Props) {
     const d = Math.max(call ? 1.64 : 1.78, (call ? 1.48 : 1.83) / aspect)
     camera.position.set(.085 * gaze.x, 1.43 + .045 * gaze.y, d)
     camera.lookAt(0, 1.324, 0)
+    if (pose === 'no') return
     const object = prop.current
     if (call) {
       object.position.copy(avatar.prop)
@@ -72,9 +74,9 @@ function PortraitScene({ call, still, visible }: Props) {
       <directionalLight color="#fff4e6" intensity={2.2} position={[-3, 5, 5]} />
       <directionalLight color="#a3c5ff" intensity={3.5} position={[3, 3, -3]} />
       <directionalLight color="#daff7e" intensity={2.2} position={[-3, 2, -2]} />
-      <pointLight ref={light} color="#c8f03c" distance={.65} />
       <primitive object={avatar.root} />
-      <group ref={prop}>
+      {pose !== 'no' && <pointLight ref={light} color="#c8f03c" distance={.65} />}
+      {pose !== 'no' && <group ref={prop}>
         {call ? [0, 1, 2].map(i => (
           <mesh key={i} rotation-z={2.24}>
             <torusGeometry args={[.092 + i * .043, .0052, 10, 54, 1.26]} />
@@ -102,12 +104,12 @@ function PortraitScene({ call, still, visible }: Props) {
             </mesh>}
           </group>
         ))}
-      </group>
+      </group>}
     </>
   )
 }
 
-export default function Portrait({ call, still, visible }: Props) {
+export default function Portrait({ pose, still, visible }: Props) {
   return (
     <Canvas
       gl={{ antialias: true, alpha: true }}
@@ -115,7 +117,7 @@ export default function Portrait({ call, still, visible }: Props) {
       dpr={[1, 2.5]}
       frameloop="demand"
     >
-      <PortraitScene call={call} still={still} visible={visible} />
+      <PortraitScene pose={pose} still={still} visible={visible} />
     </Canvas>
   )
 }

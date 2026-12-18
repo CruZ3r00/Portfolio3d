@@ -2,7 +2,7 @@
   "meta": {
     "start_url": "https://filippo-manzini.comfortables.eu/",
     "canonical_host": "filippo-manzini.comfortables.eu",
-    "pages_crawled": 4,
+    "pages_crawled": 8,
     "max_pages": 100,
     "robots_skipped": 0,
     "robots_status": "ok",
@@ -10,7 +10,7 @@
     "robots_error": null,
     "crawl_blocked_reason": null,
     "errors_count": 0,
-    "sitemap_urls_count": 4,
+    "sitemap_urls_count": 8,
     "depth_limited": false,
     "rate_limited": false,
     "truncated": false,
@@ -18,15 +18,28 @@
   },
   "summary": {
     "status_counts": {
-      "200": 4
+      "200": 8
     },
     "duplicate_titles": [],
     "duplicate_descriptions": [],
-    "duplicate_h1s": [],
+    "duplicate_h1s": [
+      {
+        "h1": "Filippo Manzini",
+        "urls": [
+          "https://filippo-manzini.comfortables.eu/",
+          "https://filippo-manzini.comfortables.eu/en"
+        ]
+      }
+    ],
     "missing_titles": [],
     "missing_descriptions": [],
     "thin_pages_under_300w": [
+      "https://filippo-manzini.comfortables.eu/",
       "https://filippo-manzini.comfortables.eu/contatti",
+      "https://filippo-manzini.comfortables.eu/en",
+      "https://filippo-manzini.comfortables.eu/en/contact",
+      "https://filippo-manzini.comfortables.eu/en/services",
+      "https://filippo-manzini.comfortables.eu/en/work",
       "https://filippo-manzini.comfortables.eu/lavori",
       "https://filippo-manzini.comfortables.eu/servizi"
     ],
@@ -40,37 +53,69 @@
     "top_linked_pages": [
       {
         "url": "https://filippo-manzini.comfortables.eu/",
-        "inlinks": 3
+        "inlinks": 4
       },
       {
         "url": "https://filippo-manzini.comfortables.eu/contatti",
-        "inlinks": 3
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en",
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en/contact",
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en/services",
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en/work",
+        "inlinks": 4
       },
       {
         "url": "https://filippo-manzini.comfortables.eu/lavori",
-        "inlinks": 3
+        "inlinks": 4
       },
       {
         "url": "https://filippo-manzini.comfortables.eu/servizi",
-        "inlinks": 3
+        "inlinks": 4
       }
     ],
     "least_linked_pages": [
       {
         "url": "https://filippo-manzini.comfortables.eu/",
-        "inlinks": 3
+        "inlinks": 4
       },
       {
         "url": "https://filippo-manzini.comfortables.eu/contatti",
-        "inlinks": 3
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en",
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en/contact",
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en/services",
+        "inlinks": 4
+      },
+      {
+        "url": "https://filippo-manzini.comfortables.eu/en/work",
+        "inlinks": 4
       },
       {
         "url": "https://filippo-manzini.comfortables.eu/lavori",
-        "inlinks": 3
+        "inlinks": 4
       },
       {
         "url": "https://filippo-manzini.comfortables.eu/servizi",
-        "inlinks": 3
+        "inlinks": 4
       }
     ]
   },
@@ -81,20 +126,20 @@
       "status": 200,
       "depth": 0,
       "redirect_hops": 0,
-      "title": "Filippo Manzini \u00b7 Sviluppo siti web ed e-commerce a Milano",
-      "title_len": 58,
-      "meta_description": "Sviluppatore full-stack a Milano. Realizzo siti vetrina, portfolio ed e-commerce. Scopri i servizi, i progetti software e la mia storia in un film 3D.",
-      "desc_len": 150,
+      "title": "Filippo Manzini \u00b7 Sviluppatore full-stack a Milano",
+      "title_len": 50,
+      "meta_description": "Il mio lavoro per ATM con Tecneva e come Technical Project Lead in InvisionTech. Una storia in 3D tra trasporto pubblico, citt\u00e0 connesse e software.",
+      "desc_len": 148,
       "h1": [
         "Filippo Manzini"
       ],
       "h1_count": 1,
-      "word_count": 330,
+      "word_count": 287,
       "canonical": "https://filippo-manzini.comfortables.eu/",
-      "inlinks": 3,
-      "outlinks": 3,
-      "images_total": 1,
-      "images_content_total": 1,
+      "inlinks": 4,
+      "outlinks": 4,
+      "images_total": 7,
+      "images_content_total": 7,
       "images_missing_alt": 0,
       "images_control_missing_alt": 0,
       "schema_types": [
@@ -118,16 +163,132 @@
         "Parliamo"
       ],
       "h1_count": 1,
-      "word_count": 39,
+      "word_count": 52,
       "canonical": "https://filippo-manzini.comfortables.eu/contatti/",
-      "inlinks": 3,
-      "outlinks": 3,
+      "inlinks": 4,
+      "outlinks": 4,
       "images_total": 0,
       "images_content_total": 0,
       "images_missing_alt": 0,
       "images_control_missing_alt": 0,
       "schema_types": [
         "ContactPage",
+        "Person",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/en",
+      "final_url": "https://filippo-manzini.comfortables.eu/en",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Filippo Manzini \u00b7 Full-stack developer in Milan",
+      "title_len": 47,
+      "meta_description": "My work for ATM through Tecneva and as Technical Project Lead at InvisionTech. A 3D story about public transport, connected cities and software.",
+      "desc_len": 144,
+      "h1": [
+        "Filippo Manzini"
+      ],
+      "h1_count": 1,
+      "word_count": 286,
+      "canonical": "https://filippo-manzini.comfortables.eu/en/",
+      "inlinks": 4,
+      "outlinks": 4,
+      "images_total": 7,
+      "images_content_total": 7,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "Person",
+        "ProfilePage",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/en/contact",
+      "final_url": "https://filippo-manzini.comfortables.eu/en/contact",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "Contact in Milan and San Benedetto Po | Filippo Manzini",
+      "title_len": 55,
+      "meta_description": "Let\u2019s talk about your website or software project. Reach me by email, phone, WhatsApp or LinkedIn. You will also find my GitHub and addresses here.",
+      "desc_len": 147,
+      "h1": [
+        "Let\u2019s talk"
+      ],
+      "h1_count": 1,
+      "word_count": 58,
+      "canonical": "https://filippo-manzini.comfortables.eu/en/contact/",
+      "inlinks": 4,
+      "outlinks": 4,
+      "images_total": 0,
+      "images_content_total": 0,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "ContactPage",
+        "Person",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/en/services",
+      "final_url": "https://filippo-manzini.comfortables.eu/en/services",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "Web design and development in Milan | Filippo Manzini",
+      "title_len": 53,
+      "meta_description": "Need a business website, a portfolio or an online store? See how I design and build your site from Milan, for clients in Italy, Europe and worldwide.",
+      "desc_len": 149,
+      "h1": [
+        "Custom websites"
+      ],
+      "h1_count": 1,
+      "word_count": 286,
+      "canonical": "https://filippo-manzini.comfortables.eu/en/services/",
+      "inlinks": 4,
+      "outlinks": 4,
+      "images_total": 1,
+      "images_content_total": 1,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "Person",
+        "WebPage",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://filippo-manzini.comfortables.eu/en/work",
+      "final_url": "https://filippo-manzini.comfortables.eu/en/work",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "Software projects and experience | Filippo Manzini",
+      "title_len": 50,
+      "meta_description": "My work as a full-stack developer and Technical Project Lead, from software for restaurants and dental practices to public transport and research.",
+      "desc_len": 146,
+      "h1": [
+        "Work"
+      ],
+      "h1_count": 1,
+      "word_count": 235,
+      "canonical": "https://filippo-manzini.comfortables.eu/en/work/",
+      "inlinks": 4,
+      "outlinks": 4,
+      "images_total": 0,
+      "images_content_total": 0,
+      "images_missing_alt": 0,
+      "images_control_missing_alt": 0,
+      "schema_types": [
+        "CollectionPage",
         "Person",
         "WebSite"
       ],
@@ -147,10 +308,10 @@
         "Lavori"
       ],
       "h1_count": 1,
-      "word_count": 233,
+      "word_count": 234,
       "canonical": "https://filippo-manzini.comfortables.eu/lavori/",
-      "inlinks": 3,
-      "outlinks": 3,
+      "inlinks": 4,
+      "outlinks": 4,
       "images_total": 0,
       "images_content_total": 0,
       "images_missing_alt": 0,
@@ -168,18 +329,18 @@
       "status": 200,
       "depth": 1,
       "redirect_hops": 0,
-      "title": "Siti web a Milano, siti vetrina ed e-commerce | Filippo Manzini",
-      "title_len": 63,
+      "title": "Realizzazione siti web a Milano | Filippo Manzini",
+      "title_len": 49,
       "meta_description": "Cerchi un sito vetrina, un portfolio o un e-commerce? Scopri come progetto e sviluppo il tuo sito da Milano, per clienti in Italia, in Europa e nel mondo.",
       "desc_len": 154,
       "h1": [
         "Siti web su misura"
       ],
       "h1_count": 1,
-      "word_count": 249,
+      "word_count": 245,
       "canonical": "https://filippo-manzini.comfortables.eu/servizi/",
-      "inlinks": 3,
-      "outlinks": 3,
+      "inlinks": 4,
+      "outlinks": 4,
       "images_total": 1,
       "images_content_total": 1,
       "images_missing_alt": 0,

@@ -2,7 +2,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import App from './App'
 import { introScript } from './FilmLoader'
 import { AVATAR_URL, PAD_URL, PC_URL } from './world/avatar'
-import Info from './Info'
+import Info, { Missing } from './Info'
 import { PATHS, other, pickScript, type Lang, type Page } from './i18n'
 import { EMAIL, GITHUB, LINKEDIN } from './Navigation'
 import { services } from './services'
@@ -68,7 +68,12 @@ const copy = {
   },
 } satisfies Record<Lang, unknown>
 
-export function render(page: Page, lang: Lang) {
+export function render(page: Page | '404', lang: Lang) {
+  // out of search results, and no language redirect: it answers at any address
+  if (page === '404') return {
+    head: '<title>Pagina non trovata · Page not found | Filippo Manzini</title><meta name="robots" content="noindex">',
+    app: renderToString(<Missing />),
+  }
   const c = copy[lang]
   const { title, description } = c.pages[page]
   const url = abs(lang, page)
@@ -77,7 +82,10 @@ export function render(page: Page, lang: Lang) {
     jobTitle: c.jobTitle,
     email: EMAIL, telephone: '+39 345 790 3167', sameAs: [LINKEDIN, GITHUB],
     address: { '@type': 'PostalAddress', addressLocality: 'Milano', addressCountry: 'IT' },
-    worksFor: { '@type': 'Organization', name: 'InvisionTech Group', url: 'https://visionecosystem.eu' },
+    worksFor: [
+      { '@type': 'Organization', name: 'InvisionTech Group', url: 'https://visionecosystem.eu' },
+      { '@type': 'Organization', name: 'Tecneva S.r.l.' },
+    ],
     alumniOf: { '@type': 'CollegeOrUniversity', name: 'Università degli Studi di Ferrara' },
     knowsAbout: [...c.knowsAbout, 'SaaS', 'Vue.js', 'React', 'Node.js', 'Kotlin', '.NET', 'SQL Server', 'Oracle', 'Supabase', 'Stripe'],
   }

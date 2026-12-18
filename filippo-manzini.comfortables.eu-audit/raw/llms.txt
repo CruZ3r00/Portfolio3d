@@ -1,0 +1,22 @@
+# Filippo Manzini
+
+> Sviluppatore full-stack e Technical Project Lead a Milano. Realizzo siti vetrina, portfolio ed e-commerce per clienti in Italia, in Europa e nel resto del mondo.
+
+Ho conseguito la laurea in Informatica all’Università degli Studi di Ferrara. La laurea magistrale in Informatica all’Università degli Studi di Milano è in corso.
+
+## Pagine
+
+- [Profilo e percorso](https://filippo-manzini.comfortables.eu/)
+- [Servizi web e metodo di lavoro](https://filippo-manzini.comfortables.eu/servizi/)
+- [Progetti software ed esperienze professionali](https://filippo-manzini.comfortables.eu/lavori/)
+- [Contatti e richieste di preventivo](https://filippo-manzini.comfortables.eu/contatti/)
+
+## Profili
+
+- [LinkedIn](https://www.linkedin.com/in/filippo-manzini-b45519331/)
+- [GitHub](https://github.com/CruZ3r00)
+
+## English
+
+- [English version of this file](https://filippo-manzini.comfortables.eu/en/llms.txt)
+- [Profile and story](https://filippo-manzini.comfortables.eu/en/)

@@ -21,7 +21,7 @@
     "meta_robots": "robots: index, follow, max-image-preview:large",
     "x_robots_tag": null,
     "x_robots_other_agents": [],
-    "hreflang_count": 0,
+    "hreflang_count": 3,
     "lang": "it",
     "has_doctype": true,
     "meta_charset": "utf-8",
@@ -40,7 +40,7 @@
       "first_image_lazy": false
     },
     "links": {
-      "total": 9,
+      "total": 10,
       "without_text": 0,
       "generic_anchor": 0,
       "http_on_https": 0
@@ -50,17 +50,18 @@
       "length": 47,
       "query_params": []
     },
-    "html_bytes": 9143,
+    "html_bytes": 11782,
     "dom": {
-      "nodes": 138,
+      "nodes": 144,
       "max_depth": 13,
-      "max_children": 31,
+      "max_children": 37,
       "widest_element": "head"
     },
     "open_graph": {
       "og:type": "website",
       "og:site_name": "Filippo Manzini",
       "og:locale": "it_IT",
+      "og:locale:alternate": "en_US",
       "og:url": "https://filippo-manzini.comfortables.eu/lavori/",
       "og:title": "Progetti software ed esperienze | Filippo Manzini",
       "og:description": "I miei lavori come sviluppatore full-stack e Technical Project Lead, dai gestionali per ristoranti e studi dentistici ai trasporti pubblici e alla ricerca.",
@@ -72,10 +73,10 @@
     },
     "jsonld_blocks": 1,
     "jsonld_invalid": 0,
-    "word_count": 232,
+    "word_count": 233,
     "words_measured": true,
     "title_relevance": 1.0,
-    "description_relevance": 0.59
+    "description_relevance": 0.65
   },
   "findings": [],
   "not_checked": [

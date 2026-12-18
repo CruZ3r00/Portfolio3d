@@ -5,7 +5,7 @@
     "header_present": false,
     "actions": []
   },
-  "preload_hints": 0,
+  "preload_hints": 3,
   "prerender_links": 0,
   "bfcache_signals": {
     "cache_control_no_store": false,

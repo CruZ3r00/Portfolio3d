@@ -1,0 +1,115 @@
+{
+  "url": "https://filippo-manzini.comfortables.eu/en/work/",
+  "source": "file",
+  "status_code": null,
+  "headers_available": false,
+  "facts": {
+    "title": "Software projects and experience | Filippo Manzini",
+    "title_length": 50,
+    "title_count": 1,
+    "meta_description": "My work as a full-stack developer and Technical Project Lead, from software for restaurants and dental practices to public transport and research.",
+    "meta_description_length": 146,
+    "h1": [
+      "Work"
+    ],
+    "h1_count": 1,
+    "heading_level_skips": 0,
+    "template_heading_level_skips": 0,
+    "canonical": "https://filippo-manzini.comfortables.eu/en/work/",
+    "canonical_status": "self",
+    "canonical_note": null,
+    "meta_robots": "robots: index, follow, max-image-preview:large",
+    "x_robots_tag": null,
+    "x_robots_other_agents": [],
+    "hreflang_count": 3,
+    "lang": "en",
+    "has_doctype": true,
+    "meta_charset": "utf-8",
+    "header_charset": null,
+    "has_viewport": true,
+    "images": {
+      "total": 0,
+      "content_total": 0,
+      "control_total": 0,
+      "decorative_total": 0,
+      "missing_alt": 0,
+      "control_missing_alt": 0,
+      "decorative_missing_alt": 0,
+      "empty_alt": 0,
+      "missing_dimensions": 0,
+      "first_image_lazy": false
+    },
+    "links": {
+      "total": 10,
+      "without_text": 0,
+      "generic_anchor": 0,
+      "http_on_https": 0
+    },
+    "mixed_content": 0,
+    "url": {
+      "length": 48,
+      "query_params": []
+    },
+    "html_bytes": 11766,
+    "dom": {
+      "nodes": 144,
+      "max_depth": 13,
+      "max_children": 37,
+      "widest_element": "head"
+    },
+    "open_graph": {
+      "og:type": "website",
+      "og:site_name": "Filippo Manzini",
+      "og:locale": "en_US",
+      "og:locale:alternate": "it_IT",
+      "og:url": "https://filippo-manzini.comfortables.eu/en/work/",
+      "og:title": "Software projects and experience | Filippo Manzini",
+      "og:description": "My work as a full-stack developer and Technical Project Lead, from software for restaurants and dental practices to public transport and research.",
+      "og:image": "https://filippo-manzini.comfortables.eu/og.jpg",
+      "og:image:type": "image/jpeg",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "og:image:alt": "Filippo Manzini and his 3D avatar at the desk"
+    },
+    "jsonld_blocks": 1,
+    "jsonld_invalid": 0,
+    "word_count": 237,
+    "words_measured": true,
+    "title_relevance": 1.0,
+    "description_relevance": 0.92
+  },
+  "findings": [],
+  "not_checked": [
+    {
+      "id": "noindex-header",
+      "reason": "no response headers were supplied"
+    },
+    {
+      "id": "charset-mismatch",
+      "reason": "no response headers were supplied"
+    }
+  ],
+  "thresholds": {
+    "title_min_chars": 30,
+    "title_max_chars": 60,
+    "meta_description_min_chars": 120,
+    "meta_description_max_chars": 160,
+    "url_max_chars": 100,
+    "html_max_bytes": 2000000,
+    "thin_content_min_words": 200,
+    "dom_max_depth": 32,
+    "dom_max_children": 60,
+    "title_relevance_min": 0.3,
+    "description_relevance_min": 0.2,
+    "relevance_min_words": 50,
+    "evidence_max_chars": 200
+  },
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 0,
+    "Low": 0,
+    "total": 0,
+    "checks_run": 47
+  }
+}

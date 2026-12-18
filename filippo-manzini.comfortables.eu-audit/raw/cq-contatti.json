@@ -2,7 +2,7 @@
   "filler_score": 0,
   "ai_pattern_score": 0,
   "information_density": 1.0,
-  "repetition_score": 3,
+  "repetition_score": 2,
   "overall_quality": 90,
   "flags": [
     "thin-content"
@@ -11,6 +11,6 @@
     "filler": [],
     "ai_patterns": []
   },
-  "tokens": 32,
-  "unique_tokens": 28
+  "tokens": 46,
+  "unique_tokens": 43
 }
