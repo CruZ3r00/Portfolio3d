@@ -14,10 +14,24 @@ const { atm, invision } = STATIONS
 assert.ok(walkV(atm) < walkV(invision) && walkV(invision) < walkV(ALBUM.x) && walkV(ALBUM.x) < walkV(X_NOW))
 assert.equal(walkX(ALBUM.release), ALBUM.x)
 assert.equal(walkX(ALBUM.open), ALBUM.x)
+assert.equal(captionAt(walkX(ALBUM.enter - .08), invision), 0, 'last caption clears before the reach')
+for (let x = 0; x <= X_NOW; x += .007) {
+  assert.ok(Math.abs(walkX(walkV(x)) - x) < 1e-8, 'inverse drift at ' + x)
+}
+
+// Keep the airborne crossings short without speeding up the walk or
+// cutting into the pauses for reading.
+for (const [a, b] of [[SEG.walk[0], STOP_AT.atm[0]], [STOP_AT.atm[1], STOP_AT.invision[0]], [STOP_AT.invision[1], ALBUM.catch]]) {
+  for (const fps of [30, 60, 120]) {
+    let v = a
+    for (let frame = 0; frame < 2.6 * fps && v < b; frame++) v = chase(v, b + .31, 1 / fps, MAX_STRIDES, MAX_SPEED)
+    assert.ok(v >= b, 'crossing takes too long at ' + a)
+  }
+}
 
 // Each gap has a single readable destination in either direction. The
 // reverse of the card is part of the fall, never a reading stop.
-for (const v of [.7, 1.6, 2.7, 4.2, 5.5, 7, 8.5, 10, ALBUM.cover, ALBUM.end, TOUCHDOWN[0], 13.4]) {
+for (const v of [.7, 1.6, 2.7, 4.2, 5.5, 7, 8.25, ALBUM.enter, ALBUM.cover, ALBUM.end, TOUCHDOWN[0], SEG.close[0] + .2]) {
   const forward = readingTarget(v, 1)!
   const backward = readingTarget(v, -1)!
   assert.ok(backward < v && forward > v)
@@ -28,7 +42,7 @@ for (const v of [.7, 1.6, 2.7, 4.2, 5.5, 7, 8.5, 10, ALBUM.cover, ALBUM.end, TOU
     assert.equal(backward, (ALBUM.catch + ALBUM.release) / 2)
   }
 }
-for (const v of [0, 1, PORTAL.cut, 3.5, 4.9, 6.3, 7.81, 9.31, ALBUM.catch, ALBUM.release, TOTAL]) {
+for (const v of [0, 1, PORTAL.cut, 3.5, 4.9, 6.3, 7.67, 8.87, ALBUM.catch, ALBUM.release, TOTAL]) {
   for (const dir of [-1, 1]) assert.equal(readingTarget(v, dir), undefined)
 }
 assert.equal(readingTarget(8.5, 0), undefined)

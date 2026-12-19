@@ -17,8 +17,8 @@ export type Shot = {
   dark: number // 0 = lit world, 1 = only the childhood screen
 }
 
-export const TOTAL = 14.3 // scroll track in viewport-heights; the page adds one more to land on
-export const X_NOW = 34.5 // where "today" stands on the road
+export const TOTAL = 13.6 // scroll track in viewport-heights; the page adds one more to land on
+export const X_NOW = 26.66 // where "today" stands on the road
 export const WAVE_MAX = 140
 export const MONITOR_X = 0.8
 
@@ -27,17 +27,18 @@ export const SEG = {
   portal: [1.2, 2.8],
   kid: [2.8, 4.1],
   peak: [4.1, 6.7],
-  walk: [6.7, 13.2],
-  close: [13.2, TOTAL],
+  walk: [6.7, 12.5],
+  close: [12.5, TOTAL],
 } as const satisfies Record<string, readonly [number, number]>
 
 // Positions along the fall. The album stays in place through the second wipe.
-export const STATIONS = { atm: 8, invision: 16.5 } as const
-export const STOP_AT = { atm: [7.5, 8.12], invision: [9, 9.62] } as const
+export const STATIONS = { atm: 6.1, invision: 11.7 } as const
+export const STATION_RADIUS = (STATIONS.invision - STATIONS.atm) / 2
+export const STOP_AT = { atm: [7.36, 7.98], invision: [8.56, 9.18] } as const
 export const ALBUM = {
-  x: 25.5, enter: 10, catch: 10.6, release: 11.36, cover: 12, open: 12.2, end: 12.78,
+  x: 17.66, enter: 9.55, catch: 9.9, release: 10.66, cover: 11.3, open: 11.5, end: 12.08,
 } as const
-export const TOUCHDOWN = [12.94, 13.07] as const
+export const TOUCHDOWN = [12.24, 12.37] as const
 export const TREAD = 0.56
 export const EDGE = 2 * TREAD
 export const LAND = X_NOW - EDGE
@@ -95,14 +96,22 @@ const restAt = (v: number) => Math.max(...Object.values(STOP_AT).map(([a, l]) =>
 
 /** Track position (vh) at which the walking avatar reaches road position x. */
 export function walkV(x: number) {
-  let lo: number = SEG.walk[0]
-  let hi: number = SEG.walk[1]
-  for (let i = 0; i < 40; i++) {
-    const mid = (lo + hi) / 2
-    if (walkX(mid) < x) lo = mid
-    else hi = mid
+  // Invert the three parts of cruise directly. This runs on every
+  // speed-limited frame and every wheel event during the fall.
+  for (let i = 1; i < WALK.length; i++) {
+    const [v1, x1] = WALK[i]
+    if (x > x1) continue
+    const [v0, x0] = WALK[i - 1]
+    if (x <= x0) return v0
+    const dec = x1 === LAND ? 0 : DEC
+    const length = 1 - (ACC + dec) / 2
+    const d = (x - x0) / (x1 - x0) * length
+    const u = d < ACC / 2 ? Math.sqrt(2 * ACC * d)
+      : d > length - dec / 2 ? 1 - Math.sqrt(2 * dec * (length - d))
+      : d + ACC / 2
+    return lerp(v0, v1, u)
   }
-  return lo
+  return SEG.walk[1]
 }
 
 /** One frame of the eased playhead from lv towards v: never faster than pace (vh a second), never walking him faster than maxStrides cycles a second. */
@@ -143,9 +152,9 @@ export const launchAt = (x: number) => 0.32 * Math.sin(Math.PI * smooth(EDGE - 0
 
 // A slow roll, with a different silhouette as each memory comes into view.
 export function rollAt(x: number) {
-  return -0.78 * smooth(EDGE, 5, x) + 1.2 * smooth(5, 9.5, x)
-    + 2.45 * smooth(9.5, 14.15, x) + 1.1 * smooth(14.15, 20, x)
-    + (2 * Math.PI - 3.97) * smooth(20, ALBUM.x, x)
+  return -0.78 * smooth(EDGE, 3.9, x) + 1.2 * smooth(3.9, 7, x)
+    + 2.45 * smooth(7, 10.8, x) + 1.1 * smooth(10.8, 13.9, x)
+    + (2 * Math.PI - 3.97) * smooth(13.9, ALBUM.x, x)
 }
 
 /** The jump of joy before the close: played once, in time, when the scroll crosses this. */

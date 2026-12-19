@@ -16,6 +16,7 @@ try {
   for (const { name, ...options } of shots) {
     const page = await browser.newPage({ ...options, locale: 'it-IT' })
     await page.goto(server.resolvedUrls.local[0])
+    await page.mouse.move(options.viewport.width / 2, options.viewport.height / 2)
     await page.waitForSelector('.page[data-ready]', { timeout: 120_000 })
     await page.waitForTimeout(2000) // the old poster fades out
     // Only the WebGL layer: the copy and the menu are HTML over it, the scrollbar beside it.

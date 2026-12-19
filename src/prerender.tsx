@@ -1,7 +1,5 @@
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import App from './App'
-import { introScript } from './FilmLoader'
-import { AVATAR_URL, PAD_URL, PC_URL } from './world/avatar'
 import Info, { Missing } from './Info'
 import { PATHS, other, pickScript, type Lang, type Page } from './i18n'
 import { EMAIL, GITHUB, LINKEDIN } from './Navigation'
@@ -114,10 +112,10 @@ export function render(page: Page | '404', lang: Lang) {
   const head = renderToStaticMarkup(<>
     <title>{title}</title>
     <script dangerouslySetInnerHTML={{ __html: pickScript(lang, PATHS[other(lang)][page]) }} />
-    {!page && <script dangerouslySetInnerHTML={{ __html: introScript }} />}
-    {!page && [AVATAR_URL, PAD_URL, PC_URL].map(url =>
-      <link key={url} rel="preload" as="fetch" href={url} crossOrigin="anonymous" fetchPriority="low" />
-    )}
+    {!page && <>
+      <link rel="preload" as="image" type="image/webp" href="/poster-mobile.webp" media="(orientation: portrait)" fetchPriority="high" />
+      <link rel="preload" as="image" type="image/webp" href="/poster.webp" media="(orientation: landscape)" fetchPriority="high" />
+    </>}
     <meta name="description" content={description} />
     <meta name="author" content={person.name} />
     <meta name="robots" content="index, follow, max-image-preview:large" />

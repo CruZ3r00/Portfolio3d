@@ -1,12 +1,12 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { onActivity, paused } from '../gl/activity'
-import { pixelRatio } from '../gl/resolution'
+import { filmRatio, frameBudget } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
-import { HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, compressionAt, depthAt, direct, frameFor, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
+import { ALBUM, HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, STATIONS, STATION_RADIUS, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, compressionAt, depthAt, direct, frameFor, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
 import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
 import { AVATAR_URL, CHAIR_URL, PAD_URL, PC_URL, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
@@ -44,8 +44,8 @@ function Director() {
   useFrame(({ camera }, dt) => {
     // The GSAP and R3F callbacks can run in either order. Commit the CSS
     // transform here so the palm sees the same corner on this very frame.
-    if (!track.reduced && !paused() && track.redraw) track.album?.(track.lv, Math.min(dt, .35))
-    dt = Math.min(dt, 0.12)
+    if (dt > .1) dt = .05
+    if (!track.reduced && !paused() && track.redraw) track.album?.(track.lv, dt)
     if (!track.reduced && !paused()) live.time += dt
     const prev = live.v
     live.v = track.lv
@@ -148,9 +148,10 @@ function Lights() {
     const flash = live.play.glint * shot.sit
     const room = 1 - smooth(5.58, 6.23, live.v)
     screen.current.position.set(lerp(shot.ax + 1.15 * laneAt(shot.ax), MONITOR_X - 0.5, room), lerp(1.42, 0.75, room), lerp(-1.04, 0.05, room))
-    screen.current.color.copy(sky).lerp(gold, lerp(shot.ax < 11 || shot.ax > 22 ? 0.87 : 0.05, flash * 0.78, room))
+    const city = shot.ax > (STATIONS.atm + STATIONS.invision) / 2 && shot.ax < ALBUM.x
+    screen.current.color.copy(sky).lerp(gold, lerp(city ? 0.05 : 0.87, flash * 0.78, room))
     screen.current.intensity = room * (0.48 + 0.7 * shot.dark + 0.45 * flash + 0.1 * live.play.spring * shot.sit)
-      + shot.look * smooth(4, 6, shot.ax) * (1 - smooth(26, 28, shot.ax)) * 0.74
+      + shot.look * smooth(4, 6, shot.ax) * (1 - smooth(STATIONS.invision, ALBUM.x, shot.ax)) * 0.74
   })
   return (
     <>
@@ -175,12 +176,33 @@ function Lights() {
   )
 }
 
+// Match the composer's linear render target when compiling off-screen.
+// Compiling against the canvas would create a different sRGB program.
+function usePrepare() {
+  const get = useThree(s => s.get)
+  return useMemo(() => (object: THREE.Object3D) => {
+    const { gl, camera, scene } = get()
+    const before = gl.getRenderTarget()
+    const target = new THREE.WebGLRenderTarget(1, 1)
+    try {
+      gl.setRenderTarget(target)
+      return gl.compileAsync(object, camera, scene)
+    } finally {
+      gl.setRenderTarget(before)
+      target.dispose()
+    }
+  }, [get])
+}
+
 function Childhood() {
   const [tv, chair] = useGLTF([TV_URL, CHAIR_URL])
   const room = useMemo(() => createChildhood(tv.scene, chair.scene), [tv, chair])
   const gl = useThree((s) => s.gl)
-  // Compile the game as the visitor starts scrolling, before the flashback.
-  useLayoutEffect(() => room.update(0, ready, 0, PORTAL.cut, gl), [room, gl])
+  const prepare = usePrepare()
+  useLayoutEffect(() => {
+    room.prepare(gl)
+    prepare(room.root)
+  }, [room, gl, prepare])
   useEffect(() => () => room.dispose(), [room])
   useFrame(() => {
     const t = track.reduced ? stillAt(live.shot.ax) : live.time
@@ -191,6 +213,7 @@ function Childhood() {
 
 // The city models load independently of the avatar and the studio.
 function CityModels({ stations }: { stations: ReturnType<typeof createStations> }) {
+  const prepare = usePrepare()
   const [tram, pole] = useGLTF(['/props/vintage-tram.glb', '/props/smartpole-15.glb'])
   const models = useMemo(() => {
     const car = tram.scene.clone()
@@ -214,13 +237,16 @@ function CityModels({ stations }: { stations: ReturnType<typeof createStations> 
   useLayoutEffect(() => {
     stations.tram.add(models.car)
     stations.pole.add(models.smart)
+    prepare(models.car)
+    prepare(models.smart)
     return () => {
       models.car.removeFromParent()
       models.smart.removeFromParent()
       models.lamps.forEach(m => m.dispose())
     }
-  }, [models, stations])
+  }, [models, stations, prepare])
   useFrame(() => {
+    if (Math.abs(live.shot.ax - STATIONS.atm) >= STATION_RADIUS) return
     const t = track.reduced ? stillAt(live.shot.ax) : live.time
     const { door } = tramAt(t)
     const slide = 0.72 * smooth(0.18, 1, door)
@@ -241,13 +267,21 @@ function WorldProps({ playing }: { playing: boolean }) {
   useEffect(() => () => road.dispose(), [road])
   const stations = useMemo(() => createStations(pad.scene, pc.scene), [pad, pc])
   useEffect(() => () => stations.dispose(), [stations])
+  const compile = usePrepare()
   // Spread the two miniatures over idle frames after the first scroll.
   useEffect(() => {
     if (!playing) return
     let id: number
     const idle = typeof requestIdleCallback === 'function'
     const cancel = () => idle ? cancelIdleCallback(id) : clearTimeout(id)
-    const prepare = () => { if (!paused() && stations.prepareNext()) schedule() }
+    const prepare = () => {
+      if (paused()) return
+      const stage = stations.prepareNext()
+      if (stage) {
+        compile(stage)
+        schedule()
+      }
+    }
     const schedule = () => {
       cancel()
       if (!paused()) id = idle ? requestIdleCallback(prepare, { timeout: 500 }) : window.setTimeout(prepare, 120)
@@ -255,7 +289,7 @@ function WorldProps({ playing }: { playing: boolean }) {
     schedule()
     const off = onActivity(schedule)
     return () => { off(); cancel() }
-  }, [playing, stations])
+  }, [playing, stations, compile])
   const ground = useRef<THREE.Mesh>(null!)
   const floor = useMemo(() => fieldFloorMaterial(), [])
   const dust = useMemo(() => createDust(), [])
@@ -293,11 +327,13 @@ function WorldProps({ playing }: { playing: boolean }) {
 // rig alongside the childhood scene, without remounting the avatar.
 function Hands({ avatar }: { avatar: ReturnType<typeof createAvatar> }) {
   const hand = useGLTF(HAND_URL)
+  const prepare = usePrepare()
   const invalidate = useThree(s => s.invalidate)
   useLayoutEffect(() => {
     avatar.mountHands(hand.scene)
+    void prepare(avatar.root)
     if (!paused()) invalidate()
-  }, [avatar, hand, invalidate])
+  }, [avatar, hand, invalidate, prepare])
   return null
 }
 
@@ -313,7 +349,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   const hanging = useMemo(() => new THREE.Quaternion(), [])
   const tilt = useMemo(() => new THREE.Euler(), [])
   useFrame(({ camera }, dt) => {
-    dt = Math.min(Math.max(dt, 1e-3), 0.12)
+    dt = dt > .1 ? .05 : Math.max(dt, 1e-3)
     const s = live.shot
     const speed = Math.abs(s.ax - st.current.lastAx) / dt
     st.current.lastAx = s.ax
@@ -384,8 +420,10 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   </>
 }
 
-function Paper() {
+function Paper({ playing }: { playing: boolean }) {
+  const gl = useThree(s => s.gl)
   const fold = useMemo(() => createFold(), [])
+  useEffect(() => { if (playing) void fold.prepare(gl) }, [playing, fold, gl])
   useEffect(() => () => fold.dispose(), [fold])
   useFrame(({ gl, size }) => {
     if (track.fold) fold.draw(gl, track.fold, size.width, size.height)
@@ -393,15 +431,15 @@ function Paper() {
   return null
 }
 
-function Effects({ lite }: { lite: boolean }) {
+function Effects({ lite, enabled }: { lite: boolean; enabled: boolean }) {
   const offset = useMemo(() => new THREE.Vector2(), [])
   const backdrop = useMemo(() => new FieldEffect(), [])
   useFrame(() => {
     offset.set(0.00072 * track.flow, 0.00032 * track.flow)
   })
   return (
-    <EffectComposer multisampling={lite ? 2 : 4}>
-      <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.25} intensity={0.45} radius={0.6} />
+    <EffectComposer enabled={enabled} multisampling={lite && devicePixelRatio >= 1.5 ? 0 : 2}>
+      <Bloom mipmapBlur levels={lite ? 5 : 7} luminanceThreshold={0.9} luminanceSmoothing={0.25} intensity={0.45} radius={0.6} />
       <ChromaticAberration offset={offset} radialModulation={false} modulationOffset={0} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       {/* after tone mapping, so the backdrop lands on screen with the package's exact colours */}
@@ -412,10 +450,24 @@ function Effects({ lite }: { lite: boolean }) {
   )
 }
 
+// Let the driver link the programs in parallel while the poster is
+// visible. A draw before linking completes would block the scroll thread.
+function Warmup({ done }: { done: (ready: boolean) => void }) {
+  const scene = useThree(s => s.scene)
+  const prepare = usePrepare()
+  useEffect(() => {
+    let active = true
+    void prepare(scene).then(() => { if (active) done(true) })
+    return () => { active = false }
+  }, [scene, prepare, done])
+  return null
+}
+
 // Demand rendering lets the GPU sleep under the menu and between
 // reduced-motion stills. The next RAF runs after the first composite.
 function Ready({ onReady }: { onReady: () => void }) {
   const invalidate = useThree(s => s.invalidate)
+  const budget = useMemo(() => frameBudget(), [])
   const firstFrame = useRef(0)
   useLayoutEffect(() => {
     const redraw = () => { if (!paused()) invalidate() }
@@ -429,34 +481,38 @@ function Ready({ onReady }: { onReady: () => void }) {
       firstFrame.current = 0
     }
   }, [invalidate])
-  useFrame(() => {
+  useFrame(({ size, viewport, setDpr }, dt) => {
     if (!firstFrame.current) firstFrame.current = requestAnimationFrame(onReady)
-    if (!track.reduced && !paused()) invalidate()
+    if (track.reduced || paused()) return
+    const ratio = budget(dt, viewport.dpr, filmRatio(size.width, size.height))
+    if (ratio !== viewport.dpr) setDpr(ratio)
+    invalidate()
   })
   return null
 }
 
 export default function World({ stage, onPlayer2, onReady, fallback }: { stage: 'intro' | 'film' | 'journey'; onPlayer2: () => void; onReady: () => void; fallback: ReactNode }) {
   const playing = stage !== 'intro'
+  const [warm, setWarm] = useState(false)
   const lite = useMemo(() => matchMedia('(pointer: coarse)').matches || innerWidth < 700, [])
   return (
     <Canvas
       frameloop="demand"
       shadows="percentage"
-      dpr={pixelRatio(innerWidth, innerHeight)}
+      dpr={filmRatio(innerWidth, innerHeight)}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       camera={{ fov: 36, near: 0.05, far: 160, position: HERO_CAM }}
       fallback={fallback}
     >
       <Director />
       <Lights />
-      <Effects lite={lite} />
-      <Paper />
+      <Effects lite={lite} enabled={warm} />
+      <Paper playing={stage === 'journey'} />
       <Suspense fallback={null}>
-        <WorldProps playing={stage === 'journey'} />
-        <Avatar playing={playing} onPlayer2={onPlayer2} />
-        {playing && <Suspense fallback={null}><Childhood /></Suspense>}
-        <Ready onReady={onReady} />
+        <WorldProps playing={playing} />
+        <Avatar playing={playing || warm} onPlayer2={onPlayer2} />
+        {(playing || warm) && <Suspense fallback={null}><Childhood /></Suspense>}
+        {warm ? <Ready onReady={onReady} /> : <Warmup done={setWarm} />}
       </Suspense>
     </Canvas>
   )

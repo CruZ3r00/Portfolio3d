@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { MONITOR_X, PORTAL, STATIONS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
+import { MONITOR_X, PORTAL, STATIONS, STATION_RADIUS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
 import { Model, brass, group, ice, ink, mint, slate } from './model'
@@ -62,6 +62,7 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
   const release = disposal(kid, [tvSrc, chairSrc])
   return {
     root: kid,
+    prepare: screen.prepare,
     dispose() {
       screen.dispose()
       release()
@@ -117,17 +118,22 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
     let model: ReturnType<typeof buildStop> | undefined
     return { x, get model() { return model }, prepare: () => model ??= buildStop(key as keyof typeof STATIONS) }
   })
-  const desk = group(root, X_NOW + 0.42, 0, -1.25)
+  const platform = group(root, X_NOW + 0.42, 0, -1.25)
+  const desk = group(platform)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
   mat.finish(desk)
   const updateStudio = studio(desk, padSrc, pcSrc)
+  // Keep the light count constant when the computer disappears. Otherwise
+  // Three has to compile new shaders for every lit surface during the cut.
+  const spill = desk.getObjectByProperty('isPointLight', true) as THREE.PointLight
+  platform.attach(spill)
+  const intensity = spill.intensity
   const release = disposal(root, [padSrc, pcSrc])
   return {
     root, tram, pole,
     prepareNext() {
       const next = stops.find(stop => !stop.model)
-      next?.prepare()
-      return !!next
+      return next?.prepare().stage
     },
     dispose() {
       release()
@@ -137,7 +143,7 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
       trail(v, time)
       for (const station of stops) {
         const rise = smooth(station.x - 3, station.x + 0.7, wave)
-        const focus = 1 - smooth(1.35, 4.4, Math.abs(x - station.x))
+        const focus = 1 - smooth(.85, STATION_RADIUS, Math.abs(x - station.x))
         const reveal = rise * focus
         if (reveal <= 0.001) {
           if (station.model) station.model.stage.visible = false
@@ -157,8 +163,9 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
       }
       const up = smooth(LAND - 6, LAND - 3.2, x)
       desk.visible = up > 0.001
+      spill.intensity = intensity * up
       if (desk.visible) {
-        desk.position.set(landingX(x) + 0.42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
+        platform.position.set(landingX(x) + 0.42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
         updateStudio(time)
       }
     },

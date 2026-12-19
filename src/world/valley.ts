@@ -83,6 +83,15 @@ export function valley() {
   let frame = -1
   return {
     texture: target.texture,
+    prepare(gl: THREE.WebGLRenderer) {
+      const before = gl.getRenderTarget()
+      try {
+        gl.setRenderTarget(target)
+        void gl.compileAsync(scene, camera)
+      } finally {
+        gl.setRenderTarget(before)
+      }
+    },
     render(gl: THREE.WebGLRenderer, p: Play) {
       const n = Math.floor(p.t * 24)
       if (frame === n) return

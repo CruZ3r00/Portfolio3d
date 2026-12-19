@@ -13,12 +13,10 @@ import { createGameGrip } from './grip'
 import type { Catch } from './album'
 import { tramAt, type Play } from './play'
 
-export const AVATAR_URL = '/avatar/filippo.glb'
+export { AVATAR_URL, PAD_URL, PC_URL } from './assets'
 const KID_MAP_URL = '/avatar/hoodie-kid.webp'
-export const PAD_URL = '/props/controller.glb'
 export const TV_URL = '/props/tv.glb'
 export const CHAIR_URL = '/props/chair.glb'
-export const PC_URL = '/props/pc.glb'
 
 export type Pose = {
   catch?: Catch

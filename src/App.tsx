@@ -1,4 +1,6 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
+import { preload } from 'react-dom'
+import { AVATAR_URL, PAD_URL, PC_URL } from './world/assets'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
@@ -10,14 +12,17 @@ import { MAX_STRIDES, W, flowAt, glide, pacing, readingTarget, tripDuration, whe
 import { fitBox } from './fit'
 import Album from './Album'
 import { portfolio } from './work'
-import FilmLoader from './FilmLoader'
 import Scene from './gl/Scene'
 import { paused } from './gl/activity'
 import Navigation, { Arrow, EMAIL } from './Navigation'
 import { PATHS, type Lang } from './i18n'
 
 // three.js is most of the bundle: the copy and the poster paint first
-const World = lazy(() => import('./world/World'))
+const World = lazy(() => {
+  // Start the three model downloads in parallel with the renderer.
+  for (const url of [AVATAR_URL, PAD_URL, PC_URL]) preload(url, { as: 'fetch', crossOrigin: 'anonymous' })
+  return import('./world/World')
+})
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
@@ -37,7 +42,7 @@ const STOPS = [
   { v: 4.7, it: ['Il codice', 'la scoperta'], en: ['Code', 'the discovery'] },
   { v: at('atm'), it: ['ATM', 'Tecneva'], en: ['ATM', 'Tecneva'] },
   { v: at('invision'), it: ['InvisionTech', '2026'], en: ['InvisionTech', '2026'] },
-  { v: (ALBUM.catch + ALBUM.release) / 2, start: ALBUM.enter + .36, it: ['Altri progetti', 'Archivio'], en: ['More projects', 'Archive'] },
+  { v: (ALBUM.catch + ALBUM.release) / 2, start: ALBUM.catch - .14, it: ['Altri progetti', 'Archivio'], en: ['More projects', 'Archive'] },
   { v: TOTAL - 0.3, it: ['Player 2', 'tocca a te'], en: ['Player 2', 'your turn'] },
 ]
 
@@ -87,6 +92,7 @@ export default function App({ lang }: { lang: Lang }) {
   const { main, archive } = useMemo(() => portfolio(lang), [lang])
   const t = lang === 'en' ? en : it
   const root = useRef<HTMLDivElement>(null)
+  const progress = useRef<HTMLDivElement>(null)
   const spacer = useRef<HTMLDivElement>(null)
   const lenis = useRef<Lenis | null>(null)
   const st = useRef<ScrollTrigger | null>(null)
@@ -103,26 +109,33 @@ export default function App({ lang }: { lang: Lang }) {
   const [failed, setFailed] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
 
-  // Load each set once. Give the room and hands priority over the two
-  // city models, even when the visitor starts scrolling immediately.
+  // The poster is the first camera frame. Start WebGL on intent, keeping
+  // the copy, links and scroll available while the renderer warms up.
   useEffect(() => {
+    const intent = new AbortController()
+    const start = () => {
+      intent.abort()
+      setStage('intro')
+    }
+    for (const event of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
+      window.addEventListener(event, start, { passive: true, signal: intent.signal })
+    }
     let started = false
     const advance = () => {
+      if (window.scrollY <= 0) return
+      intent.abort()
       if (window.scrollY >= PORTAL.cut * innerHeight) {
         setStage('journey')
         window.removeEventListener('scroll', advance)
-      } else if (!started && window.scrollY > 0) {
+      } else if (!started) {
         started = true
         setStage('film')
       }
     }
-    const frame = requestAnimationFrame(() => {
-      setStage('intro')
-      window.addEventListener('scroll', advance, { passive: true })
-      advance()
-    })
+    window.addEventListener('scroll', advance, { passive: true })
+    advance()
     return () => {
-      cancelAnimationFrame(frame)
+      intent.abort()
       window.removeEventListener('scroll', advance)
     }
   }, [])
@@ -151,7 +164,7 @@ export default function App({ lang }: { lang: Lang }) {
         lerp: 0.136,
         wheelMultiplier: 2.1,
         virtualScroll: (e) => {
-          if (l.isStopped || document.documentElement.hasAttribute('data-loading')) return false
+          if (l.isStopped) return false
           const t = st.current
           const event = e.event
           if ('touches' in event) {
@@ -163,7 +176,7 @@ export default function App({ lang }: { lang: Lang }) {
               vertical = undefined
               gesture.start(event.timeStamp)
               l.reset()
-              if (settlingDirection || performance.now() <= freeUntil.current) {
+              if (settlingDirection || gsap.ticker.time < freeUntil.current) {
                 l.scrollTo(t.start + track.lv * (t.end - t.start) / TOTAL, { immediate: true })
               }
               // A tap can pause the descent, but lifting without dragging
@@ -189,7 +202,7 @@ export default function App({ lang }: { lang: Lang }) {
           cancelTouch()
           if (!t || t.end <= t.start || event.ctrlKey || !e.deltaY) return true
           const unit = (t.end - t.start) / TOTAL
-          if (settlingDirection || performance.now() <= freeUntil.current) {
+          if (settlingDirection || gsap.ticker.time < freeUntil.current) {
             settlingDirection = 0
             freeUntil.current = 0
             l.reset()
@@ -206,19 +219,17 @@ export default function App({ lang }: { lang: Lang }) {
       l.on('scroll', ScrollTrigger.update)
       tick = (t) => { if (!paused()) l.raf(t * 1000) }
       gsap.ticker.add(tick)
-      gsap.ticker.lagSmoothing(0)
+      // Keep Lenis, the playhead and the map trip on one clock across GPU stalls.
+      gsap.ticker.lagSmoothing(100, 50)
     }
 
     // One eased playhead for the world and the portal panel, so the cut always happens behind the panel.
     let first = true
     let shown = NaN
-    const follow = (_t: number, deltaMs: number) => {
+    const follow = (time: number, deltaMs: number) => {
       if (paused()) return
-      const mapJump = performance.now() <= freeUntil.current
-      // Map transitions use elapsed time even on slower GPUs. Manual
-      // scrolling keeps a tighter step limit for the walking animation.
-      const elapsed = Math.min(deltaMs / 1000, 0.35)
-      const dt = mapJump ? elapsed : Math.min(elapsed, 0.12)
+      const mapJump = time < freeUntil.current
+      const dt = Math.min(deltaMs / 1000, .1)
       if (first) {
         track.lv = track.v
         first = false
@@ -239,7 +250,7 @@ export default function App({ lang }: { lang: Lang }) {
         } else if (delta) {
           direction = Math.sign(delta)
           idle = 0
-        } else idle += elapsed
+        } else idle += dt
         const destination = (l.targetScroll - t.start) / unit
         if (settlingDirection && Math.abs(prev - destination) < .003) settlingDirection = 0
         if (direction && !gesture.dragging && (touchV !== undefined || idle >= .15)) {
@@ -262,22 +273,22 @@ export default function App({ lang }: { lang: Lang }) {
         track.lv = reduced ? restV(track.v) : chase(prev, track.v, dt, mapJump ? Infinity : MAX_STRIDES, mapJump ? Infinity : pace)
       }
       if (reduced && track.lv !== prev) track.redraw?.()
-      const flow = reduced ? 0 : flowAt(track.flow, track.lv - prev, elapsed)
+      const flow = reduced ? 0 : flowAt(track.flow, track.lv - prev, dt)
       if (track.flow !== flow) {
         track.flow = flow
-        root.current?.style.setProperty('--speed', Math.abs(flow).toFixed(3))
+        progress.current?.style.setProperty('--speed', Math.abs(flow).toFixed(3))
       }
       const head = reduced ? track.v : track.lv
       drawPortal(head)
       // In the live film the Director draws the album in the avatar's frame.
       // Keep the controls available for stills and the non-WebGL fallback.
-      if (reduced || !track.redraw) track.album?.(track.lv, elapsed)
+      if (reduced || !track.redraw) track.album?.(track.lv, dt)
 
       // The copy stays close to the camera even when a large wheel gesture is queued.
       const ahead = mapJump ? 0.12 : Math.min(0.12, pace * 0.26)
       const text = reduced ? track.v : touchV ?? (track.lv + Math.max(-ahead, Math.min(ahead, track.v - track.lv)) * 0.54)
       if (text !== shown || prev !== track.lv) paint.current?.((shown = text))
-      reveal.current?.(text, deltaMs / 1000)
+      reveal.current?.(text, dt)
     }
     gsap.ticker.add(follow)
     // The track is sized from the viewport; measure again once fonts and layout settle.
@@ -332,7 +343,7 @@ export default function App({ lang }: { lang: Lang }) {
         let i = 0
         STOPS.forEach((s, k) => scene >= (s.start ?? s.v - 0.35) && (i = k))
         setStop(i)
-        root.current?.style.setProperty('--p', String(v / TOTAL))
+        progress.current?.style.setProperty('--p', String(v / TOTAL))
         markLive()
       }
       reveal.current = (v, dt) => {
@@ -475,7 +486,7 @@ export default function App({ lang }: { lang: Lang }) {
     }
     const y = t.start + (v / TOTAL) * (t.end - t.start)
     const duration = tripDuration(track.lv, v)
-    freeUntil.current = performance.now() + duration * 1000 + 850
+    freeUntil.current = gsap.ticker.time + duration + .85
     if (lenis.current) lenis.current.scrollTo(y, { duration, easing: glide })
     else scrollTo({ top: y })
   }
@@ -489,7 +500,7 @@ export default function App({ lang }: { lang: Lang }) {
 
   return (
     <div ref={root} className="page" data-ready={ready || undefined}>
-      <FilmLoader lang={lang} done={ready || failed} />
+      {stage !== 'poster' && !ready && !failed && <div className="film-loading" role="status" aria-label={lang === 'it' ? 'Caricamento 3D' : 'Loading 3D'} />}
       <div className="stage">
         <picture className="stage__poster">
           <source media="(orientation: portrait)" srcSet="/poster-mobile.webp" type="image/webp" width="780" height="1688" />
@@ -505,7 +516,7 @@ export default function App({ lang }: { lang: Lang }) {
       <Navigation lang={lang} page="" lenis={lenis} onOpen={gesture.cancel} />
 
       <nav className="map" aria-label={t.road}>
-        <div className="map__road" aria-hidden="true">
+        <div className="map__road" ref={progress} aria-hidden="true">
           <span className="map__head" />
         </div>
         <ol>

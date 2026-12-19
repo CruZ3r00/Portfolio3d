@@ -148,5 +148,5 @@ export function createFold() {
     uniforms.face.value?.dispose()
     material.dispose()
   }
-  return { draw, dispose }
+  return { draw, dispose, prepare: (gl: THREE.WebGLRenderer) => gl.compileAsync(scene, camera) }
 }

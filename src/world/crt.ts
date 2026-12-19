@@ -105,6 +105,7 @@ export function createScreen(tv: THREE.Object3D) {
 
   let lastFrame = -1
   return {
+    prepare: game.prepare,
     pause() {
       clip?.pause()
     },
