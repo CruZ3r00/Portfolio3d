@@ -75,6 +75,10 @@ export function createRoad() {
   wake.frustumCulled = false
   flight.add(wake)
   let lastTip = -1
+  // Dragged away from the route, he takes the plane along: each row of the ribbon trails the one before.
+  const stray = Array.from({ length: segments + 1 }, () => new THREE.Vector3())
+  const nowhere = new THREE.Vector3()
+  let clock = 0
 
   // Folded, two-tone cursor, its nose aligned to the tangent of the route.
   const cursor = group(flight)
@@ -104,7 +108,9 @@ export function createRoad() {
   end.add(echo)
   return {
     mesh,
-    update(x: number, time: number, flow: number, jump: number, landing = 0) {
+    update(x: number, time: number, flow: number, jump: number, landing = 0, pull = nowhere) {
+      const dt = Math.min(.1, Math.max(0, time - clock))
+      clock = time
       const depth = depthAt(x)
       const air = airAt(x)
       const bend = bendAt(x)
@@ -124,22 +130,30 @@ export function createRoad() {
       const tip = Math.min(LAND, x + lead * air)
       // Fold the paper plane away as the avatar reaches for the real paper.
       const leadIn = air * (1 - smooth(ALBUM.x - 6, ALBUM.x - 1, x))
-      if (tip !== lastTip || fade.value !== leadIn) {
-        lastTip = tip
+      const astray = pull.lengthSq() + stray[segments].lengthSq() > 1e-8
+      if (astray) stray.forEach((p, i) => p.lerp(i ? stray[i - 1] : pull, 1 - Math.exp(-dt * (i ? 110 : 7))))
+      else stray.forEach(p => p.setScalar(0))
+      if (tip !== lastTip || fade.value !== leadIn || astray) {
+        lastTip = astray ? -1 : tip
         fade.value = leadIn
-        cursor.position.set(route(tip), height(tip), -0.31)
+        cursor.position.set(route(tip), height(tip), -0.31).add(stray[0])
         cursor.scale.setScalar(leadIn)
         // The same tangent turns the nose and the ribbon's cross-section.
         for (let i = 0; i <= segments; i++) {
           const u = i / segments
           const at = tip - 1.82 * u
-          const dx = (route(at + .01) - route(at - .01)) / .02
-          if (!i) cursor.rotation.z = Math.atan(dx)
-          const half = (.109 + .072 * u) / Math.hypot(1, dx)
-          const cx = route(at)
-          const cy = height(tip) + 1.82 * u
-          vertices.setXYZ(i * 2, cx - half, cy - dx * half, cursor.position.z)
-          vertices.setXYZ(i * 2 + 1, cx + half, cy + dx * half, cursor.position.z)
+          // towards the tail, along the route and then along the detour
+          const [a, b] = [stray[Math.max(0, i - 1)], stray[Math.min(segments, i + 1)]]
+          const span = 1.82 * (i && i < segments ? 2 : 1) / segments
+          const tx = (b.x - a.x) / span - (route(at + .01) - route(at - .01)) / .02
+          const ty = (b.y - a.y) / span + 1
+          if (!i) cursor.rotation.z = Math.atan2(-tx, ty)
+          const half = (.109 + .072 * u) / Math.max(1e-6, Math.hypot(tx, ty))
+          const cx = route(at) + stray[i].x
+          const cy = height(tip) + 1.82 * u + stray[i].y
+          const z = stray[i].z - .31
+          vertices.setXYZ(i * 2, cx - ty * half, cy + tx * half, z)
+          vertices.setXYZ(i * 2 + 1, cx + ty * half, cy - tx * half, z)
         }
         vertices.needsUpdate = true
       }

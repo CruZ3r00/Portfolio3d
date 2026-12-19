@@ -2,12 +2,14 @@ import * as THREE from 'three'
 import { MONITOR_X, PORTAL, SEG, STAND_UP, STATIONS, STATION_RADIUS, X_NOW, LAND, changeAt, laneAt, depthAt, landingX, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
+import { createItems, shake } from './react'
 import { Model, brass, group, ice, ink, mint, slate } from './model'
-import { buildTrail, consoleBox } from './room'
+import { buildTrail, consoleBox, taskLamp } from './room'
 import { milan, smartCity } from './stations'
 import { studio } from './studio'
 import { scramble } from './scramble'
 import type { Play } from './play'
+import { toggleLamp } from '../track'
 
 function model(src: THREE.Object3D) {
   const copy = src.clone(true)
@@ -39,9 +41,12 @@ function disposal(root: THREE.Group, sources: THREE.Object3D[]) {
   return () => owned.forEach(resource => resource.dispose())
 }
 
+const NIGHTSTAND = { x: 0.66, z: -0.86, w: 0.2, d: 0.17, y: 0.44 }
+
 export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D) {
   const kid = new THREE.Group()
-  const updateConsole = consoleBox(kid)
+  const items = createItems()
+  const { box, update: updateConsole } = consoleBox(kid)
   const mat = new Model()
   mat.box('#593c31', [2.4, 0.02, 1.8], [0.4, 0.005, -0.15], 0.009)
   for (const s of [-1, 1]) {
@@ -50,7 +55,17 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
       mat.box(d === 0.05 ? brass : '#94633e', [0.009, 0.001, 1.8 - 2 * d], [0.4 + s * (1.2 - d), 0.0154, -0.15])
     }
   }
+  // A nightstand behind the TV, for the same lamp he still has on his desk.
+  const { x, z, w, d, y } = NIGHTSTAND
+  mat.box('#a9714a', [2 * w, 0.03, 2 * d], [x, y - 0.015, z], 0.01)
+  mat.box('#7f9d84', [2 * w - 0.05, 0.11, 2 * d - 0.04], [x, y - 0.085, z], 0.008)
+  mat.box(brass, [0.07, 0.014, 0.02], [x, y - 0.085, z + d - 0.014], 0.004)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    mat.bar('#a9714a', [x + sx * (w - 0.04), y - 0.13, z + sz * (d - 0.04)], [x + sx * (w - 0.01), 0.016, z + sz * (d - 0.01)], 0.014)
+  }
   mat.finish(kid)
+  const lamp = taskLamp(kid, [x, y, z])
+  const switchItem = items.add(lamp.root, toggleLamp)
   const seat = model(chairSrc)
   seat.position.x = -SIT_BACK - 0.1
   seat.rotation.y = Math.PI / 2
@@ -59,10 +74,11 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
   tv.position.set(MONITOR_X, 0, -0.3)
   tv.rotation.y = -0.9273
   kid.add(seat, tv)
+  const [chair, set, deck] = [seat, tv, box].map(o => items.add(o))
 
   const release = disposal(kid, [tvSrc, chairSrc])
   return {
-    root: kid,
+    root: kid, items, lamp, seat: chair,
     prepare: screen.prepare,
     dispose() {
       screen.dispose()
@@ -75,14 +91,15 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
         const pull = smooth(.22, .5, phase)
         // The CRT tips first. The chair, rug and console follow it into
         // the turn, collapsing into the point where the desk will open.
-        tv.rotation.z = .56 * smooth(.15, .41, phase)
+        tv.rotation.z = .56 * smooth(.15, .41, phase) + .035 * shake(set.age, 3.4, 5)
         tv.position.y = .34 * smooth(.17, .45, phase)
         seat.rotation.y = Math.PI / 2 + 1.65 * smooth(.16, .45, phase)
         kid.rotation.y = 1.84 * pull
         kid.position.set(-.1 * pull, .77 * pull, 0)
         kid.scale.set(1 - pull, 1 - pull * pull, 1 - pull)
-        updateConsole(play)
-        screen.update(play, sit, play.reading, time, gl)
+        updateConsole(play, deck.age)
+        lamp.update(time, switchItem.age)
+        screen.update(play, sit, play.reading, time, gl, set.age, deck.age)
       } else screen.pause()
     },
   }
@@ -131,7 +148,8 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
   const desk = group(platform)
   mat.box(ink, [2.62, 0.18, 0.69], [0, -0.09, -0.38], 0.033)
   mat.finish(desk)
-  const updateStudio = studio(desk, padSrc, pcSrc)
+  const items = createItems()
+  const set = studio(desk, padSrc, pcSrc, items)
   // Keep the light count constant when the computer disappears. Otherwise
   // Three has to compile new shaders for every lit surface during the cut.
   const spill = desk.getObjectByProperty('isPointLight', true) as THREE.PointLight
@@ -139,7 +157,7 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
   const intensity = spill.intensity
   const release = disposal(root, [padSrc, pcSrc])
   return {
-    root, tram, pole,
+    root, tram, pole, items, lamp: set.lamp, seat: set.seat,
     prepareNext() {
       const next = stops.find(stop => !stop.model)
       return next?.prepare().stage
@@ -148,7 +166,8 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
       release()
       for (const stop of stops) stop.model?.dispose()
     },
-    update(wave: number, time: number, x: number, v: number, camera: THREE.Camera, source: THREE.Vector3) {
+    /** back: how far he has rolled away from the desk, m */
+    update(wave: number, time: number, x: number, v: number, camera: THREE.Camera, source: THREE.Vector3, back: number) {
       const phase = changeAt(v)
       change(phase, camera, source)
       trail(v, time)
@@ -192,7 +211,7 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
           platform.scale.setScalar(1)
           platform.position.set(landingX(x) + .42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
         }
-        updateStudio(time, coding, push)
+        set.update(time, coding, push + back)
       }
     },
   }

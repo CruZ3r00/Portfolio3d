@@ -1,24 +1,37 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { Bloom, ChromaticAberration, EffectComposer, Noise, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { onActivity, paused } from '../gl/activity'
 import { filmRatio, frameBudget } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
-import { ALBUM, HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, STATIONS, STATION_RADIUS, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, changeAt, clamp01, compressionAt, depthAt, direct, frameFor, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
-import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
+import { ALBUM, HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, STAND_UP, STATIONS, STATION_RADIUS, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, changeAt, clamp01, compressionAt, depthAt, direct, frameFor, handsOn, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
+import { PEEK, peekAt, playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
 import { AVATAR_URL, CHAIR_URL, PAD_URL, PC_URL, SIT_BACK, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
 import { HAND_URL } from './hands'
 import { createRoad } from './road'
+import { REACH, along, drift, rollHome, type Item } from './react'
 import { FieldEffect, createDust, createTrail, field, fieldFloorMaterial, srgb } from './field'
 import { createFold } from './fold'
 import { pointer, track } from '../track'
 
 const ready = playAt(0)
 const still = playAt(1.18)
-const live = { v: 0, time: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, landing: 0, gaze: new THREE.Vector2() }
+const live = { v: 0, time: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, landing: 0, gaze: new THREE.Vector2(),
+  night: 0, // 0 = lamp on, 1 = off
+  // what the pointer can reach, and what it has set off
+  desk: undefined as ReturnType<typeof createStations> | undefined,
+  room: undefined as ReturnType<typeof createChildhood> | undefined,
+  body: undefined as THREE.Object3D | undefined,
+  hello: { left: 0, near: 0, clock: 0 }, // he waves
+  peek: 99, // seconds since the boy was called
+  chair: { back: 0, goal: 0, away: false, tug: 0, step: 0 }, // away: still rolling where the pointer sent it
+  back: 0, // m from the desk he codes at
+  astray: new THREE.Vector3(), // off the path, during the fall
+  pull: 0, // sideways, m/s
+}
 
 const DEBUG_CAM = import.meta.env.DEV ? new URLSearchParams(location.search).get('cam') : null
 
@@ -59,6 +72,9 @@ function Director() {
     live.gaze.y = THREE.MathUtils.damp(live.gaze.y, follow ? pointer.y : 0, 7, dt)
     const shot = direct(live.v)
     live.shot = shot
+    const off = document.documentElement.hasAttribute('data-dark') ? 1 : 0
+    live.night = track.reduced ? off : THREE.MathUtils.damp(live.night, off, 9, dt)
+    shot.dark = Math.max(shot.dark, .8 * live.night)
     const phase = changeAt(live.v)
     live.age = shot.ax === 0 ? lerp(8.5, ageAt(0), smooth(.35, .76, phase)) : ageAt(shot.ax)
     // He arrives carrying the pad behind the portal. The run starts as
@@ -67,7 +83,8 @@ function Director() {
     if (live.hold && !track.reduced) {
       game.current.seat = seatPhase(game.current.seat, shot.sit, dt)
       shot.sit = smooth(0, 1, game.current.seat)
-      game.current.seconds += dt * smooth(0.7, 1, shot.sit) * (1 + 8 * smooth(3.79, 4.09, live.v))
+      // the game waits while he looks around
+      game.current.seconds += dt * (1 - peekAt(live.peek).weight) * smooth(0.7, 1, shot.sit) * (1 + 8 * smooth(3.79, 4.09, live.v))
       live.play = playAt(game.current.seconds, readingAt(live.v))
       // Pull the pad in, then punch the jump button and kick off the spin.
       if (phase > 0) {
@@ -86,6 +103,7 @@ function Director() {
     u.uBg.value.copy(BG_KID).lerp(BG_NOW, era).lerp(BG_DARK, shot.dark * 0.85)
     u.uLine.value.copy(LINE_KID).lerp(LINE_NOW, era).lerp(LINE_DARK, shot.dark * 0.9)
     u.uAccent.value.copy(ACCENT_KID).lerp(ACCENT_NOW, era).lerp(LINE_DARK, shot.dark * 0.9)
+    u.uNight.value = live.night
     u.uDensity.value = lerp(0.05, 0.032, era)
     u.uRes.value.copy(gl.getDrawingBufferSize(buffer))
     u.uAspect.value = size.width / size.height
@@ -129,11 +147,179 @@ function Director() {
   return null
 }
 
+const tool = {
+  ray: new THREE.Raycaster(), spot: new THREE.Vector2(),
+  plane: new THREE.Plane(), normal: new THREE.Vector3(), start: new THREE.Vector3(), goal: new THREE.Vector3(), // carrying him
+  at: new THREE.Vector3(), last: new THREE.Vector3(), // where he is, off the path
+  from: new THREE.Vector3(), speed: new THREE.Vector3(), seconds: 0, length: 0, // and on his way back
+}
+const behind = new THREE.Vector3(-1, 0, 0) // the way his chair rolls
+const aim = ({ camera, size }: RootState, x: number, y: number) => {
+  tool.spot.set(clamp01(x / size.width) * 2 - 1, 1 - clamp01(y / size.height) * 2)
+  tool.ray.setFromCamera(tool.spot, camera)
+  return tool.ray
+}
+
+type Press = { id: number; x: number; y: number; hit: THREE.Intersection; item?: Item; back: number; moved: boolean; held: boolean; timer: number }
+
+// Mouse and finger on the scene. A click sets off whatever it lands on. Only he can be
+// pulled around: on his chair at the desk, and through the air during the fall. On a
+// touch screen a swipe still belongs to the page.
+function Touch() {
+  const gl = useThree(s => s.gl)
+  const get = useThree(s => s.get)
+  const press = useRef<Press | undefined>(undefined)
+  const hot = useRef(false)
+  const opening = () => live.v < PORTAL.cut
+  const coding = () => live.v >= SEG.peak[0] && live.v < SEG.walk[0]
+  const props = () => opening() || live.v >= SEG.peak[0] ? live.desk : live.room
+  const targets = () => {
+    const body = live.body && (coding() || !track.reduced) ? [live.body] : []
+    if (handsOn(live.v)) return [...props()?.items.items.map(i => i.proxy) ?? [], ...body]
+    return airAt(live.shot.ax) === 1 && !track.hand?.weight ? body : []
+  }
+  const release = () => {
+    const p = press.current
+    if (!p) return
+    clearTimeout(p.timer)
+    press.current = undefined
+    if (!p.held) return
+    track.held = false
+    if (!coding()) {
+      tool.from.copy(tool.at)
+      tool.speed.clampLength(0, 3)
+      tool.seconds = 0
+      tool.length = 1.2 + .4 * tool.from.length()
+    }
+    track.redraw?.()
+  }
+  useEffect(() => {
+    const el = gl.domElement
+    const hold = () => {
+      const p = press.current!
+      if (p.item || live.v < SEG.peak[0]) return
+      const { camera } = get()
+      track.held = p.held = true
+      el.setPointerCapture(p.id)
+      tool.plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tool.normal), p.hit.point)
+      tool.start.copy(tool.at)
+      tool.goal.copy(tool.at)
+    }
+    const down = (e: PointerEvent) => {
+      if (!e.isPrimary || e.button || paused()) return
+      release()
+      const hit = aim(get(), e.clientX, e.clientY).intersectObjects(targets(), false)[0]
+      if (!hit) return
+      // the chair he sits on is him
+      const item = hit.object === props()?.seat.proxy && !opening() ? undefined : hit.object.userData.item as Item | undefined
+      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, hit, item, back: live.chair.back, moved: false, held: false, timer: 0 }
+      if (e.pointerType === 'touch') press.current.timer = window.setTimeout(hold, 180)
+      else hold()
+    }
+    const move = (e: PointerEvent) => {
+      const p = press.current
+      if (p?.id !== e.pointerId) return
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) p.moved = true
+      else if (!p.moved) return
+      if (!p.held) return release()
+      p.x = e.clientX
+      p.y = e.clientY
+      track.redraw?.()
+    }
+    const up = (e: PointerEvent) => {
+      const p = press.current
+      if (p?.id !== e.pointerId) return
+      release()
+      if (p.moved) return
+      const { item } = p
+      if (item) {
+        item.count++
+        item.age = 0
+        item.click?.()
+      } else if (opening()) live.hello.left = 2
+      else if (live.v < SEG.peak[0]) {
+        if (live.peek >= PEEK) live.peek = 0
+      } else if (coding()) {
+        // a nudge
+        live.chair.goal = Math.min(REACH, live.chair.back + .34)
+        live.chair.away = true
+      }
+      track.redraw?.()
+    }
+    const block = (e: Event) => { if (track.held && e.cancelable) e.preventDefault() }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', release)
+    el.addEventListener('touchmove', block, { passive: false })
+    el.addEventListener('wheel', block, { passive: false })
+    return () => {
+      release()
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', release)
+      el.removeEventListener('touchmove', block)
+      el.removeEventListener('wheel', block)
+    }
+  }, [gl, get])
+
+  useFrame(({ camera }, dt) => {
+    if (dt > .1) dt = .05
+    const { shot, chair, hello } = live
+    const p = press.current
+    const list = targets()
+    if (p && !list.includes(p.hit.object as THREE.Mesh)) release()
+    camera.updateMatrixWorld()
+    live.desk?.items.update(dt, track.reduced)
+    live.room?.items.update(dt, track.reduced)
+
+    // The chair rolls back with the pointer. Let go, and he walks it home.
+    const held = !!p?.held
+    if (held && coding()) {
+      chair.goal = THREE.MathUtils.clamp(p.back + along(aim(get(), p.x, p.y).ray, p.hit.point, behind), 0, REACH)
+      chair.away = true
+    } else if (Math.abs(chair.back - chair.goal) < .01 || !coding() || track.reduced) chair.away = false
+    if (!coding() || (track.reduced && !held)) chair.back = 0
+    else if (chair.away) chair.back = track.reduced ? chair.goal : THREE.MathUtils.damp(chair.back, chair.goal, 11, dt)
+    else chair.back = rollHome(chair.back, dt * chair.step)
+    chair.tug = THREE.MathUtils.damp(chair.tug, chair.away ? 1 : 0, 6, dt)
+    chair.step = THREE.MathUtils.damp(chair.step, chair.away ? 0 : 1, chair.away ? 9 : 3, dt)
+    // Back in its place before he gets up, however fast the page scrolls.
+    live.back = chair.back * smooth(STAND_UP, STAND_UP - .13, live.v)
+
+    live.peek = Math.min(99, live.peek + dt)
+    hello.left = opening() ? Math.max(0, hello.left - dt) : 0
+    hello.near = clamp01(hello.near + (hello.left ? dt / .42 : -dt / .55))
+    hello.clock = hello.near ? hello.clock + dt : 0
+
+    tool.last.copy(tool.at)
+    if (held && !coding()) {
+      if (aim(get(), p.x, p.y).ray.intersectPlane(tool.plane, tool.goal)) tool.goal.sub(p.hit.point).add(tool.start)
+      tool.at.lerp(tool.goal, 1 - Math.exp(-9 * dt))
+      tool.speed.subVectors(tool.at, tool.last).divideScalar(Math.max(dt, 1e-3))
+    } else if (tool.seconds < tool.length) {
+      tool.seconds += dt
+      drift(tool.from, tool.speed, tool.seconds, tool.length, tool.at)
+    }
+    live.pull = THREE.MathUtils.damp(live.pull, (tool.at.x - tool.last.x) / Math.max(dt, 1e-3), 8, dt)
+    // Always back on the path before the paper and the platform.
+    live.astray.copy(tool.at).multiplyScalar(airAt(shot.ax) * (1 - (track.hand?.weight ?? 0)))
+
+    const over = held || (pointer.active && list.length > 0
+      && tool.ray.intersectObjects((tool.ray.setFromCamera(tool.spot.set(pointer.x, pointer.y), camera), list), false).length > 0)
+    if (list.length || hot.current) document.documentElement.toggleAttribute('data-hot3d', over)
+    hot.current = over
+  }, -2)
+  return null
+}
+
 function Lights() {
   const key = useRef<THREE.DirectionalLight>(null!)
   const rim = useRef<THREE.DirectionalLight>(null!)
   const hemi = useRef<THREE.HemisphereLight>(null!)
   const screen = useRef<THREE.PointLight>(null!)
+  const bulb = useRef<THREE.PointLight>(null!)
   const warm = useMemo(() => new THREE.Color('#FFD7B0'), [])
   const cool = useMemo(() => new THREE.Color('#EEF2FF'), [])
   const sky = useMemo(() => new THREE.Color('#86CAFF'), [])
@@ -164,6 +350,11 @@ function Lights() {
       screen.current.position.set(.23, 1.26, .12)
       screen.current.intensity = room * (.45 + .07 * Math.sin(live.time * 4))
     }
+    const on = 1 - live.night
+    for (const set of [live.desk, live.room]) set?.lamp.dim(on)
+    const lamp = (live.v >= PORTAL.cut && live.v < SEG.peak[0] ? live.room : live.desk)?.lamp
+    lamp?.glow.getWorldPosition(bulb.current.position)
+    bulb.current.intensity = .57 * on * (1 - Math.sin(Math.PI * changeAt(live.v)))
   })
   return (
     <>
@@ -183,7 +374,7 @@ function Lights() {
       <directionalLight ref={rim} color="#8FC2FF" />
       <pointLight ref={screen} color="#9AD6FF" position={[MONITOR_X - 0.5, 0.75, 0.05]} distance={4} decay={1.6} />
       <pointLight color="#CFE6FF" position={[X_NOW + 0.25, 1.25, -1.1]} intensity={1.6} distance={4} decay={1.6} />
-      <pointLight color="#FFC27A" position={[X_NOW + 1.22, 1.24, -1.05]} intensity={0.57} distance={2.1} decay={1.8} />
+      <pointLight ref={bulb} color="#FFC27A" position={[X_NOW + 1.22, 1.24, -1.05]} intensity={0.57} distance={2.1} decay={1.8} />
     </>
   )
 }
@@ -214,6 +405,7 @@ function Childhood() {
   useLayoutEffect(() => {
     room.prepare(gl)
     prepare(room.root)
+    live.room = room
   }, [room, gl, prepare])
   useEffect(() => () => room.dispose(), [room])
   useFrame(() => {
@@ -278,6 +470,7 @@ function WorldProps({ playing }: { playing: boolean }) {
   const road = useMemo(() => createRoad(), [])
   useEffect(() => () => road.dispose(), [road])
   const stations = useMemo(() => createStations(pad.scene, pc.scene), [pad, pc])
+  useLayoutEffect(() => { live.desk = stations }, [stations])
   useEffect(() => () => stations.dispose(), [stations])
   const compile = usePrepare()
   // Spread the two miniatures over idle frames after the first scroll.
@@ -312,14 +505,14 @@ function WorldProps({ playing }: { playing: boolean }) {
   useFrame(({ gl, camera }) => {
     const wave = live.shot.wave
     const t = track.reduced ? stillAt(live.shot.ax) : live.time
-    road.update(live.shot.ax, t, track.flow, live.jump, live.landing)
+    road.update(live.shot.ax, t, track.flow, live.jump, live.landing, live.astray)
     const x = live.shot.ax
     const down = smooth(5.85, 6.65, live.v) * Math.min(20, LAND - EDGE - depthAt(x))
     ground.current.position.y = -0.18 - down
     field.uniforms.uFloorFade.value = smooth(2, 9, down)
     ground.current.visible = down < 19
     dust.update(x, 0, live.shot.dark, gl.getPixelRatio())
-    stations.update(wave, t, live.shot.ax, live.v, camera, source)
+    stations.update(wave, t, live.shot.ax, live.v, camera, source, live.back)
   })
   return (
     <>
@@ -356,6 +549,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   useEffect(() => {
     if (playing) return av.loadHoodie(() => track.redraw?.())
   }, [av, playing])
+  useLayoutEffect(() => { live.body = av.proxy }, [av])
   useEffect(() => () => av.dispose(), [av])
   const st = useRef({ lastAx: X_NOW, amt: 0, drift: 0 })
   const hanging = useMemo(() => new THREE.Quaternion(), [])
@@ -375,7 +569,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
     // A little inertia in the torso, even as the camera eases to a hold.
     const lane = laneAt(s.ax)
     const lateral = (laneAt(s.ax - 0.35) - laneAt(s.ax + 0.35)) / 0.36
-    const drift = track.reduced ? 0 : THREE.MathUtils.damp(st.current.drift, lateral * st.current.amt, 5, dt)
+    const drift = track.reduced ? 0 : THREE.MathUtils.damp(st.current.drift, lateral * st.current.amt - .45 * Math.tanh(live.pull * .6), 5, dt)
     st.current.drift = drift
     const wind = track.reduced ? 0 : air * (0.36 + 0.61 * st.current.amt)
     const roll = track.reduced ? 0 : rollAt(s.ax) + wind * (0.087 * Math.sin(time * 1.7) - 0.2 * drift)
@@ -394,9 +588,9 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
       av.root.quaternion.slerp(hanging.premultiply(camera.quaternion), hand.weight)
     }
     const pos = av.root.position.set(0, -pivot, 0).applyQuaternion(av.root.quaternion)
-    pos.set(pos.x + s.ax + wind * 0.055 * Math.cos(time * 1.3),
+    pos.set(pos.x + s.ax - live.back + wind * 0.055 * Math.cos(time * 1.3),
       pos.y + pivot + launchAt(s.ax) + wind * 0.092 * Math.sin(time * 1.88),
-      pos.z + 0.19 * bendAt(s.ax))
+      pos.z + 0.19 * bendAt(s.ax)).add(live.astray)
     av.update({
       catch: hand,
       distance: s.ax,
@@ -416,6 +610,13 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
       play: live.play,
       time,
       jump,
+      hello: smooth(0, 1, live.hello.near),
+      waving: live.hello.clock,
+      // the boy looks around, the grown-up turns to see who is pulling his chair
+      aside: live.hold ? peekAt(live.peek).yaw * (1 - smooth(0, .12, changeAt(live.v))) : -1.25 * live.chair.tug * smooth(0, .25, live.back),
+      back: live.back,
+      step: live.chair.step,
+      tug: live.chair.tug,
     })
     if (hand?.weight) av.pinPalm(camera, hand, s.ax, pivot)
     const phase = changeAt(live.v)
@@ -542,6 +743,7 @@ export default function World({ stage, onPlayer2, onReady, fallback }: { stage: 
       fallback={fallback}
     >
       <Director />
+      <Touch />
       <Lights />
       <Effects lite={lite} enabled={warm} />
       <Paper playing={stage === 'journey'} />

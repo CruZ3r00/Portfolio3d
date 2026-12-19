@@ -53,6 +53,7 @@ export function createScreen(tv: THREE.Object3D) {
       world: { value: game.texture as THREE.Texture }, editor: { value: editor },
       videoScale: { value: new THREE.Vector2(1, 1) }, recorded: { value: false },
       reveal: { value: 0 }, gain: { value: 1 },
+      shock: { value: 0 }, power: { value: 1 }, clock: { value: 0 },
     },
     vertexShader: `
       varying vec2 vGlass;
@@ -65,16 +66,28 @@ export function createScreen(tv: THREE.Object3D) {
       uniform sampler2D world, editor;
       uniform vec2 videoScale;
       uniform bool recorded;
-      uniform float reveal, gain;
+      uniform float reveal, gain, shock, power, clock;
+      float noise(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + clock) * 43758.5453); }
       void main(){
-        vec2 p = vGlass - 0.5;
+        vec2 at = vGlass;
+        if (shock > .01) {
+          // a knock on the cabinet: the picture rolls and tears
+          at.y = fract(at.y + 1.6*shock*shock);
+          at.x = clamp(at.x + .2*shock*(noise(vec2(floor(vGlass.y*36.))) - .5), 0., 1.);
+        }
+        vec2 p = at - 0.5;
         float vignette = 1. - .82 * dot(p,p);
         float scan = .95 + .05*cos(vGlass.y * 402.);
         vec3 col = texture2D(world, p * videoScale + 0.5).rgb;
         if (recorded) col = pow(col, vec3(2.2));
         float wipe = smoothstep(.0,.08,reveal*1.08+vGlass.y-1.);
-        col = mix(col, texture2D(editor,vGlass).rgb*1.8+vec3(.008,.028,.052),wipe);
+        col = mix(col, texture2D(editor,at).rgb*1.8+vec3(.008,.028,.052),wipe);
         col += vec3(.38,.85,.66)*4.*wipe*(1.-wipe);
+        p = vGlass - 0.5;
+        col = mix(col, vec3(noise(floor(vGlass*vec2(150.,112.)))), .8*shock);
+        // switched off and on again: the beam collapses into a line
+        col *= step(abs(p.y), .5*power);
+        col += vec3(1.4,1.7,2.)*(1.-power)*smoothstep(.014,.002,abs(p.y))*smoothstep(.5,.2,abs(p.x));
         col += .066*smoothstep(.35,.8,p.y-p.x);
         gl_FragColor=vec4(col*vignette*scan*gain,1.);
       }`,
@@ -109,7 +122,11 @@ export function createScreen(tv: THREE.Object3D) {
     pause() {
       clip?.pause()
     },
-    update(p: Play, sit: number, mix: number, time: number, gl: THREE.WebGLRenderer) {
+    /** knock, reset: seconds since the TV and the console were clicked. */
+    update(p: Play, sit: number, mix: number, time: number, gl: THREE.WebGLRenderer, knock: number, reset: number) {
+      screen.uniforms.clock.value = Math.floor(time * 24) % 97
+      screen.uniforms.shock.value = 1 - smooth(.1, .75, knock)
+      screen.uniforms.power.value = 1 - smooth(0, .13, reset) * (1 - smooth(.5, .8, reset))
       screen.uniforms.gain.value = 0.62 + 0.55 * smooth(0, 1, sit) + 0.24 * p.glint
       screen.uniforms.reveal.value = mix
       if (mix >= 1) {

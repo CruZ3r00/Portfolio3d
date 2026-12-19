@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { direct, frameFor, MONITOR_X, SEG, STAND_UP, STATIONS, restV } from './direct.ts'
-import { ROUND, jumps, playAt, seatPhase, readingAt, tramAt, stillAt, typingAt } from './play.ts'
+import { ROUND, jumps, playAt, seatPhase, readingAt, tramAt, stillAt, typingAt, peekAt } from './play.ts'
 
 // A paused scroll at either side of the cue must leave him seated or
 // standing. Reversing the scroll during the hop reverses it from that pose.
@@ -91,4 +91,9 @@ for (const edge of [...jumps.slice(1).map(j => j.start - 0.55), ROUND]) {
   }
   assert.equal((before.step+before.u) % jumps.length, after.step+after.u)
 }
+// He looks to both sides, and the head comes back without a jump.
+const looks = Array.from({ length: 361 }, (_, i) => peekAt(i / 100).yaw)
+assert.ok(Math.max(...looks) > .6 && Math.min(...looks) < -1.1)
+assert.ok(looks.every((yaw, i) => !i || Math.abs(yaw - looks[i - 1]) < .05))
+assert.ok(Math.abs(looks[0]) < 1e-9 && Math.abs(looks.at(-1)!) < 1e-9 && peekAt(99).weight === 0)
 console.log('play.check: ok')

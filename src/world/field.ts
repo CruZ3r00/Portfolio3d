@@ -21,6 +21,7 @@ export const field = {
     uTrail: new THREE.Uniform<THREE.Texture>(BLACK),
     uTime: new THREE.Uniform(0),
     uFloorFade: new THREE.Uniform(0),
+    uNight: new THREE.Uniform(0),
     uFlight: new THREE.Uniform(new THREE.Vector2()),
     uFlow: new THREE.Uniform(0),
     uAspect: new THREE.Uniform(1),
@@ -158,6 +159,7 @@ export class FieldEffect extends Effect {
       FIELD_GLSL +
         /* glsl */ `
 uniform vec4 uTwirl;
+uniform float uNight;
 // Pull the outlines of the room and the contours underneath it into
 // the same spiral. The radius is measured in projected scene units.
 void mainUv(inout vec2 uv) {
@@ -195,7 +197,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   if (uFlight.x > 0.) {
     float h = uFlight.y;
     float sunset = smoothstep(.22,.6,h);
-    float night = smoothstep(.56,.91,h);
+    float night = max(smoothstep(.56,.91,h), uNight);
     vec3 zenith = mix(vec3(.045,.126,.25),vec3(.18,.085,.275),sunset);
     vec3 haze = mix(vec3(.25,.60,.77),vec3(.98,.44,.215),sunset);
     zenith = mix(zenith,vec3(.035,.044,.12),night);

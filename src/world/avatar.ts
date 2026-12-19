@@ -12,6 +12,7 @@ import { fitHands, type Hands } from './hands'
 import { armSolver, createGameGrip } from './grip'
 import type { Catch } from './album'
 import { tramAt, typingAt, type Play } from './play'
+import { effortAt, paddleAt } from './react'
 
 export { AVATAR_URL, PAD_URL, PC_URL } from './assets'
 const KID_MAP_URL = '/avatar/hoodie-kid.webp'
@@ -40,9 +41,16 @@ export type Pose = {
   drift: number
   facing: number
   jump: number // 0 = none, then 0..1 through the jump
+  hello?: number // waving, right hand up
+  waving?: number // seconds since the hand started
+  aside?: number // looking away from what he is doing, radians to his left
+  back?: number // m between him and the desk he codes at
+  step?: number // walking the chair back with his heels
+  tug?: number // someone is pulling the chair
 }
 
 const SEAT = 0.505 // top of the chair's cushion
+const WAVE = 11.5 // rad/s
 /** Sitting down, the hips go this far back (m) from where he stood, so the chair can stand behind him. */
 export const SIT_BACK = 0.38
 
@@ -229,8 +237,14 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const stand = still * (1 - p.air) * (1 - p.jump) * Math.max(pk, offer)
     const shift = Math.sin(.89 * t + .45 * Math.sin(1.34 * t))
     const inhale = Math.sin(t * 1.7 + .28 * Math.sin(t * .71))
-    const { typing } = p
+    const { typing, hello = 0, waving = 0, aside = 0, back = 0 } = p
     if (body.morphTargetInfluences) body.morphTargetInfluences[0] = typing
+    // Out of reach of the keys he stops typing, and holds on to the armrests.
+    const away = smooth(.03, .16, back)
+    const busy = typing * (1 - away)
+    const tug = (p.tug ?? 0) * smooth(0, .2, back)
+    const step = (p.step ?? 0) * smooth(0, .12, back)
+    const haul = step * effortAt(back)
     const keys = typingAt(t)
     turn(B.chest, inhale * .024 * idle, .045 * shift * stand)
     turn(B.hips, 0, 0, shift * .025 * still)
@@ -241,7 +255,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const dip = smooth(0, 0.08, sit) * (1 - smooth(0.08, 0.25, sit))
     const rise = 4 * sit * (1 - sit)
     const { steer, swing, gather, spring, press, impact, cheer, kick, phase, reading } = p.play
-    const lean = 0.19 * sit + 0.24 * rise + 0.1 * dip + typing * (.064 - .17 * keys.check + .065 * keys.glance + .028 * inhale) + sit * (
+    const lean = 0.19 * sit + 0.24 * rise + 0.1 * dip + .08 * tug + step * .05 + .15 * haul + busy * (.064 - .17 * keys.check + .065 * keys.glance + .028 * inhale) + sit * (
       0.12 * gather - 0.07 * spring + 0.095 * impact - 0.21 * cheer + 0.034 * Math.sin(phase * 2) + 0.095 * reading
     )
     // Follow the turn with his shoulders a little after he steers the pad.
@@ -289,8 +303,8 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const twist = free * (0.18 * drift + 0.09 * Math.sin(p.distance * 1.27)) + wind * 0.075 * Math.sin(t * 2.17)
     turn(B.hips, 0, -0.55 * twist, 0.08 * free * drift)
     turn(B.spine, .067 * offer + .35 * bend - .12 * fall + .12 * balance,
-      show * (.23 + .11 * explain) * facing + twist + .05 * sway + typing * (.17 - .38 * keys.check),
-      -.046 * sway + typing * (.026 * shift + .022 * (keys.right - keys.left)))
+      show * (.23 + .11 * explain) * facing + twist + .05 * sway + busy * (.17 - .38 * keys.check),
+      -.046 * sway + busy * (.026 * shift + .022 * (keys.right - keys.left)))
     for (const [leg, knee, foot, side] of [[B.legL, B.kneeL, B.footL, 1], [B.legR, B.kneeR, B.footR, -1]] as const) {
       // Legs scissor as the body turns. The shin lags the thigh and the
       // foot follows last, then both legs extend to absorb the landing.
@@ -349,6 +363,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     // then the right one held out to the visitor. The two-handed grip is solved last.
     for (const [arm, fore, hand, s] of [[B.armL, B.foreL, B.handL, 1], [B.armR, B.foreR, B.handR, -1]] as const) {
       const out = s === -1 ? offer * (1 - 0.75 * tuck) : 0
+      const tucked = pk * (1 - out) * (s < 0 ? 1 - hello : 1)
       aim(arm, fore, s * (.13 + .039 * inhale * stand), -1, .07 * shift * stand, idle)
       aim(fore, hand, s * .05, -1, .12 + .085 * inhale * stand, idle)
       const sweep = p.distance * 0.84 + s * 1.57
@@ -365,9 +380,9 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       aim(arm, fore, s * 0.8, -0.72, absorb ? .47 : -.65, bend)
       aim(fore, hand, s * .38, -.46, .92, absorb)
       turn(hand, wrist * free, s * (0.24 - wrist) * free, s * wrist * free)
-      aim(arm, fore, s * 0.23, -0.95, -0.22, pk * (1 - out))
-      aim(fore, hand, s * -0.2, -0.45, 0.87, pk * (1 - out))
-      hand.scale.setScalar(Math.max(0.001, 1 - smooth(0.6, 0.95, pk * (1 - out)))) // inside the pocket
+      aim(arm, fore, s * 0.23, -0.95, -0.22, tucked)
+      aim(fore, hand, s * -0.2, -0.45, 0.87, tucked)
+      hand.scale.setScalar(Math.max(0.001, 1 - smooth(0.6, 0.95, tucked))) // inside the pocket
       if (s === facing && show > 0) {
         const height = milan ? 0.56 + 0.32 * tram : 0.92
         aim(arm, fore, s * 0.69, -0.76, 0.24, present)
@@ -379,6 +394,11 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       }
       aim(arm, fore, s * 0.21, -0.37 + Math.sin(t * 1.6) * 0.041, 0.92, out)
       aim(fore, hand, -0.035, 0.06 + 0.056 * Math.sin(t * 1.6 + 0.8), 1, out)
+      if (s < 0) {
+        // The wave: the elbow stays out beside him and the forearm swings over it, the hand a little late.
+        aim(arm, fore, s * .8, -.5 + .05 * Math.sin(WAVE * waving), .36, hello)
+        aim(fore, hand, s * (.3 + .42 * Math.sin(WAVE * waving)), 1, .3, hello)
+      }
       aim(arm, fore, s * 0.15, -0.8, -0.55, crouch * (1 - air))
       aim(arm, fore, s * 0.45, s > 0 ? 0.88 : 0.64, 0.15, tuck)
       aim(fore, hand, s * 0.3, 0.95, 0.1, tuck)
@@ -411,18 +431,23 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     // height of the jump and glances down at the pad between rounds.
     const glance = smooth(8.65, 8.98, p.play.t) * (1 - smooth(9.03, 9.5, p.play.t)) * (1 - reading)
     const yaw = p.headYaw + Math.sin(t * 0.45) * 0.1 * still + p.hold * 0.13
-      + typing * (.21 - .52 * keys.check - .16 * keys.glance + .06 * Math.sin(3.1 * t))
+      + busy * (.21 - .52 * keys.check - .16 * keys.glance + .06 * Math.sin(3.1 * t))
       + sit * (-0.075 * steer - 0.15 * glance + 0.055 * reading * Math.sin(t * 2.4))
     const pitch = p.headPitch + p.hold * 0.72 - lean * 0.83 + .18 * balance
       + sit * (-0.12 + p.play.gaze + 0.18 * glance - 0.18 * cheer + 0.055 * impact)
     const focus = lerp(yaw + 0.2 * free * drift + facing * show * (0.19 + 0.34 * beat + 0.13 * tram) + 0.13 * offer,
       -.38 + .22 * slip + .43 * check + .13 * heave + .095 * breath - .16 * strain, hang)
     const nod = lerp(pitch + .13 * greet + .046 * inhale * stand - .16 * lift + .22 * bend + .075 * wind * Math.sin(3 * t)
-      + typing * (.38 + .4 * keys.glance - .085 * keys.check + .04 * Math.sin(t * 3.9))
+      + busy * (.38 + .4 * keys.glance - .085 * keys.check + .04 * Math.sin(t * 3.9))
       + show * ((milan ? -0.13 : -0.19) + 0.055 * beat), -.54 + .47 * slip + .2 * jolt + .88 * check - .21 * heave + .065 * breath - .17 * drop, hang)
-    turn(B.neck, nod * 0.4, focus * 0.4)
-    turn(B.head, nod * 0.6, focus * 0.6, (0.095 * steer - 0.06 * cheer) * sit + .045 * bank + 0.07 * greet - 0.047 * offer
-      + hang * (.11 * check - .08 * strain - .55 * swingBack) + .065 * shift * stand + typing * (.09 * keys.check + .035 * shift))
+    // Looking away takes the shoulders along and lifts the eyes off the screen. A wave tips the
+    // head towards the hand, with a short nod as it goes up.
+    const turned = smooth(0, .6, Math.abs(aside))
+    const up = lerp(nod, -.08, turned) - .13 * hello * Math.exp(-2.2 * waving)
+    turn(B.chest, -.03 * hello, .28 * aside + .06 * hello, -.05 * hello)
+    turn(B.neck, up * 0.4, focus * 0.4 * (1 - turned) + .28 * aside, .04 * hello)
+    turn(B.head, up * 0.6, focus * 0.6 * (1 - turned) + .44 * aside, hello * (.09 + .03 * Math.sin(WAVE * waving)) + (0.095 * steer - 0.06 * cheer) * sit + .045 * bank + 0.07 * greet - 0.047 * offer
+      + hang * (.11 * check - .08 * strain - .55 * swingBack) + .065 * shift * stand + busy * (.09 * keys.check + .035 * shift))
 
     // Age: smaller, bigger head, shorter legs; the green hoodie
     const legK = lerp(0.9, 1, g)
@@ -435,6 +460,8 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
       + rise * (0.14 * sit - 0.02) - 0.027 * dip + 0.013 * sit * kick
     model.position.x = .035 * shift * stand
     model.position.z = (-SIT_BACK / S) * sit - .08 * absorb - .024 * balance
+    proxy.position.z = (-SIT_BACK / S) * sit
+    proxy.scale.x = lerp(.72, 1, p.air)
     kid.value = 1 - smooth(12.5, 14.5, p.age)
 
     // Both feet reach a flat, staggered stance before impact. Keep the
@@ -447,6 +474,13 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     if (contact > 0.001) {
       const left = footAt(p.distance, true, A)
       const right = footAt(p.distance, false, A)
+      if (back) for (const foot of [left, right]) {
+        // Pulled away, both heels drag along in front of him. Then each foot reaches out, plants and pulls.
+        const { forward, lift } = paddleAt(back, foot === left)
+        foot.forward = lerp(foot.forward, forward - .045, step) + .07 * tug
+        foot.roll = -.24 * tug - .3 * step * lift
+        foot.height = .08 * Math.sin(-foot.roll) + .04 * step * lift
+      }
       // Lower the pelvis only as much as the farther ankle requires.
       const reach = (z: number) => Math.sqrt(Math.max(0, 0.692 ** 2 - (z + 0.045) ** 2))
       const limit = Math.min(left.height + reach(left.forward), right.height + reach(right.forward))
@@ -472,19 +506,26 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const curl = .19 * (1 - fall) + .08 * wind * Math.cos(t * 2.3)
     const fan = .62 * fall + .46 * explain * show
     const tap = sit * (press + .31 * gather + .19 * impact)
-    hands?.right.pose(t, curl, fan * (1 - clutch), { edge: clutch, squeeze: squeeze + .65 * strain, grip: p.hold, trigger: tap + .79 * offer, offer, typing, key: keys.right })
+    hands?.right.pose(t, curl * (1 - .7 * hello), fan * (1 - clutch) + .8 * hello, { edge: clutch, squeeze: squeeze + .65 * strain, grip: p.hold, trigger: tap + .79 * offer, offer, typing, key: keys.right })
     hands?.left.pose(t + .35, curl + .21 * clutch + .15 * check - .23 * heave, fan * (1 - .46 * clutch + .58 * heave), { grip: p.hold, trigger: sit * (.44 * spring + .24 * steer), typing, key: keys.left })
     grip(p.play, sit, p.hold, hands)
     // Keep the wrists over the keyboard as the shoulders turn to the preview.
     if (typing) for (const chain of arms) {
       const { side, hand, fore } = chain
-      const press = side > 0 ? keys.left : keys.right
+      const press = (side > 0 ? keys.left : keys.right) * (1 - away)
       const slide = .026 * Math.sin(4.3 * t + side) + .013 * Math.sin(7 * t)
       pa.set(side * .128 + slide, .901 - .008 * press + .013 * keys.check, .008 + .022 * Math.sin(5.2 * t + side))
-      placeArm(chain, root.localToWorld(pa), typing, .33, -.58)
+        .lerp(pb.set(side * .295, .75, -.4), away) // or on the armrests
+      placeArm(chain, root.localToWorld(pa), typing, lerp(.33, .9, away), -.58)
       tq.setFromEuler(te.set(-Math.PI / 2 + .07 * press, Math.PI - .24 * side, .08 * side, 'YXZ'))
         .premultiply(root.getWorldQuaternion(rq)).premultiply(fore.getWorldQuaternion(pq).invert())
       hand.quaternion.slerp(tq, typing)
+    }
+    if (hello) {
+      // The palm faces whoever he greets.
+      tq.setFromEuler(te.set(-.1, Math.PI + .2, -.18 - .5 * Math.sin(WAVE * waving - .7), 'YXZ'))
+        .premultiply(root.getWorldQuaternion(rq)).premultiply(B.foreR.getWorldQuaternion(pq).invert())
+      B.handR.quaternion.slerp(tq, hello)
     }
     if (pad.visible) hands?.right.touch(pad.localToWorld(pa.set(-.033, -.035, -.023)), offer)
   }
@@ -511,7 +552,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     pb.set(2 * hand.x - 1, 1 - 2 * hand.y, z).unproject(camera)
     root.position.addScaledVector(pb.sub(palm(pa)), hand.weight)
   }
-  return { root, controller: gamePad.object, pinPalm, mountHands, update, loadHoodie, dispose }
+  return { root, proxy, controller: gamePad.object, pinPalm, mountHands, update, loadHoodie, dispose }
 }
 
 /** A copy of the controller model (top +y, grips towards +z), with its own LED material so each copy can pulse. */

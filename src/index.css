@@ -25,6 +25,16 @@
   color-scheme: dark;
 }
 
+/* The lamp in the film is off. */
+[data-dark] {
+  --canvas: #060606;
+  --canvas-rgb: 6 6 6;
+  --surface: #101010;
+  --ink: #d3d6ce;
+  --ink-rgb: 211 214 206;
+  --ink-soft: #8d9188;
+}
+
 *,
 *::before,
 *::after {
@@ -154,6 +164,8 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
   position: fixed;
   inset: 0;
   z-index: 0;
+  user-select: none; /* a long press takes hold of him */
+  -webkit-touch-callout: none;
 }
 
 .stage__poster {
@@ -169,6 +181,16 @@ html[data-loading] { overflow: hidden; overscroll-behavior: none; }
 .hero-links a { color: var(--accent); text-decoration: none; padding-block: .5rem; }
 .hero-links svg { width: .75em; margin-left: .25em; }
 .hero-links a:hover { text-decoration: underline; }
+.lamp-switch {
+  position: absolute;
+  padding: .5rem .75rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  font: 500 .96rem var(--font-text);
+}
+.lamp-switch:not(:focus-visible) { clip-path: inset(50%); }
 
 .track {
   position: relative;

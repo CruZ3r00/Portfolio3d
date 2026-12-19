@@ -61,6 +61,8 @@ export const smooth = (a: number, b: number, x: number) => {
 const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 const local = (v: number, [a, b]: readonly [number, number]) => clamp01((v - a) / (b - a))
 export const changeAt = (v: number) => local(v, CHANGE)
+/** The props answer a click from the opening to the desk, except behind the panel and during the spin. */
+export const handsOn = (v: number) => v < PORTAL.fill[0] + .1 || (v > PORTAL.open[1] - .15 && v < CHANGE[0]) || (v > CHANGE[1] && v < STAND_UP)
 
 // Hold both soles on the deck. The knees take the load quickly and
 // straighten more slowly, before the root travels another centimetre.

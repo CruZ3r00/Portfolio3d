@@ -7,7 +7,7 @@ import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import { ALBUM, PORTAL, SEG, STAND_UP, STATIONS, STOP_AT, TOTAL, TOUCHDOWN, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
-import { track } from './track'
+import { toggleLamp, track } from './track'
 import { MAX_STRIDES, W, flowAt, glide, pacing, readingTarget, roomPassage, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
 import Album from './Album'
@@ -53,6 +53,7 @@ const it = {
   lede: 'Sviluppatore full-stack e Technical Project Lead a Milano. Lavoro sui sistemi di trasporto e sulle infrastrutture delle città.',
   services: 'Scopri i servizi',
   work: 'I miei lavori',
+  lamp: 'Accendi o spegni la lampada',
   today: 'Oggi',
   portal: ['Ma dove è', 'iniziato', 'tutto?'],
   gift: 'Tutto è iniziato con un regalo',
@@ -71,6 +72,7 @@ const en: typeof it = {
   lede: 'Full-stack developer and Technical Project Lead in Milan. I work on public transport systems and urban infrastructure.',
   services: 'See my services',
   work: 'My work',
+  lamp: 'Turn the lamp on or off',
   today: 'Today',
   portal: ['So where', 'did it all', 'begin?'],
   gift: 'It all started with a gift',
@@ -161,6 +163,10 @@ export default function App({ lang }: { lang: Lang }) {
         wheelMultiplier: 2.1,
         virtualScroll: (e) => {
           if (l.isStopped || document.documentElement.hasAttribute('data-loading')) return false
+          if (track.held) {
+            cancelTouch()
+            return false
+          }
           const t = st.current
           const event = e.event
           if ('touches' in event) {
@@ -260,7 +266,8 @@ export default function App({ lang }: { lang: Lang }) {
         }
         lastTarget = l.targetScroll
       }
-      const requested = touchV ?? (reduced ? restV(track.v) : chase(prev, track.v, dt, mapJump ? Infinity : MAX_STRIDES, mapJump ? Infinity : pace))
+      // While the visitor holds him, the film waits.
+      const requested = track.held ? prev : touchV ?? (reduced ? restV(track.v) : chase(prev, track.v, dt, mapJump ? Infinity : MAX_STRIDES, mapJump ? Infinity : pace))
       const change = passage(prev, requested, dt, reduced || mapJump)
       if (change && t && l) {
         track.lv = change.v
@@ -560,6 +567,8 @@ export default function App({ lang }: { lang: Lang }) {
           <h1 className="display">Filippo Manzini</h1>
           <p className="lede">{t.lede}</p>
           <p className="hero-links"><a href={PATHS[lang].servizi}>{t.services}<Arrow /></a><a href={PATHS[lang].lavori}>{t.work}<Arrow /></a></p>
+          {/* the lamp on the desk, for the keyboard */}
+          <button type="button" className="lamp-switch" onClick={toggleLamp}>{t.lamp}</button>
         </section>
 
         <section className="copy copy--lead" {...win('oggi')} aria-labelledby="h-oggi">

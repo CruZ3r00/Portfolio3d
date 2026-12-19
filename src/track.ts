@@ -9,6 +9,13 @@ export const track = {
   album: undefined as ((v: number, dt: number) => void) | undefined,
   fold: undefined as Fold | undefined,
   hand: undefined as Catch | undefined,
+  held: false, // he is following the pointer: the film waits and the page doesn't scroll
+}
+
+/** The lamp is the light switch of the whole film: off means the dark theme. */
+export function toggleLamp() {
+  document.documentElement.toggleAttribute('data-dark')
+  track.redraw?.()
 }
 
 // Normalised pointer, -1..1, only tracked on fine pointers.

@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { runnerImport } from 'vite'
 import { playAt, ROUND } from '../src/world/play.ts'
+import { REACH, paddleAt } from '../src/world/react.ts'
 
 globalThis.self = globalThis
 globalThis.createImageBitmap = async () => ({ width: 1, height: 1 })
@@ -76,6 +77,36 @@ for (let frame = 0; frame < 225; frame++) {
   })
 }
 for (const count of contacts) assert.ok(count > 10 && count < 180, 'hand never lifted or never typed')
+// Pulled away from the desk, he holds the armrests. On the way home the foot on the floor
+// stays there while the chair rolls, and the other one clears it.
+const feet = ['LeftFoot', 'RightFoot'].map(name => film.root.getObjectByName(name))
+for (let last = [], back = REACH; back > .17; back -= .004) {
+  film.update({ ...pose, age: 18, hold: 0, typing: 1, back, step: 1, time: 1, play: playAt(0) })
+  wrists.forEach((w, i) => assert.ok(w.getWorldPosition(v).distanceTo(new Vector3(i ? .295 : -.295, .75, -.4)) < .01, 'hands off the armrests'))
+  feet.forEach((foot, i) => {
+    const { lift } = paddleAt(back, !i)
+    const at = foot.getWorldPosition(new Vector3())
+    at.z -= back
+    if (!lift && last[i]) assert.ok(at.distanceTo(last[i]) < .001, 'the foot slid at ' + back)
+    if (lift > .9) assert.ok(at.y > .17, 'the foot never left the floor')
+    last[i] = lift ? undefined : at
+  })
+}
+// The wave: open palm to the visitor beside the head, the other hand still in the pocket.
+const face = film.root.getObjectByName('Head')
+const sweep = []
+for (let frame = 15; frame < 75; frame++) {
+  film.update({ ...pose, age: 24, sit: 0, hold: 0, pockets: 1, hello: 1, waving: frame / 30, time: frame / 30, play: playAt(0) })
+  const tip = wrists[0].getObjectByName('mixamorigRightHandMiddleTip').getWorldPosition(new Vector3())
+  const wrist = wrists[0].getWorldPosition(new Vector3())
+  face.getWorldPosition(v)
+  assert.ok(wrist.x < v.x - .2 && Math.abs(wrist.y - v.y) < .2 && wrist.z > v.z, 'the hand is not beside the head')
+  assert.ok(tip.y > wrist.y + .1, 'the fingers point up')
+  assert.ok(v.set(0, 0, -1).transformDirection(wrists[0].matrixWorld).z > .8, 'the palm is turned away')
+  assert.ok(wrists[1].scale.x < .01, 'the other hand left the pocket')
+  sweep.push(tip.x)
+}
+assert.ok(Math.max(...sweep) - Math.min(...sweep) > .2, 'the hand barely moved')
 for (let frame = 0; frame <= 30; frame++) {
   const sit = 1 - frame / 30
   film.update({ ...pose, age: 18, hold: 0, sit, typing: sit, time: frame / 30, play: playAt(0) })

@@ -27,6 +27,15 @@ function pulse(x: number, start: number, peak: number, end: number) {
 
 export const readingAt = (v: number) => smooth(3.91, 4.1, v)
 
+// Someone called him: he stops, looks over one shoulder, then the other, and goes back to the game.
+export const PEEK = 3.6
+export function peekAt(age: number) {
+  return {
+    weight: smooth(0, .3, age) * (1 - smooth(2.95, PEEK, age)),
+    yaw: .72 * smooth(.12, .62, age) - 2.35 * smooth(1.2, 1.95, age) + .16 * smooth(2.2, 2.45, age) + 1.47 * smooth(2.85, PEEK, age),
+  }
+}
+
 // The editor advances 12 lines in 7.5 seconds. Check the preview on
 // the blank lines, then lean back in and resume typing.
 export function typingAt(t: number) {
