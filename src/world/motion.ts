@@ -1,4 +1,4 @@
-import { ALBUM, PORTAL, STOP_AT, TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
+import { ALBUM, PORTAL, STAND_UP, STOP_AT, TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
 
 export type Hold = { a: number; b: number; pace: number }
 export const MAX_STRIDES = 2.45 // walk cycles per second
@@ -11,7 +11,7 @@ export const W = {
   oggi: [0.62, 1.5],
   gioco: [2.95, 4.05],
   codice: [4.38, 5.4],
-  onnipotente: [5.55, 6.95],
+  onnipotente: [5.55, STAND_UP + .3],
   atm: stop('atm'),
   invision: stop('invision'),
   finale: [TOTAL - 0.85, TOTAL],

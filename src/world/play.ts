@@ -25,7 +25,17 @@ function pulse(x: number, start: number, peak: number, end: number) {
   return smooth(start, peak, x) * (1 - smooth(peak, end, x))
 }
 
-export const readingAt = (v: number) => smooth(4.09, 4.52, v)
+export const readingAt = (v: number) => smooth(3.91, 4.1, v)
+
+// The editor advances 12 lines in 7.5 seconds. Check the preview on
+// the blank lines, then lean back in and resume typing.
+export function typingAt(t: number) {
+  const beat = t % 7.5
+  const check = pulse(beat, 1.08, 1.56, 2.1) + pulse(beat, 5.98, 6.58, 7.19)
+  const glance = pulse(beat, 3.44, 3.83, 4.26)
+  const key = (side: number) => (1 - check) * (.5 + .5 * Math.sin(24 * t + side * 1.42 + 1.2 * Math.sin(5 * t))) ** 2
+  return { check, glance, left: key(1), right: key(-1) }
+}
 
 export function playAt(seconds: number, reading = 0) {
   const t = seconds % ROUND

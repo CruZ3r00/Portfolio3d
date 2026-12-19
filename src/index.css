@@ -441,7 +441,11 @@ ol {
 }
 
 .copy--peak {
-  bottom: 40%;
+  bottom: 57%;
+}
+
+.copy--peak .display {
+  font-size: min(6.2vw, 9.5svh, 6.2rem);
 }
 
 .scrim {
@@ -676,6 +680,7 @@ ol {
   .copy--peak {
     top: 14%;
   }
+  .copy--peak .display { font-size: min(10.5vw, 6.5svh, 3.4rem); }
   .scrim {
     inset: -3rem calc(-1 * var(--gutter)) -6rem;
     background: linear-gradient(to top, rgb(var(--canvas-rgb) / 0.9) 35%, rgb(var(--canvas-rgb) / 0.75) calc(100% - 3rem), transparent);

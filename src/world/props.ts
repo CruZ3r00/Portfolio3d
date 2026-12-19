@@ -1,11 +1,12 @@
 import * as THREE from 'three'
-import { MONITOR_X, PORTAL, STATIONS, STATION_RADIUS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
+import { MONITOR_X, PORTAL, SEG, STAND_UP, STATIONS, STATION_RADIUS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
 import { Model, brass, group, ice, ink, mint, slate } from './model'
 import { buildTrail, consoleBox } from './room'
 import { milan, smartCity } from './stations'
 import { studio } from './studio'
+import { scramble } from './scramble'
 import type { Play } from './play'
 
 function model(src: THREE.Object3D) {
@@ -68,11 +69,8 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
       release()
     },
     update(time: number, play: Play, sit: number, v: number, gl: THREE.WebGLRenderer) {
-      // Clear the walking lane before the first step, also when scrubbing backwards.
-      const leave = smooth(5.6, 6.21, v)
-      kid.visible = v >= PORTAL.cut && leave < 1
+      kid.visible = v >= PORTAL.cut && v < SEG.peak[0]
       if (kid.visible) {
-        kid.position.set(0, -1.28 * leave, -0.62 * leave)
         updateConsole(play)
         screen.update(play, sit, play.reading, time, gl)
       } else screen.pause()
@@ -83,6 +81,7 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
 export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
   const root = new THREE.Group()
   const trail = buildTrail(root)
+  const change = scramble(root)
   const mat = new Model()
   const tram = new THREE.Group()
   const pole = new THREE.Group()
@@ -139,7 +138,8 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
       release()
       for (const stop of stops) stop.model?.dispose()
     },
-    update(wave: number, time: number, x: number, v: number) {
+    update(wave: number, time: number, x: number, v: number, camera: THREE.Camera) {
+      change(v, time, camera)
       trail(v, time)
       for (const station of stops) {
         const rise = smooth(station.x - 3, station.x + 0.7, wave)
@@ -161,12 +161,18 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
         stop.miniature.rotation.y = -0.9 * laneAt(station.x) * (1 - emerge) + Math.sin(time * 0.48) * 0.044
         stop.animate(time)
       }
-      const up = smooth(LAND - 6, LAND - 3.2, x)
+      // Reuse the opening set, including its animated displays and spill.
+      // Slide the chair back as he stands and clear the path ahead.
+      const coding = v >= SEG.peak[0] && v < SEG.walk[0]
+      const up = coding ? 1 - smooth(6.51, SEG.walk[0], v) : smooth(LAND - 6, LAND - 3.2, x)
       desk.visible = up > 0.001
       spill.intensity = intensity * up
       if (desk.visible) {
-        platform.position.set(landingX(x) + 0.42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
-        updateStudio(time)
+        const push = smooth(STAND_UP, SEG.walk[0], v)
+        platform.rotation.y = coding ? -Math.PI / 2 : 0
+        if (coding) platform.position.set(.33 + .6 * push, (up - 1) * 2.12, .23)
+        else platform.position.set(landingX(x) + 0.42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
+        updateStudio(time, coding, push)
       }
     },
   }

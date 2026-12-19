@@ -5,7 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
-import { ALBUM, PORTAL, SEG, STATIONS, STOP_AT, TOTAL, TOUCHDOWN, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
+import { ALBUM, PORTAL, SEG, STAND_UP, STATIONS, STOP_AT, TOTAL, TOUCHDOWN, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
 import { track } from './track'
 import { MAX_STRIDES, W, flowAt, glide, pacing, readingTarget, tripDuration, wheelDelta, type Hold } from './world/motion'
@@ -361,6 +361,7 @@ export default function App({ lang }: { lang: Lang }) {
       const css = getComputedStyle(document.documentElement)
       const [lime, ink] = ['--accent', '--ink'].map((k) => css.getPropertyValue(k).trim())
       holds.current = [
+        { a: STAND_UP, b: SEG.walk[0], pace: .48 },
         { a: ALBUM.catch - 0.14, b: ALBUM.release, pace: 0.45 },
         { a: ALBUM.release, b: ALBUM.cover, pace: 0.41 },
         { a: ALBUM.cover, b: ALBUM.end, pace: 0.8 },

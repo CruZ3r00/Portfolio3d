@@ -18,7 +18,6 @@ import { pointer, track } from '../track'
 
 const ready = playAt(0)
 const still = playAt(1.18)
-const reading = playAt(1.18, 1)
 const live = { v: 0, time: 0, shot: direct(0), age: ageAt(X_NOW), play: ready, hold: 0, jump: 0, landing: 0, gaze: new THREE.Vector2() }
 
 const DEBUG_CAM = import.meta.env.DEV ? new URLSearchParams(location.search).get('cam') : null
@@ -59,18 +58,19 @@ function Director() {
     live.gaze.y = THREE.MathUtils.damp(live.gaze.y, follow ? pointer.y : 0, 7, dt)
     const shot = direct(live.v)
     live.shot = shot
-    live.age = ageAt(shot.ax)
+    live.age = shot.ax === 0 ? lerp(8.5, ageAt(0), smooth(3.99, 4.21, live.v)) : ageAt(shot.ax)
     // He arrives carrying the pad behind the portal. The run starts as
     // he settles into the seat, then pauses when he gets up again.
-    live.hold = live.v < PORTAL.cut ? 0 : 1 - smooth(5.43, 5.8, live.v)
+    live.hold = live.v >= PORTAL.cut && live.v < SEG.peak[0] ? 1 : 0
     if (live.hold && !track.reduced) {
       game.current.seat = seatPhase(game.current.seat, shot.sit, dt)
-      shot.sit = smooth(0, 1, game.current.seat) * live.hold
-      game.current.seconds += dt * smooth(0.7, 1, shot.sit)
+      shot.sit = smooth(0, 1, game.current.seat)
+      game.current.seconds += dt * smooth(0.7, 1, shot.sit) * (1 + 8 * smooth(3.79, 4.09, live.v))
       live.play = playAt(game.current.seconds, readingAt(live.v))
     } else {
-      game.current.seat = game.current.seconds = 0
-      live.play = track.reduced && live.hold ? (shot.dark ? reading : still) : ready
+      game.current.seat = live.v >= SEG.peak[0] ? 1 : 0
+      game.current.seconds = 0
+      live.play = track.reduced && live.hold ? still : ready
     }
 
     const era = smooth(8, 24, live.age)
@@ -146,12 +146,16 @@ function Lights() {
     rim.current.target.updateMatrixWorld()
     hemi.current.intensity = 0.7 * lerp(0.04, 1, lit)
     const flash = live.play.glint * shot.sit
-    const room = 1 - smooth(5.58, 6.23, live.v)
+    const room = live.v < SEG.peak[0] ? 1 : shot.sit
     screen.current.position.set(lerp(shot.ax + 1.15 * laneAt(shot.ax), MONITOR_X - 0.5, room), lerp(1.42, 0.75, room), lerp(-1.04, 0.05, room))
     const city = shot.ax > (STATIONS.atm + STATIONS.invision) / 2 && shot.ax < ALBUM.x
     screen.current.color.copy(sky).lerp(gold, lerp(city ? 0.05 : 0.87, flash * 0.78, room))
     screen.current.intensity = room * (0.48 + 0.7 * shot.dark + 0.45 * flash + 0.1 * live.play.spring * shot.sit)
       + shot.look * smooth(4, 6, shot.ax) * (1 - smooth(STATIONS.invision, ALBUM.x, shot.ax)) * 0.74
+    if (room && !live.hold && shot.ax === 0) {
+      screen.current.position.set(.23, 1.26, .12)
+      screen.current.intensity = room * (.45 + .07 * Math.sin(live.time * 4))
+    }
   })
   return (
     <>
@@ -297,7 +301,7 @@ function WorldProps({ playing }: { playing: boolean }) {
     dust.dispose()
     floor.dispose()
   }, [dust, floor])
-  useFrame(({ gl }) => {
+  useFrame(({ gl, camera }) => {
     const wave = live.shot.wave
     const t = track.reduced ? stillAt(live.shot.ax) : live.time
     road.update(live.shot.ax, t, track.flow, live.jump, live.landing)
@@ -307,7 +311,7 @@ function WorldProps({ playing }: { playing: boolean }) {
     field.uniforms.uFloorFade.value = smooth(2, 9, down)
     ground.current.visible = down < 19
     dust.update(x, 0, live.shot.dark, gl.getPixelRatio())
-    stations.update(wave, t, live.shot.ax, live.v)
+    stations.update(wave, t, live.shot.ax, live.v, camera)
   })
   return (
     <>
@@ -388,7 +392,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
       catch: hand,
       distance: s.ax,
       presenting,
-      discovery: smooth(5.65,5.98,live.v) * (1-smooth(6.34,6.69,live.v)),
+      typing: live.hold ? 0 : smooth(.42, .97, s.sit),
       age: live.age,
       walkPhase: walkPhaseAt(s.ax),
       walkAmt: track.reduced ? 0 : st.current.amt * walkWeight(s.ax),

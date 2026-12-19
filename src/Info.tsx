@@ -88,7 +88,7 @@ function Figure({ pose = 'hold' }: { pose?: Pose }) {
   }, [])
   return (
     <div className="portrait" aria-hidden="true" ref={box}>
-      <div className="portrait__orbit"><i /><i /></div>
+      {pose !== 'no' && <div className="portrait__orbit"><i /><i /></div>}
       {visible !== null && <Scene><Portrait pose={pose} still={reduced} visible={visible} /></Scene>}
     </div>
   )
@@ -271,17 +271,48 @@ const links = (lang: Lang, names: string[]) =>
 
 // nginx answers every wrong address with this one page, so it speaks both languages.
 export function Missing() {
+  const four = 'M0 226L164 5H278V211H316V286H278V365H184V286H0ZM94 211H184V89Z'
+  const number = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    if (reduced) return
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      const x = e.clientX / innerWidth * 2 - 1
+      const y = e.clientY / innerHeight * 2 - 1
+      number.current!.style.transform = `translate(${x * 2.4}%, ${y * 4}%) rotateX(${-y * 9}deg) rotateY(${x * 11}deg)`
+    }
+    const reset = () => { number.current!.style.transform = '' }
+    window.addEventListener('pointermove', move)
+    document.documentElement.addEventListener('pointerleave', reset)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      document.documentElement.removeEventListener('pointerleave', reset)
+    }
+  }, [])
   return (
-    <div className="info">
-      <Topography />
-      <main className="contact missing sheet">
+    <div className="info error-page">
+      <main className="missing sheet">
+        <p className="eyebrow">Filippo Manzini · 404</p>
+        <div className="missing__art" aria-hidden="true">
+          <svg ref={number} viewBox="0 0 1000 370" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="red" x2="0" y2="1">
+                <stop stopColor="#ff5144" /><stop offset="1" stopColor="#c61221" />
+              </linearGradient>
+            </defs>
+            <g fill="url(#red)" fillRule="evenodd">
+              <path d={four} />
+              <path d="M500 0C383 0 331 74 331 185S383 370 500 370S669 296 669 185S617 0 500 0ZM500 78C545 78 568 112 568 185S545 292 500 292S432 258 432 185S455 78 500 78Z" />
+              <path d={four} transform="translate(684)" />
+            </g>
+          </svg>
+          <Figure pose="no" />
+        </div>
         <div className="intro">
-          <p className="eyebrow">Filippo Manzini · 404</p>
           <h1>Pagina non trovata</h1>
           <p className="intro__copy">Questo indirizzo non esiste o è stato spostato.</p>
           <nav aria-label="Pagine del sito">{links('it', ['Home', 'Servizi', 'Lavori', 'Contatti'])}</nav>
         </div>
-        <Figure pose="no" />
         <section lang="en">
           <h2>Page not found</h2>
           <p>This address does not exist or has moved.</p>

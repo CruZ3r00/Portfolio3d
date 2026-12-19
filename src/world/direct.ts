@@ -7,6 +7,8 @@ export type Shot = {
   ax: number // distance along the journey, including the two short walks on the decks
   yaw: number // avatar facing, 0 = towards the camera side (+z), PI/2 = down the road (+x)
   sit: number
+  studio: number
+  peak: number
   pockets: number
   offer: number
   look: number // how much the head follows the pointer
@@ -30,6 +32,8 @@ export const SEG = {
   walk: [6.7, 12.5],
   close: [12.5, TOTAL],
 } as const satisfies Record<string, readonly [number, number]>
+
+export const STAND_UP = 6.43
 
 // Positions along the fall. The album stays in place through the second wipe.
 export const STATIONS = { atm: 6.1, invision: 11.7 } as const
@@ -162,8 +166,7 @@ export const JUMP_V = SEG.close[0] + 0.06
 
 // Age along the road. Only drives the look of the avatar, never shown as a number.
 const AGES: [number, number][] = [
-  [0, 8.5],
-  [2, 9],
+  [0, 18],
   [STATIONS.atm, 23.1],
   [STATIONS.invision, 23.8],
   [X_NOW, 24.2],
@@ -177,7 +180,7 @@ export function ageAt(x: number) {
   }
   return AGES[AGES.length - 1][1]
 }
-/** Road length of one full walk cycle (two steps) at x: short legs in childhood. */
+/** Road length of one full walk cycle (two steps). */
 export const strideAt = (x: number) => lerp(0.9, 2 * TREAD, smooth(8, 18, ageAt(x)))
 // Accumulate phase rather than dividing total distance by a changing stride.
 const cycles = [0]
@@ -233,7 +236,7 @@ function arc(from: V3, aim: V3, to: V3, end: V3, t: number, rise: number, orbit 
 
 export function direct(v: number): Shot {
   const base: Shot = {
-    ax: X_NOW, yaw: -0.18, sit: 0, pockets: 0, offer: 0, look: 0,
+    ax: X_NOW, yaw: -0.18, sit: 0, studio: 0, peak: 0, pockets: 0, offer: 0, look: 0,
     cam: HERO_CAM, target: HERO_TGT, fov: FOV, wave: WAVE_MAX, dark: 0,
   }
 
@@ -264,6 +267,7 @@ export function direct(v: number): Shot {
     const p = smooth(0, 1, local(v, SEG.kid))
     return {
       ...base, ax: 0, yaw: HALF_PI, sit: smooth(0.02, 0.24, p),
+      studio: smooth(3.91, 4.32, v),
       ...arc(KID_CAM, KID_TGT, KID_END, KID_TGT, p, 0.075), wave: 1.5,
     }
   }
@@ -278,12 +282,13 @@ export function direct(v: number): Shot {
     const waveT = clamp01((p - 0.54) / 0.4)
     return {
       ...base, ax: 0, yaw: HALF_PI,
-      sit: 1 - smooth(0.38, 0.52, p),
+      sit: 1 - smooth(STAND_UP, SEG.walk[0], v),
+      studio: smooth(3.91, 4.32, v) * (1 - smooth(STAND_UP, SEG.walk[0], v)),
+      peak: smooth(5.14, 5.84, v),
       ...arc(first.cam, first.target, walkCam(0), walkTgt(0), toWalk, 0.22, true),
       fov: FOV + 8 * crane * (1 - toWalk),
       wave: 1.5 + (WAVE_MAX - 1.5) * Math.pow(waveT, 2.45),
-      // the world is lit again before the room (and its screen, the only light) sinks away: never a black frame
-      dark: smooth(0, 0.15, p) * (1 - smooth(0.5, 0.72, p)),
+      dark: .54 * smooth(0, 0.15, p) * (1 - smooth(0.5, 0.72, p)),
     }
   }
 
@@ -308,6 +313,22 @@ export function direct(v: number): Shot {
 
 /** Place the subject above the copy band in portrait. */
 export function frameFor(shot: Shot, aspect: number, subjectH: number): { cam: V3; target: V3; fov: number } {
+  const frame = journeyFrame(shot, aspect, subjectH)
+  if (!shot.studio) return frame
+  // Look over his shoulder. Move the desk under the big title as it comes in.
+  const narrow = aspect <= 1.28
+  const k = shot.peak
+  const distance = narrow ? Math.max(3.8, 2.86 / aspect) : Math.max(3.65, 5.9 / aspect)
+  const yaw = .78 - .24 * k
+  const aim: V3 = [narrow ? .25 : lerp(-.78, .09, k), narrow ? lerp(.12, .91, k) : lerp(.83, 1.16, k), narrow ? .29 : .19]
+  const eye: V3 = [aim[0] - distance * Math.sin(yaw), 2.36 + .22 * (distance - 3.8) - .29 * k, aim[2] + distance * Math.cos(yaw)]
+  return {
+    cam: lerp3(frame.cam, eye, shot.studio), target: lerp3(frame.target, aim, shot.studio),
+    fov: lerp(frame.fov, narrow ? 48 : 36, shot.studio),
+  }
+}
+
+function journeyFrame(shot: Shot, aspect: number, subjectH: number) {
   // Keep the entire chair and CRT above the text band on narrow screens.
   // Ease back into the regular framing as the camera cranes down the road.
   const normal = standardFrame(shot, aspect, subjectH)

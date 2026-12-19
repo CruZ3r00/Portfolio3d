@@ -105,7 +105,7 @@ function swivel(parent: THREE.Group) {
   }
   for (let i = 0; i < 12; i++) m.box(ink, [0.343, 0.005, 0.008], [0, 0.228 + i * 0.033, 0.254 + i * 0.00365])
   m.finish(seat)
-  return seat
+  return { base, seat }
 }
 
 export function studio(parent: THREE.Group, padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
@@ -184,7 +184,7 @@ export function studio(parent: THREE.Group, padSrc: THREE.Object3D, pcSrc: THREE
   object.rotation.y = 0.34
   parent.add(object)
   let frame = -1
-  return (t: number) => {
+  return (t: number, seated = false, push = 0) => {
     const next = Math.floor(t * 12)
     fans(t)
     if (next !== frame) {
@@ -192,7 +192,10 @@ export function studio(parent: THREE.Group, padSrc: THREE.Object3D, pcSrc: THREE
       frame = next
     }
     led.emissiveIntensity = 1.6 + Math.sin(t * 3) * 0.8
-    chair.rotation.y = 0.52 + 0.095 * Math.sin(t * 0.66)
+    chair.base.position.set(seated ? -.23 : .86, 0, seated ? .71 + push : .674)
+    // Put the forward caster between his shoes, keeping the seat square.
+    chair.base.rotation.y = seated ? Math.PI / 5 : 0
+    chair.seat.rotation.y = seated ? .027 * Math.sin(1.7 * t) - chair.base.rotation.y : .52 + .095 * Math.sin(t * .66)
     shade.rotation.set(-0.4, 0.1, -0.46 + 0.026 * Math.cos(t * 0.74))
   }
 }

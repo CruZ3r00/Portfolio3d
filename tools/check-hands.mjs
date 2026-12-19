@@ -19,7 +19,7 @@ const { module: { portraitRig } } = await runnerImport('./src/world/portraitRig.
 const [person, controller, hand] = await Promise.all([AVATAR_URL, PAD_URL, HAND_URL].map(load))
 const film = createAvatar(person, controller.scene)
 const pose = {
-  age: 8.5, sit: 1, hold: 1, distance: 0, presenting: 0, discovery: 0, walkPhase: 0, walkAmt: 0, landing: 0,
+  age: 8.5, sit: 1, hold: 1, distance: 0, presenting: 0, typing: 0, walkPhase: 0, walkAmt: 0, landing: 0,
   pockets: 0, offer: 0, headYaw: 0, headPitch: 0, air: 0, wind: 0, drift: 0, facing: 1, jump: 0,
 }
 film.update({ ...pose, age: 24, sit: 0, hold: 0, pockets: 1, time: 0, play: playAt(0) })
@@ -46,6 +46,30 @@ for (let frame = 0; frame < ROUND * 30; frame++) {
   })
 }
 assert.ok(highest - lowest > .006, 'jump button never pressed')
+// Both hands should reach the keycaps, then lift away independently.
+const contacts = [0, 0]
+for (let frame = 0; frame < 225; frame++) {
+  film.update({ ...pose, age: 18, hold: 0, typing: 1, time: frame / 30, play: playAt(0) })
+  wrists.forEach((w, i) => {
+    let low = 1
+    for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
+      w.getObjectByName('mixamorigRightHand' + finger + 'Tip').getWorldPosition(v)
+      assert.ok(Math.abs(v.x) < .26 && v.z > .05 && v.z < .23 && v.y > .82, 'finger missed the keyboard')
+      low = Math.min(low, v.y)
+    }
+    if (low < .832) contacts[i]++
+  })
+}
+for (const count of contacts) assert.ok(count > 10 && count < 180, 'hand never lifted or never typed')
+for (let frame = 0; frame <= 30; frame++) {
+  const sit = 1 - frame / 30
+  film.update({ ...pose, age: 18, hold: 0, sit, typing: sit, time: frame / 30, play: playAt(0) })
+  for (const side of [-1, 1]) {
+    const foot = film.root.getObjectByName(side > 0 ? 'LeftFoot' : 'RightFoot')
+    foot.getWorldPosition(v)
+    assert.ok(v.distanceTo(new Vector3(side * .095, .15, side * .095 - .045)) < .001, 'foot slid under the desk')
+  }
+}
 film.update({ ...pose, age: 24, sit: 0, hold: 0, offer: 1, time: 2, play: playAt(0) })
 const offered = pads.find(p => p.visible)
 assert.ok(offered.worldToLocal(thumbs[0].getWorldPosition(v)).y < -.015, 'thumb should support the back of the pad')
@@ -95,6 +119,11 @@ portrait.dispose()
 
 // The 404 page: one finger up above the closed ones, wagging to both sides.
 const no = portraitRig(person.scene, hand.scene, 'no')
+const palm = no.root.getObjectByName('LeftHand')
+no.update(2, 0, 0)
+const down = palm.getWorldPosition(v).y
+no.update(4, 0, 0)
+assert.ok(palm.getWorldPosition(v).y > down + .25, 'missing shrug')
 const right = no.root.getObjectByName('RightHand')
 const tipOf = name => right.getObjectByName('mixamorigRightHand' + name + 'Tip').getWorldPosition(new Vector3())
 const lean = []
@@ -106,4 +135,4 @@ for (let t = 1.5; t < 10; t += 1 / 30) {
 }
 assert.ok(Math.min(...lean) < -.025 && Math.max(...lean) > .025, 'the finger does not wag')
 no.dispose()
-console.log('Controller grips, button press, card catches, landing, phone gesture and finger wag: ok')
+console.log('Controller grips, button press, typing, card catches, landing, phone gesture, shrug and finger wag: ok')

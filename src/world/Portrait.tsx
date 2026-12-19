@@ -73,7 +73,7 @@ function PortraitScene({ pose, still, visible }: Props) {
       <hemisphereLight args={['#dbe8ff', '#8e7163', 1.2]} />
       <directionalLight color="#fff4e6" intensity={2.2} position={[-3, 5, 5]} />
       <directionalLight color="#a3c5ff" intensity={3.5} position={[3, 3, -3]} />
-      <directionalLight color="#daff7e" intensity={2.2} position={[-3, 2, -2]} />
+      <directionalLight color={pose === 'no' ? '#ff3526' : '#daff7e'} intensity={pose === 'no' ? 5 : 2.2} position={[-3, 2, -2]} />
       <primitive object={avatar.root} />
       {pose !== 'no' && <pointLight ref={light} color="#c8f03c" distance={.65} />}
       {pose !== 'no' && <group ref={prop}>

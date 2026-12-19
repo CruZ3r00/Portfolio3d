@@ -1,8 +1,8 @@
 // Run with node src/world/play.check.ts
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { direct, frameFor, MONITOR_X, STATIONS } from './direct.ts'
-import { ROUND, jumps, playAt, seatPhase, readingAt, tramAt, stillAt } from './play.ts'
+import { direct, frameFor, MONITOR_X, SEG, STAND_UP, STATIONS, restV } from './direct.ts'
+import { ROUND, jumps, playAt, seatPhase, readingAt, tramAt, stillAt, typingAt } from './play.ts'
 
 // A paused scroll at either side of the cue must leave him seated or
 // standing. Reversing the scroll during the hop reverses it from that pose.
@@ -26,7 +26,7 @@ const chairCorner = new Vector3(-0.72, 0.91, -0.23)
 const consoleCorner = new Vector3(0.183, 0.02, 0.13).applyAxisAngle(new Vector3(0, 1, 0), -0.46)
 consoleCorner.add(new Vector3(0.53, 0, 0.325))
 for (const aspect of [390 / 844, 360 / 640, 3 / 4, 1, 1.29, 4 / 3, 16 / 10, 16 / 9]) {
-  for (let v = 2.8; v < 5.1; v += 0.05) {
+  for (let v = 2.8; v < SEG.peak[0]; v += 0.05) {
     const f = frameFor(direct(v), aspect, 1.25)
     const camera = new PerspectiveCamera(f.fov, aspect, 0.05, 160)
     for (const move of [-0.12, 0.12]) {
@@ -41,6 +41,19 @@ for (const aspect of [390 / 844, 360 / 640, 3 / 4, 1, 1.29, 4 / 3, 16 / 10, 16 /
     }
   }
 }
+
+// Both captions, including their reduced-motion frames, keep him at
+// the same keyboard. Only stand once the last words start fading.
+for (const v of [4.38, 4.7, 5.55, 6.21, STAND_UP, restV(4.7), restV(6.21)]) {
+  assert.equal(direct(v).sit, 1)
+  assert.equal(direct(v).studio, 1)
+}
+assert.equal(direct(SEG.walk[0]).sit, 0)
+assert.equal(direct(SEG.walk[0]).studio, 0)
+assert.equal(typingAt(1.56).check, 1)
+assert.equal(typingAt(6.58).check, 1)
+assert.ok(typingAt(0).left > .9 && typingAt(0).right < .1)
+assert.ok(typingAt(.11).right > .9 && typingAt(.11).left < .1)
 
 for (const [i, jump] of jumps.entries()) {
   const { start, duration } = jump
