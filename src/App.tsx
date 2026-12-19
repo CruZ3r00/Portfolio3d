@@ -8,9 +8,10 @@ import Lenis from 'lenis'
 import { ALBUM, PORTAL, SEG, STAND_UP, STATIONS, STOP_AT, TOTAL, TOUCHDOWN, captionAt, laneAt, walkX, chase, clamp01, lerp, restV, smooth } from './world/direct'
 import { touchMotion } from './touch'
 import { track } from './track'
-import { MAX_STRIDES, W, flowAt, glide, pacing, readingTarget, tripDuration, wheelDelta, type Hold } from './world/motion'
+import { MAX_STRIDES, W, flowAt, glide, pacing, readingTarget, roomPassage, tripDuration, wheelDelta, type Hold } from './world/motion'
 import { fitBox } from './fit'
 import Album from './Album'
+import FilmLoader from './FilmLoader'
 import { portfolio } from './work'
 import Scene from './gl/Scene'
 import { paused } from './gl/activity'
@@ -109,21 +110,12 @@ export default function App({ lang }: { lang: Lang }) {
   const [failed, setFailed] = useState(false)
   const onReady = useCallback(() => setReady(true), [])
 
-  // The poster is the first camera frame. Start WebGL on intent, keeping
-  // the copy, links and scroll available while the renderer warms up.
+  // Give the prerendered loader a frame, then prepare the first shot
+  // without waiting for a mouse movement or a touch.
   useEffect(() => {
-    const intent = new AbortController()
-    const start = () => {
-      intent.abort()
-      setStage('intro')
-    }
-    for (const event of ['pointermove', 'pointerdown', 'keydown', 'wheel']) {
-      window.addEventListener(event, start, { passive: true, signal: intent.signal })
-    }
     let started = false
     const advance = () => {
       if (window.scrollY <= 0) return
-      intent.abort()
       if (window.scrollY >= PORTAL.cut * innerHeight) {
         setStage('journey')
         window.removeEventListener('scroll', advance)
@@ -132,10 +124,13 @@ export default function App({ lang }: { lang: Lang }) {
         setStage('film')
       }
     }
-    window.addEventListener('scroll', advance, { passive: true })
-    advance()
+    const frame = requestAnimationFrame(() => {
+      setStage('intro')
+      window.addEventListener('scroll', advance, { passive: true })
+      advance()
+    })
     return () => {
-      intent.abort()
+      cancelAnimationFrame(frame)
       window.removeEventListener('scroll', advance)
     }
   }, [])
@@ -149,6 +144,7 @@ export default function App({ lang }: { lang: Lang }) {
     let lastTarget = NaN
     let direction = 0
     let idle = 0
+    const passage = roomPassage()
     const cancelTouch = () => {
       vertical = false
       gesture.cancel()
@@ -164,7 +160,7 @@ export default function App({ lang }: { lang: Lang }) {
         lerp: 0.136,
         wheelMultiplier: 2.1,
         virtualScroll: (e) => {
-          if (l.isStopped) return false
+          if (l.isStopped || document.documentElement.hasAttribute('data-loading')) return false
           const t = st.current
           const event = e.event
           if ('touches' in event) {
@@ -264,13 +260,29 @@ export default function App({ lang }: { lang: Lang }) {
         }
         lastTarget = l.targetScroll
       }
-      if (touchV !== undefined && t) {
+      const requested = touchV ?? (reduced ? restV(track.v) : chase(prev, track.v, dt, mapJump ? Infinity : MAX_STRIDES, mapJump ? Infinity : pace))
+      const change = passage(prev, requested, dt, reduced || mapJump)
+      if (change && t && l) {
+        track.lv = change.v
+        direction = settlingDirection = 0
+        if (change.landing !== undefined && t.end > t.start) {
+          // A stationary finger can leave native scroll at the entrance.
+          // Resume at the next caption unless the user went farther.
+          const unit = (t.end - t.start) / TOTAL
+          const target = (l.targetScroll - t.start) / unit
+          if (target > W.gioco[0] && target < W.codice[1] && (target - change.landing) * (change.v - prev) < 0) {
+            l.reset()
+            l.scrollTo(t.start + change.landing * unit, { immediate: true })
+            lastTarget = l.targetScroll
+          }
+        }
+      } else if (touchV !== undefined && t) {
         track.lv = touchV
         // The finger already supplies easing. Keep the native position in sync
         // with the capped frame so a new touch can stop it without any backlog.
         window.scrollTo({ top: t.start + track.lv * (t.end - t.start) / TOTAL, behavior: 'instant' })
       } else {
-        track.lv = reduced ? restV(track.v) : chase(prev, track.v, dt, mapJump ? Infinity : MAX_STRIDES, mapJump ? Infinity : pace)
+        track.lv = requested
       }
       if (reduced && track.lv !== prev) track.redraw?.()
       const flow = reduced ? 0 : flowAt(track.flow, track.lv - prev, dt)
@@ -286,7 +298,7 @@ export default function App({ lang }: { lang: Lang }) {
 
       // The copy stays close to the camera even when a large wheel gesture is queued.
       const ahead = mapJump ? 0.12 : Math.min(0.12, pace * 0.26)
-      const text = reduced ? track.v : touchV ?? (track.lv + Math.max(-ahead, Math.min(ahead, track.v - track.lv)) * 0.54)
+      const text = reduced ? track.v : change?.v ?? touchV ?? (track.lv + Math.max(-ahead, Math.min(ahead, track.v - track.lv)) * 0.54)
       if (text !== shown || prev !== track.lv) paint.current?.((shown = text))
       reveal.current?.(text, dt)
     }
@@ -501,7 +513,7 @@ export default function App({ lang }: { lang: Lang }) {
 
   return (
     <div ref={root} className="page" data-ready={ready || undefined}>
-      {stage !== 'poster' && !ready && !failed && <div className="film-loading" role="status" aria-label={lang === 'it' ? 'Caricamento 3D' : 'Loading 3D'} />}
+      <FilmLoader lang={lang} done={ready || failed} />
       <div className="stage">
         <picture className="stage__poster">
           <source media="(orientation: portrait)" srcSet="/poster-mobile.webp" type="image/webp" width="780" height="1688" />

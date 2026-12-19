@@ -6,9 +6,9 @@ import { onActivity, paused } from '../gl/activity'
 import { filmRatio, frameBudget } from '../gl/resolution'
 import { BlendFunction, ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
-import { ALBUM, HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, STATIONS, STATION_RADIUS, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, clamp01, compressionAt, depthAt, direct, frameFor, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
+import { ALBUM, HERO_CAM, JUMP_V, MONITOR_X, PORTAL, SEG, STATIONS, STATION_RADIUS, X_NOW, EDGE, LAND, ageAt, airAt, bendAt, changeAt, clamp01, compressionAt, depthAt, direct, frameFor, landingPhase, laneAt, launchAt, lerp, rollAt, smooth, walkPhaseAt, walkWeight } from './direct'
 import { playAt, readingAt, seatPhase, stillAt, tramAt } from './play'
-import { AVATAR_URL, CHAIR_URL, PAD_URL, PC_URL, TV_URL, createAvatar } from './avatar'
+import { AVATAR_URL, CHAIR_URL, PAD_URL, PC_URL, SIT_BACK, TV_URL, createAvatar } from './avatar'
 import { createChildhood, createStations } from './props'
 import { HAND_URL } from './hands'
 import { createRoad } from './road'
@@ -32,6 +32,7 @@ const LINE_DARK = srgb('#0C0C0C')
 const ACCENT_KID = srgb('#FFB040')
 const ACCENT_NOW = srgb('#C8F03C')
 const buffer = new THREE.Vector2()
+const source = new THREE.Vector3()
 
 function Director() {
   const size = useThree((s) => s.size)
@@ -58,7 +59,8 @@ function Director() {
     live.gaze.y = THREE.MathUtils.damp(live.gaze.y, follow ? pointer.y : 0, 7, dt)
     const shot = direct(live.v)
     live.shot = shot
-    live.age = shot.ax === 0 ? lerp(8.5, ageAt(0), smooth(3.99, 4.21, live.v)) : ageAt(shot.ax)
+    const phase = changeAt(live.v)
+    live.age = shot.ax === 0 ? lerp(8.5, ageAt(0), smooth(.35, .76, phase)) : ageAt(shot.ax)
     // He arrives carrying the pad behind the portal. The run starts as
     // he settles into the seat, then pauses when he gets up again.
     live.hold = live.v >= PORTAL.cut && live.v < SEG.peak[0] ? 1 : 0
@@ -67,6 +69,12 @@ function Director() {
       shot.sit = smooth(0, 1, game.current.seat)
       game.current.seconds += dt * smooth(0.7, 1, shot.sit) * (1 + 8 * smooth(3.79, 4.09, live.v))
       live.play = playAt(game.current.seconds, readingAt(live.v))
+      // Pull the pad in, then punch the jump button and kick off the spin.
+      if (phase > 0) {
+        live.play.gather += smooth(0, .13, phase) * (1 - smooth(.13, .23, phase))
+        live.play.press += smooth(.12, .19, phase) * (1 - smooth(.19, .26, phase))
+        live.play.cheer += smooth(.16, .29, phase) * (1 - smooth(.29, .46, phase))
+      }
     } else {
       game.current.seat = live.v >= SEG.peak[0] ? 1 : 0
       game.current.seconds = 0
@@ -311,7 +319,7 @@ function WorldProps({ playing }: { playing: boolean }) {
     field.uniforms.uFloorFade.value = smooth(2, 9, down)
     ground.current.visible = down < 19
     dust.update(x, 0, live.shot.dark, gl.getPixelRatio())
-    stations.update(wave, t, live.shot.ax, live.v, camera)
+    stations.update(wave, t, live.shot.ax, live.v, camera, source)
   })
   return (
     <>
@@ -351,6 +359,7 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
   useEffect(() => () => av.dispose(), [av])
   const st = useRef({ lastAx: X_NOW, amt: 0, drift: 0 })
   const hanging = useMemo(() => new THREE.Quaternion(), [])
+  const center = useMemo(() => new THREE.Vector3(), [])
   const tilt = useMemo(() => new THREE.Euler(), [])
   useFrame(({ camera }, dt) => {
     dt = dt > .1 ? .05 : Math.max(dt, 1e-3)
@@ -409,7 +418,31 @@ function Avatar({ playing, onPlayer2 }: { playing: boolean; onPlayer2: () => voi
       jump,
     })
     if (hand?.weight) av.pinPalm(camera, hand, s.ax, pivot)
-  })
+    const phase = changeAt(live.v)
+    const twist = field.uniforms.uTwirl.value
+    twist.z = 0
+    if (phase > 0 && phase < 1) {
+      // Spin around the cushion after solving the grip so the pad
+      // travels with the hands even during the squash.
+      const windup = smooth(.02, .16, phase) * (1 - smooth(.16, .32, phase))
+      const turn = smooth(.16, .84, phase)
+      const spin = Math.PI * 2 * turn - .34 * windup
+      const lift = Math.sin(Math.PI * turn)
+      const scale = 1 - .09 * windup + .12 * lift
+      av.root.rotateY(spin)
+      av.root.scale.multiplyScalar(scale)
+      pos.x += SIT_BACK * (scale * Math.cos(spin) - 1)
+      pos.z -= SIT_BACK * scale * Math.sin(spin)
+      pos.y += .21 * lift
+      if (live.hold) av.controller.getWorldPosition(source)
+      else source.set(.13, .83, 0)
+      camera.updateMatrixWorld()
+      center.set(-.1, .77, 0)
+      const radius = 1.85 * camera.projectionMatrix.elements[5] / (2 * camera.position.distanceTo(center))
+      center.project(camera)
+      twist.set(.5 + .5 * center.x, .5 + .5 * center.y, 2.45 * lift * lift, radius)
+    }
+  }, -1)
   const onPad = (e: ThreeEvent<MouseEvent>) => {
     if (live.shot.offer < 0.5 || (live.jump && live.jump < 0.86)) return
     e.stopPropagation()

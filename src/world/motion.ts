@@ -1,4 +1,4 @@
-import { ALBUM, PORTAL, STAND_UP, STOP_AT, TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
+import { ALBUM, CHANGE, PORTAL, STAND_UP, STOP_AT, TOTAL, advance, clamp01, lerp, smooth } from './direct.ts'
 
 export type Hold = { a: number; b: number; pace: number }
 export const MAX_STRIDES = 2.45 // walk cycles per second
@@ -38,6 +38,33 @@ export function readingTarget(v: number, direction: number) {
     if (v >= readings[i][0]) continue
     const [a, b] = readings[direction > 0 ? i : i - 1]
     return a === 0 ? 0 : (a + b) / 2
+  }
+}
+
+// Commit to a direction at the threshold. Only elapsed time advances
+// the change, including while a finger rests on the screen.
+export function roomPassage() {
+  const [start, end] = CHANGE
+  let direction = 0
+  return (prev: number, next: number, dt: number, skip: boolean) => {
+    if (skip) {
+      direction = 0
+      return
+    }
+    if (!direction) {
+      if (prev <= start && next > start) direction = 1
+      else if (prev >= end && next < end) direction = -1
+      else if (prev > start && prev < end) {
+        // A restored scroll position or an interrupted map trip.
+        direction = Math.sign(next - prev) || (prev < (start + end) / 2 ? -1 : 1)
+      } else return
+    }
+    const from = Math.max(start, Math.min(end, prev))
+    const v = Math.max(start, Math.min(end, from + direction * dt * (end - start) / 1.04))
+    const done = direction > 0 ? v === end : v === start
+    const landing = done ? readingTarget(v, direction) : undefined
+    if (done) direction = 0
+    return { v, landing }
   }
 }
 

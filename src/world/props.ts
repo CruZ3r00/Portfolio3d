@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { MONITOR_X, PORTAL, SEG, STAND_UP, STATIONS, STATION_RADIUS, X_NOW, LAND, laneAt, depthAt, landingX, smooth } from './direct'
+import { MONITOR_X, PORTAL, SEG, STAND_UP, STATIONS, STATION_RADIUS, X_NOW, LAND, changeAt, laneAt, depthAt, landingX, smooth } from './direct'
 import { SIT_BACK } from './avatar'
 import { createScreen } from './crt'
 import { Model, brass, group, ice, ink, mint, slate } from './model'
@@ -71,6 +71,16 @@ export function createChildhood(tvSrc: THREE.Object3D, chairSrc: THREE.Object3D)
     update(time: number, play: Play, sit: number, v: number, gl: THREE.WebGLRenderer) {
       kid.visible = v >= PORTAL.cut && v < SEG.peak[0]
       if (kid.visible) {
+        const phase = changeAt(v)
+        const pull = smooth(.22, .5, phase)
+        // The CRT tips first. The chair, rug and console follow it into
+        // the turn, collapsing into the point where the desk will open.
+        tv.rotation.z = .56 * smooth(.15, .41, phase)
+        tv.position.y = .34 * smooth(.17, .45, phase)
+        seat.rotation.y = Math.PI / 2 + 1.65 * smooth(.16, .45, phase)
+        kid.rotation.y = 1.84 * pull
+        kid.position.set(-.1 * pull, .77 * pull, 0)
+        kid.scale.set(1 - pull, 1 - pull * pull, 1 - pull)
         updateConsole(play)
         screen.update(play, sit, play.reading, time, gl)
       } else screen.pause()
@@ -138,8 +148,9 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
       release()
       for (const stop of stops) stop.model?.dispose()
     },
-    update(wave: number, time: number, x: number, v: number, camera: THREE.Camera) {
-      change(v, time, camera)
+    update(wave: number, time: number, x: number, v: number, camera: THREE.Camera, source: THREE.Vector3) {
+      const phase = changeAt(v)
+      change(phase, camera, source)
       trail(v, time)
       for (const station of stops) {
         const rise = smooth(station.x - 3, station.x + 0.7, wave)
@@ -169,9 +180,18 @@ export function createStations(padSrc: THREE.Object3D, pcSrc: THREE.Object3D) {
       spill.intensity = intensity * up
       if (desk.visible) {
         const push = smooth(STAND_UP, SEG.walk[0], v)
-        platform.rotation.y = coding ? -Math.PI / 2 : 0
-        if (coding) platform.position.set(.33 + .6 * push, (up - 1) * 2.12, .23)
-        else platform.position.set(landingX(x) + 0.42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
+        if (coding) {
+          const open = smooth(.5, .82, phase)
+          const bounce = .075 * smooth(.69, .82, phase) * (1 - smooth(.82, .98, phase))
+          const size = Math.max(.001, open + bounce)
+          platform.rotation.y = -Math.PI / 2 - 1.84 * (1 - open)
+          platform.scale.set(size, size * (.64 + .36 * open), size)
+          platform.position.set(-.1 + .43 * open + .6 * push, .77 * (1 - open) + (up - 1) * 2.12, .23 * open)
+        } else {
+          platform.rotation.y = 0
+          platform.scale.setScalar(1)
+          platform.position.set(landingX(x) + .42, depthAt(x) - depthAt(LAND) + (up - 1) * 2.12, -1.25)
+        }
         updateStudio(time, coding, push)
       }
     },

@@ -34,6 +34,7 @@ export const SEG = {
 } as const satisfies Record<string, readonly [number, number]>
 
 export const STAND_UP = 6.43
+export const CHANGE = [3.78, 4.42] as const
 
 // Positions along the fall. The album stays in place through the second wipe.
 export const STATIONS = { atm: 6.1, invision: 11.7 } as const
@@ -59,6 +60,7 @@ export const smooth = (a: number, b: number, x: number) => {
 }
 const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 const local = (v: number, [a, b]: readonly [number, number]) => clamp01((v - a) / (b - a))
+export const changeAt = (v: number) => local(v, CHANGE)
 
 // Hold both soles on the deck. The knees take the load quickly and
 // straighten more slowly, before the root travels another centimetre.

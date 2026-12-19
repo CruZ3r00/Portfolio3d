@@ -46,6 +46,37 @@ const SEAT = 0.505 // top of the chair's cushion
 /** Sitting down, the hips go this far back (m) from where he stood, so the chair can stand behind him. */
 export const SIT_BACK = 0.38
 
+// The pack and straps are part of the same closed surface as the hoodie.
+// Shape the back in bind space so skinning and shadows follow the seated pose.
+function deskHoodie(body: THREE.SkinnedMesh) {
+  const geometry = body.geometry
+  const { position, normal } = geometry.attributes
+  const offsets = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3)
+  const normals = offsets.clone()
+  const fabric = new THREE.BufferAttribute(new Float32Array(position.count), 1)
+  const point = new THREE.Vector3()
+  const direction = new THREE.Vector3()
+  for (let i = 0; i < position.count; i++) {
+    const { x, y, z } = point.fromBufferAttribute(position, i)
+    if (y < .87 || y > 1.4 || Math.abs(x) > .21) continue
+    const torso = smooth(.87, .94, y) * (1 - smooth(1.31, 1.4, y)) * (1 - smooth(.18, .21, Math.abs(x)))
+    fabric.setX(i, torso)
+    const back = torso * (1 - smooth(-.17, -.11, z))
+    if (!back) continue
+    // Taper the side pockets into the ribs, keeping the hood and hem.
+    const side = x * (1 - .24 * smooth(-.15, -.28, z))
+    const depth = -.146 + 2.2 * side * side
+    offsets.setXYZ(i, (side - x) * back, 0, Math.max(0, depth - z) * back)
+    direction.set(4.4 * side, 0, -1).normalize().sub(point.fromBufferAttribute(normal, i))
+    normals.setXYZ(i, direction.x * back, direction.y * back, direction.z * back)
+  }
+  geometry.setAttribute('fabric', fabric)
+  geometry.morphTargetsRelative = true
+  geometry.morphAttributes.position = [offsets]
+  geometry.morphAttributes.normal = [normals]
+  body.updateMorphTargets()
+}
+
 export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.AnimationClip[] }, padSrc: THREE.Object3D) {
   const root = new THREE.Group()
   const model = cloneSkinned(gltf.scene) // the loader's copy is cached and shared: never re-parent or mutate it
@@ -133,9 +164,20 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
   cloth.onBeforeCompile = (sh) => {
     sh.uniforms.uKidMap = kidMap
     sh.uniforms.uKid = kid
+    sh.vertexShader = `attribute float fabric;
+      varying float vFabric;
+      ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vFabric = 0.0;
+        #ifdef USE_MORPHTARGETS
+          vFabric = fabric * morphTargetInfluences[0];
+        #endif`)
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uKidMap;\nuniform float uKid;\nvoid main() {')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * texture2D(uKidMap, vMapUv).rgb, uKid);')
+      .replace('void main() {', 'uniform sampler2D uKidMap;\nuniform float uKid;\nvarying float vFabric;\nvoid main() {')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * texture2D(uKidMap, vMapUv).rgb, uKid);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.005, .005, .006), vFabric);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(mix(normal, nonPerturbedNormal, vFabric));`)
   }
 
   const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.75, 0.5), new THREE.MeshBasicMaterial({ visible: false }))
@@ -151,7 +193,9 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
   const gamePad = padModel(padSrc)
   let hands: Hands | undefined
   function mountHands(source: THREE.Group) {
-    hands ??= fitHands(body, source, B.handR, B.handL)
+    if (hands) return
+    hands = fitHands(body, source, B.handR, B.handL)
+    deskHoodie(body) // fitHands has made the geometry private to this avatar
   }
   const arms = [
     { arm: B.armL, fore: B.foreL, hand: B.handL, side: 1 },
@@ -186,6 +230,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     const shift = Math.sin(.89 * t + .45 * Math.sin(1.34 * t))
     const inhale = Math.sin(t * 1.7 + .28 * Math.sin(t * .71))
     const { typing } = p
+    if (body.morphTargetInfluences) body.morphTargetInfluences[0] = typing
     const keys = typingAt(t)
     turn(B.chest, inhale * .024 * idle, .045 * shift * stand)
     turn(B.hips, 0, 0, shift * .025 * still)
@@ -466,7 +511,7 @@ export function createAvatar(gltf: { scene: THREE.Group; animations: THREE.Anima
     pb.set(2 * hand.x - 1, 1 - 2 * hand.y, z).unproject(camera)
     root.position.addScaledVector(pb.sub(palm(pa)), hand.weight)
   }
-  return { root, pinPalm, mountHands, update, loadHoodie, dispose }
+  return { root, controller: gamePad.object, pinPalm, mountHands, update, loadHoodie, dispose }
 }
 
 /** A copy of the controller model (top +y, grips towards +z), with its own LED material so each copy can pulse. */

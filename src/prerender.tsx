@@ -1,5 +1,6 @@
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import App from './App'
+import { introScript } from './FilmLoader'
 import Info, { Missing } from './Info'
 import { PATHS, other, pickScript, type Lang, type Page } from './i18n'
 import { EMAIL, GITHUB, LINKEDIN } from './Navigation'
@@ -67,9 +68,10 @@ const copy = {
 } satisfies Record<Lang, unknown>
 
 export function render(page: Page | '404', lang: Lang) {
+  const intro = <script dangerouslySetInnerHTML={{ __html: introScript }} />
   // out of search results, and no language redirect: it answers at any address
   if (page === '404') return {
-    head: '<title>Pagina non trovata · Page not found | Filippo Manzini</title><meta name="robots" content="noindex">',
+    head: '<title>Pagina non trovata · Page not found | Filippo Manzini</title><meta name="robots" content="noindex">' + renderToStaticMarkup(intro),
     app: renderToString(<Missing />),
   }
   const c = copy[lang]
@@ -112,6 +114,7 @@ export function render(page: Page | '404', lang: Lang) {
   const head = renderToStaticMarkup(<>
     <title>{title}</title>
     <script dangerouslySetInnerHTML={{ __html: pickScript(lang, PATHS[other(lang)][page]) }} />
+    {intro}
     {!page && <>
       <link rel="preload" as="image" type="image/webp" href="/poster-mobile.webp" media="(orientation: portrait)" fetchPriority="high" />
       <link rel="preload" as="image" type="image/webp" href="/poster.webp" media="(orientation: landscape)" fetchPriority="high" />

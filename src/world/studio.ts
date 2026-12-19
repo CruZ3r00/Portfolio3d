@@ -192,7 +192,8 @@ export function studio(parent: THREE.Group, padSrc: THREE.Object3D, pcSrc: THREE
       frame = next
     }
     led.emissiveIntensity = 1.6 + Math.sin(t * 3) * 0.8
-    chair.base.position.set(seated ? -.23 : .86, 0, seated ? .71 + push : .674)
+    // Leave room for the hood when he leans back to check the second screen.
+    chair.base.position.set(seated ? -.23 : .86, 0, seated ? .77 + push : .674)
     // Put the forward caster between his shoes, keeping the seat square.
     chair.base.rotation.y = seated ? Math.PI / 5 : 0
     chair.seat.rotation.y = seated ? .027 * Math.sin(1.7 * t) - chair.base.rotation.y : .52 + .095 * Math.sin(t * .66)

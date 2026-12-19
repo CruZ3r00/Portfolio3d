@@ -46,10 +46,25 @@ for (let frame = 0; frame < ROUND * 30; frame++) {
   })
 }
 assert.ok(highest - lowest > .006, 'jump button never pressed')
+// Check the posed surface against the inclined backrest throughout the idle.
+const body = film.root.getObjectByName('char1')
+const vertices = body.geometry.attributes.position
+const back = []
+for (let i = 0; i < vertices.count; i++) {
+  if (vertices.getZ(i) < -.1 && vertices.getY(i) > .85 && vertices.getY(i) < 1.45) back.push(i)
+}
+assert.ok(back.length > 0)
 // Both hands should reach the keycaps, then lift away independently.
 const contacts = [0, 0]
 for (let frame = 0; frame < 225; frame++) {
   film.update({ ...pose, age: 18, hold: 0, typing: 1, time: frame / 30, play: playAt(0) })
+  film.root.updateMatrixWorld(true)
+  for (const i of back) {
+    body.localToWorld(body.getVertexPosition(i, v))
+    if (v.y < .55 || v.y > 1.15 || Math.abs(v.x) > .245) continue
+    const backrest = -.44 - .153 - (v.y - .84) * Math.tan(.11)
+    assert.ok(v.z > backrest, 'hoodie crossed the chair at frame ' + frame)
+  }
   wrists.forEach((w, i) => {
     let low = 1
     for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
@@ -71,6 +86,7 @@ for (let frame = 0; frame <= 30; frame++) {
   }
 }
 film.update({ ...pose, age: 24, sit: 0, hold: 0, offer: 1, time: 2, play: playAt(0) })
+assert.equal(body.morphTargetInfluences[0], 0, 'backpack should return after leaving the desk')
 const offered = pads.find(p => p.visible)
 assert.ok(offered.worldToLocal(thumbs[0].getWorldPosition(v)).y < -.015, 'thumb should support the back of the pad')
 // Project the real wrist during the catch, the entire hanging idle and the first fold.

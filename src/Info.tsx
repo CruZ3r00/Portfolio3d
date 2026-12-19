@@ -1,5 +1,6 @@
 import { lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import Lenis from 'lenis'
+import FilmLoader from './FilmLoader'
 import Navigation, { Arrow, Cursor, EMAIL, GITHUB, LINKEDIN } from './Navigation'
 import Topography from './gl/Loader'
 import Scene from './gl/Scene'
@@ -291,6 +292,7 @@ export function Missing() {
   }, [])
   return (
     <div className="info error-page">
+      <FilmLoader lang="it" />
       <main className="missing sheet">
         <p className="eyebrow">Filippo Manzini · 404</p>
         <div className="missing__art" aria-hidden="true">
@@ -339,6 +341,7 @@ export default function Info({ page, lang }: { page: Page; lang: Lang }) {
   }, [contact])
   return (
     <div className="info">
+      <FilmLoader lang={lang} />
       <Topography />
       <Navigation lang={lang} page={page} lenis={engine} />
       {contact ? <Contacts t={t} /> : page === 'servizi' ? <Services lang={lang} t={t} /> : <Work lang={lang} t={t} />}

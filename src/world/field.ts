@@ -29,6 +29,7 @@ export const field = {
     uLine: new THREE.Uniform(srgb('#343434')),
     uAccent: new THREE.Uniform(srgb('#C8F03C')),
     uShift: new THREE.Uniform(new THREE.Vector2()),
+    uTwirl: new THREE.Uniform(new THREE.Vector4()),
     uDensity: new THREE.Uniform(0.04),
   },
 }
@@ -156,6 +157,20 @@ export class FieldEffect extends Effect {
       'FieldEffect',
       FIELD_GLSL +
         /* glsl */ `
+uniform vec4 uTwirl;
+// Pull the outlines of the room and the contours underneath it into
+// the same spiral. The radius is measured in projected scene units.
+void mainUv(inout vec2 uv) {
+  if (uTwirl.z <= 0.) return;
+  vec2 aspectScale = vec2(uAspect, 1.);
+  vec2 p = (uv - uTwirl.xy) * aspectScale;
+  float falloff = 1. - smoothstep(.02, uTwirl.w, length(p));
+  float angle = uTwirl.z * falloff * falloff;
+  float c = cos(angle), s = sin(angle);
+  vec2 twisted = uTwirl.xy + mat2(c, -s, s, c) * p / aspectScale;
+  vec2 edge = min(uv, 1. - uv);
+  uv = mix(uv, twisted, smoothstep(0., .14, min(edge.x, edge.y)));
+}
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   vec4 tr = texture2D(uTrail, uv);
   vec2 disp = tr.rg * 0.075;

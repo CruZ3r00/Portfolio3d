@@ -1,8 +1,8 @@
 // Self-check for the director. Run: node src/world/direct.check.ts
 import assert from 'node:assert/strict'
 import { footAt } from './stride.ts'
-import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, readingTarget, tripDuration, wheelDelta } from './motion.ts'
-import { TREAD, TOUCHDOWN, compressionAt, landingPhase, walkWeight, walkPhaseAt, captionAt, laneAt } from './direct.ts'
+import { MAX_SPEED, MAX_STRIDES, flowAt, glide, pacing, readingTarget, roomPassage, tripDuration, wheelDelta } from './motion.ts'
+import { CHANGE, TREAD, TOUCHDOWN, compressionAt, landingPhase, walkWeight, walkPhaseAt, captionAt, laneAt } from './direct.ts'
 import { TOTAL, X_NOW, SEG, PORTAL, ALBUM, STATIONS, STOP_AT, ageAt, chase, cruise, direct, walkV, walkX, airAt, depthAt, bendAt, rollAt, landingX, EDGE, LAND, frameFor, restV, strideAt } from './direct.ts'
 
 assert.equal(cruise(0), 0)
@@ -46,6 +46,31 @@ for (const v of [0, 1, PORTAL.cut, 3.5, 4.9, 6.3, 7.67, 8.87, ALBUM.catch, ALBUM
   for (const dir of [-1, 1]) assert.equal(readingTarget(v, dir), undefined)
 }
 assert.equal(readingTarget(8.5, 0), undefined)
+
+// A single nudge commits the whole change, even if the scroll then
+// stops or jitters backwards. The next nudge can replay it in reverse.
+for (const fps of [12, 30, 60, 120]) {
+  const step = roomPassage()
+  for (const dir of [1, -1]) {
+    let v = CHANGE[dir > 0 ? 0 : 1] as number
+    assert.equal(step(v, v, 1 / fps, false), undefined)
+    for (let i = 0; i < fps * 2; i++) {
+      const request = v + dir * (i === 0 ? .01 : i % 2 ? 0 : -.01)
+      const next = step(v, request, 1 / fps, false)!
+      assert.ok(dir * (next.v - v) > 0)
+      v = next.v
+      if (next.landing !== undefined) {
+        assert.ok(Math.abs((i + 1) / fps - 1.04) <= 1 / fps + 1e-8)
+        assert.ok(dir * (next.landing - v) > 0)
+        assert.equal(step(v, next.landing, 1 / fps, false), undefined)
+        break
+      }
+    }
+    assert.equal(v, CHANGE[dir > 0 ? 1 : 0])
+  }
+  assert.equal(step(3.4, 4.6, 1 / fps, true), undefined)
+  assert.ok(step(4.2, 4.2, 1 / fps, false)!.v > 4.2)
+}
 assert.equal(walkX(TOUCHDOWN[0]), LAND)
 assert.equal(walkX(TOUCHDOWN[1]), LAND)
 assert.equal(compressionAt(.28), 1)
